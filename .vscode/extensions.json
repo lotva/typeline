@@ -1,4 +1,11 @@
 {
-  "recommendations": ["astro-build.astro-vscode"],
-  "unwantedRecommendations": []
+	"recommendations": [
+		"EditorConfig.EditorConfig",
+		"oxc.oxc-vscode",
+		"joshbolduc.commitlint",
+		"astro-build.astro-vscode",
+		"csstools.postcss",
+		"stylelint.vscode-stylelint",
+		"esbenp.prettier-vscode"
+	]
 }
