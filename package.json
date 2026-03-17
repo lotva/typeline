@@ -1,17 +1,36 @@
 {
-  "name": "",
-  "type": "module",
-  "version": "0.0.1",
-  "engines": {
-    "node": ">=22.12.0"
-  },
-  "scripts": {
-    "dev": "astro dev",
-    "build": "astro build",
-    "preview": "astro preview",
-    "astro": "astro"
-  },
-  "dependencies": {
-    "astro": "^6.0.5"
-  }
+	"name": "typeline",
+	"version": "1.0.0",
+	"type": "module",
+	"scripts": {
+		"dev": "astro dev",
+		"build": "astro build",
+		"preview": "astro preview",
+		"astro": "astro",
+		"check:formatting": "prettier \"src/**/*.astro\" --check && oxfmt --check",
+		"check:styles": "stylelint \"src/**/*.{astro,css}\"",
+		"check:scripts": "oxlint"
+	},
+	"dependencies": {
+		"astro": "^6.0.5"
+	},
+	"devDependencies": {
+		"@commitlint/cli": "^20.5.0",
+		"@commitlint/config-conventional": "^20.5.0",
+		"@commitlint/types": "^20.5.0",
+		"lefthook": "^2.1.4",
+		"oxfmt": "^0.41.0",
+		"oxlint": "^1.56.0",
+		"oxlint-tsgolint": "^0.17.0",
+		"prettier": "^3.8.1",
+		"prettier-plugin-astro": "^0.14.1",
+		"stylelint": "^17.4.0",
+		"stylelint-config-astro": "^2.0.0",
+		"stylelint-config-clean-order": "^8.0.1",
+		"stylelint-config-recommended": "^18.0.0",
+		"stylelint-plugin-logical-css": "^2.0.2"
+	},
+	"engines": {
+		"node": ">=22.12.0"
+	}
 }
