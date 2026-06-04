@@ -1,0 +1,96 @@
+---
+const { frontmatter } = Astro.props
+
+const base = process.env.BASE_URL || ''
+
+const canonical = Astro.url.href
+
+const title = ''
+const description = ''
+
+const previewImageSrc = `${base}/open-graph.png`
+---
+
+<meta
+	name="description"
+	content={description}
+/>
+
+<link
+	rel="canonical"
+	href={canonical}
+/>
+
+<meta
+	property="og:type"
+	content="website"
+/>
+<meta
+	property="og:title"
+	content={title}
+/>
+<meta
+	property="og:description"
+	content={description}
+/>
+<meta
+	property="og:url"
+	content={canonical}
+/>
+<meta
+	property="og:site_name"
+	content={title}
+/>
+
+<meta
+	property="og:image"
+	content={previewImageSrc}
+/>
+<meta
+	property="og:image:alt"
+	content={title}
+/>
+<meta
+	property="og:image:type"
+	content="image/png"
+/>
+<meta
+	property="og:image:width"
+	content="2560"
+/>
+<meta
+	property="og:image:height"
+	content="1280"
+/>
+
+<meta
+	name="twitter:card"
+	content="summary_large_image"
+/>
+<meta
+	name="twitter:title"
+	content={title}
+/>
+<meta
+	name="twitter:description"
+	content={description}
+/>
+<meta
+	name="twitter:image"
+	content={previewImageSrc}
+/>
+
+<meta
+	name="color-scheme"
+	content="dark light"
+/>
+<meta
+	name="theme-color"
+	content="#141414"
+	media="(prefers-color-scheme: dark)"
+/>
+<meta
+	name="theme-color"
+	content="#ebe9ea"
+	media="(prefers-color-scheme: light)"
+/>

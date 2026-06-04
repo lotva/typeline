@@ -1,0 +1,30 @@
+---
+import '../styles/index.css'
+
+import Icons from './Icons.astro'
+import Meta from './Meta.astro'
+import Preload from './Preload.astro'
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta
+			name="viewport"
+			content="width=device-width"
+		/>
+
+		<title>Typeline</title>
+
+		<Preload />
+		<Meta />
+		<Icons />
+	</head>
+
+	<body>
+		<main class="pbs-8g pbe-4g">
+			<slot />
+		</main>
+	</body>
+</html>
