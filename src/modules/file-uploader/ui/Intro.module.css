@@ -1,0 +1,16 @@
+.badge {
+	display: none;
+}
+
+.title {
+	max-inline-size: 16em;
+	margin-inline: auto;
+	font: inherit;
+	font-weight: var(--typography__font-weight--strong);
+}
+
+.description {
+	max-inline-size: 32em;
+	margin-block-start: gap(2);
+	margin-inline: auto;
+}

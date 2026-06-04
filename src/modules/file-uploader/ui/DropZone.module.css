@@ -1,0 +1,99 @@
+.drop-zone {
+	@mixin rounded var(--radius--lg);
+
+	cursor: copy;
+
+	display: grid;
+	align-items: center;
+
+	min-block-size: min(40vb, gap(30));
+	padding-inline: gap();
+	border: var(--typography__outline-thickness) dashed var(--color__rule);
+
+	color: var(--color__foreground--muted);
+	text-align: center;
+
+	transition: border-color var(--animation__duration) var(--animation__ease-out);
+
+	&:hover {
+		border-color: var(--color__foreground);
+		transition: none;
+	}
+
+	&._drag-over {
+		border-color: var(--color__foreground);
+		background-color: var(--color__surface);
+	}
+}
+
+.text {
+	line-height: 2;
+}
+
+.button {
+	@mixin rounded var(--radius);
+
+	cursor: copy;
+
+	padding: calc(gap() + var(--typography__surface-capital-compensator)) gap(1.5) gap() gap();
+
+	color: var(--color__primary-foreground);
+	word-spacing: -0.15em;
+
+	background-color: var(--color__primary);
+
+	&:hover,
+	&:focus-visible {
+		background-color: var(--color__primary--hover);
+	}
+
+	&:active {
+		translate: 0 1px;
+		background-color: var(--color__primary--active);
+	}
+}
+
+.hint {
+	display: block;
+
+	inline-size: fit-content;
+	margin-block: 0 gap(-1);
+	margin-inline: auto;
+	padding-block: gap(1.5) 0;
+
+	line-height: 1.5;
+	color: var(--color__foreground--muted);
+	text-align: center;
+}
+
+.action {
+	cursor: pointer;
+	padding-block: 0.5em;
+	text-decoration-style: dashed;
+	text-decoration-thickness: 0.06rem;
+}
+
+.overlay {
+	@mixin rounded var(--radius--lg);
+
+	pointer-events: none;
+
+	position: fixed;
+	z-index: calc(Infinity);
+	inset: gap() gap() gap(2);
+
+	border: var(--typography__outline-thickness) dashed var(--color__foreground);
+
+	visibility: hidden;
+	opacity: 0;
+	background-color: color-mix(in srgb, var(--color__surface) 50%, transparent);
+
+	transition:
+		opacity var(--animation__duration) var(--animation__ease-out),
+		visibility var(--animation__duration) var(--animation__ease-out);
+
+	&._visible {
+		visibility: visible;
+		opacity: 1;
+	}
+}
