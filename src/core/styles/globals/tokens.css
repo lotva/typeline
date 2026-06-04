@@ -1,0 +1,61 @@
+:root {
+	--typography__font-weight: 450;
+	--typography__font-weight--strong: 700;
+
+	--typography__leading: var(--leading);
+
+	--typography__outline-thickness: 0.125rem;
+
+	--typography__compensator: -0.07em;
+	--typography__surface-capital-compensator: calc((1cap - 1ex) / 2);
+	--typography__space-width: 0.27em;
+
+	--radius--sm: 0.125em;
+	--radius: 0.25em;
+	--radius--lg: 0.75em;
+
+	--decoration__line: underline;
+	--decoration__thickness: 0.05em;
+	--decoration__offset: 0.45em;
+
+	--animation__duration: 300ms;
+	--animation__duration--fast: 150ms;
+	--animation__ease: ease;
+	--animation__ease-out: cubic-bezier(0, 0, 0.2, 1);
+	--animation__ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+
+	--color__background: light-dark(oklch(95.02% 0.0027 100), oklch(19.04% 0 0));
+	--color__surface: light-dark(oklch(89.26% 0.0027 100), oklch(30.22% 0 0));
+
+	--color__foreground--muted: light-dark(oklch(57.71% 0.0027 100), oklch(72.66% 0 0));
+	--color__foreground: light-dark(oklch(30.22% 0.0027 100), oklch(89.26% 0.0027 100));
+	--color__foreground--strong: var(--color__foreground);
+	--color__foreground--subtitle: var(--color__foreground--muted);
+	--color__foreground--title: var(--color__foreground);
+
+	--color__primary: light-dark(oklch(30.22% 0.0027 100), oklch(89.26% 0.0027 100));
+	--color__primary-foreground: var(--color__background);
+	--color__primary--hover: light-dark(oklch(19.04% 0.043 100), oklch(93.6% 0 0));
+	--color__primary--active: light-dark(oklch(0 0 0), oklch(96.41% 0 0));
+
+	--color__control: light-dark(oklch(89.26% 0.0027 100), oklch(30.22% 0 0));
+	--color__control--hover: light-dark(oklch(81.54% 0.0027 100), oklch(33.98% 0 0));
+	--color__control--active: light-dark(oklch(70.65% 0.0027 100), oklch(45.75% 0 0));
+	--color__control-foreground: var(--color__foreground);
+	--color__control-placeholder: var(--color__foreground--muted);
+	--color__control-border: var(--color__rule);
+	--color__control-border--focus: var(--color__outline);
+
+	--color__link: inherit;
+	--color__link--hover: var(--color__foreground--strong);
+	--color__link-border: light-dark(oklch(70.65% 0.0027 100), oklch(45.75% 0 0));
+	--color__link-border--hover: var(--color__primary--hover);
+
+	--color__outline: light-dark(oklch(30.22% 0.0027 100 / 0.5), oklch(81.54% 0.0027 100 / 0.5));
+	--color__selection: light-dark(oklch(30.22% 0.0027 100 / 0.1), oklch(81.54% 0.0027 100 / 0.1));
+	--color__rule: light-dark(oklch(81.54% 0.0027 100), oklch(33.98% 0 0));
+
+	--color__disabled-state-opacity: 0.5;
+
+	color-scheme: light dark;
+}

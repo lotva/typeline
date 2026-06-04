@@ -1,0 +1,8 @@
+@define-mixin rounded $radius {
+	border-radius: $radius;
+
+	@supports (corner-shape: squircle) {
+		corner-shape: squircle;
+		border-radius: calc($radius * 1.85);
+	}
+}

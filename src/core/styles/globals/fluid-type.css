@@ -1,0 +1,40 @@
+@property --vi-100 {
+	inherits: false;
+	initial-value: 0px;
+	syntax: '<length>';
+}
+
+html {
+	--base-min: 16;
+	--base-max: 21;
+	--ratio-min: 1.5;
+	--ratio-max: 1.667;
+	--leading-min: 1.35;
+	--leading-max: 1.4;
+
+	--vw-min: 320;
+	--vw-max: 640;
+
+	--vi-100: 100vi;
+	--w: calc(tan(atan2(var(--vi-100), 1px)));
+
+	--progress: clamp(0, (var(--w) - var(--vw-min)) / (var(--vw-max) - var(--vw-min)), 1);
+
+	--base: calc((var(--base-min) + (var(--base-max) - var(--base-min)) * var(--progress)) * 1px);
+	--ratio: calc(var(--ratio-min) + (var(--ratio-max) - var(--ratio-min)) * var(--progress));
+	--leading: calc(var(--leading-min) + (var(--leading-max) - var(--leading-min)) * var(--progress));
+
+	--steps: 5;
+	--step: calc(1 / var(--steps));
+
+	--fs-s: calc(var(--base) * pow(var(--ratio), -2 * var(--step)));
+	--fs: var(--base);
+
+	@media (--desktop) {
+		--base-min: 16;
+		--base-max: 21;
+		--ratio-max: 2;
+
+		--vw-max: 1440;
+	}
+}
