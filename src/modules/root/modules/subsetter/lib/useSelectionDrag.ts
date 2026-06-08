@@ -27,6 +27,8 @@ export function useGlyphSelectionDrag() {
 		rafId: 0,
 	})
 
+	const lastAnchorRef = useRef<number | null>(null)
+
 	const stopDrag = useCallback(() => {
 		const state = dragRef.current
 		if (!state.isDragging) return
@@ -154,6 +156,33 @@ export function useGlyphSelectionDrag() {
 			const container = event.currentTarget
 			if (!(container instanceof HTMLElement)) return
 
+			if (event.shiftKey && lastAnchorRef.current !== null) {
+				const elementsArr = Array.from(container.querySelectorAll('[data-cp]'))
+
+				const startIndex = elementsArr.findIndex(
+					(el) => el.getAttribute('data-cp') === String(lastAnchorRef.current),
+				)
+				const endIndex = elementsArr.findIndex(
+					(el) => el.getAttribute('data-cp') === String(codePoint),
+				)
+
+				if (startIndex !== -1 && endIndex !== -1) {
+					const minIndex = Math.min(startIndex, endIndex)
+					const maxIndex = Math.max(startIndex, endIndex)
+
+					const batch = new Set<number>()
+					for (let i = minIndex; i <= maxIndex; i++) {
+						const cpAttr = elementsArr[i].getAttribute('data-cp')
+						if (cpAttr) batch.add(Number(cpAttr))
+					}
+
+					workspaceStore.selection.toggleGlyphsBatch(batch, targetMode)
+					return
+				}
+			}
+
+			lastAnchorRef.current = codePoint
+
 			const elements = container.querySelectorAll('[data-cp]')
 
 			const codePointMap = new Map<number, CardCache>()
@@ -240,6 +269,8 @@ export function useGlyphSelectionDrag() {
 		const codePoint = Number(codePointAttr)
 
 		const currentState = button.getAttribute('aria-pressed') === 'true'
+
+		lastAnchorRef.current = codePoint
 
 		workspaceStore.selection.toggleGlyphsBatch(
 			new Set([codePoint]),
