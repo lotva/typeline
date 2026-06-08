@@ -1,4 +1,5 @@
 import {
+	computed,
 	createModel,
 	effect,
 	signal,
@@ -9,28 +10,35 @@ import { cancelTransform, getFontTransformer } from '@/modules/engine'
 
 export interface GeneratorStore {
 	isGenerating: ReadonlySignal<boolean>
-	processedFont: ReadonlySignal<Uint8Array | null>
+	result: ReadonlySignal<Uint8Array | null>
+
+	sourceSize: ReadonlySignal<number>
+	resultSize: ReadonlySignal<number>
+
 	reset(): void
 }
 
 export const GeneratorModel = createModel<
 	GeneratorStore,
 	[ReadonlySignal<ArrayBuffer | null>, ReadonlySignal<Set<number>>]
->((fontBuffer, codePointsSubset) => {
+>((source, activeCodePoints) => {
 	const isGenerating = signal(false)
-	const processedFont = signal<Uint8Array | null>(null)
+	const result = signal<Uint8Array | null>(null)
+
+	const sourceSize = computed(() => source.value?.byteLength ?? 0)
+	const resultSize = computed(() => result.value?.byteLength ?? 0)
 
 	let debounceTimer: ReturnType<typeof setTimeout> | null = null
 	let genVersion = 0
 
 	effect(() => {
-		const cps = codePointsSubset.value
-		const buf = fontBuffer.value
+		const codePoints = activeCodePoints.value
+		const buffer = source.value
 
-		if (!buf || cps.size === 0) {
+		if (!buffer || codePoints.size === 0) {
 			if (isGenerating.value) cancelTransform()
 
-			processedFont.value = null
+			result.value = null
 			isGenerating.value = false
 			return
 		}
@@ -47,10 +55,12 @@ export const GeneratorModel = createModel<
 				const engine = await getFontTransformer()
 				if (v !== genVersion) return
 
-				const result = await engine.processFile(buf.slice(0), [...cps])
+				const resultBuffer = await engine.processFile(buffer.slice(0), [
+					...codePoints,
+				])
 				if (v !== genVersion) return
 
-				processedFont.value = result
+				result.value = resultBuffer
 			} catch (error: any) {
 				const isTerminated = error?.message?.includes('terminated')
 
@@ -69,12 +79,14 @@ export const GeneratorModel = createModel<
 
 	return {
 		isGenerating,
-		processedFont,
+		result,
+		sourceSize,
+		resultSize,
 
 		reset() {
 			if (isGenerating.value) cancelTransform()
 
-			processedFont.value = null
+			result.value = null
 			isGenerating.value = false
 		},
 	}

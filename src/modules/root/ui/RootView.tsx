@@ -12,7 +12,7 @@ export function RootView() {
 
 			<div class="mt-20vb flex flex-col">
 				<GlyphGrid />
-				<FloatingAction class="sticky bottom-2g z-1 self-end w-fit" />
+				<FloatingAction class="sticky bottom-3g z-1 self-end w-fit" />
 			</div>
 		</div>
 	)

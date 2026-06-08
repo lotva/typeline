@@ -88,7 +88,7 @@ export const WorkspaceModel = createModel<WorkspaceStore>(() => {
 		processFile,
 
 		download() {
-			const data = generator.processedFont.value
+			const data = generator.result.value
 			if (!data) return
 
 			const safeArray = Array.from(data)

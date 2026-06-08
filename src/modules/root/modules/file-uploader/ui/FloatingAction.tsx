@@ -14,35 +14,43 @@ export function FloatingAction({ class: className }: { class?: string }) {
 		minHoldMs: 500,
 	})
 
-	const size = useComputed(() =>
-		((generatorStore.processedFont.value?.byteLength || 0) / 1024).toFixed(1),
-	)
-	const sizeParts = useComputed(() => size.value.split('.'))
+	const sizeKb = useComputed(() => (generatorStore.resultSize.value / 1024).toFixed(2))
+	const sizeParts = useComputed(() => sizeKb.value.split('.'))
 
-	if (!generatorStore.processedFont.value) {
+	const savingsPercent = useComputed(() => {
+		const source = generatorStore.sourceSize.value
+		const result = generatorStore.resultSize.value
+
+		if (!source || !result) return 0
+
+		return Math.round((1 - result / source) * 100)
+	})
+
+	if (!generatorStore.result.value) {
 		return null
 	}
 
 	return (
-		<Button
-			withIcon
-			onClick={workspaceStore.download}
-			class={merge(s.button, className)}
-			aria-busy={generatorStore.isGenerating.value}
-		>
-			<Crossfade contentKey={isGeneratingDelayed.value}>
-				{isGeneratingDelayed.value ? (
-					<span>
-						<span class="animate-spin inline-block h-0.85ex">*</span> Building
-					</span>
-				) : (
-					'↓ Download'
-				)}
-			</Crossfade>
-			<span> · </span>
-			<Crossfade contentKey={sizeParts.value[0]}>{sizeParts.value[0]}</Crossfade>.
-			<Crossfade contentKey={sizeParts.value[1]}>{sizeParts.value[1]}</Crossfade>
-			{' KB'}
-		</Button>
+		<div class={merge(s['motion-host'], className)}>
+			<Button
+				withIcon
+				onClick={workspaceStore.download}
+				aria-busy={generatorStore.isGenerating.value}
+			>
+				<Crossfade contentKey={isGeneratingDelayed.value}>
+					{isGeneratingDelayed.value ? (
+						<span>
+							<span class="animate-spin inline-block h-0.85ex">*</span> Building
+						</span>
+					) : (
+						'↓ Download'
+					)}
+				</Crossfade>
+				<span> · </span>
+				<Crossfade contentKey={sizeParts.value[0]}>{sizeParts.value[0]}</Crossfade>.
+				<Crossfade contentKey={sizeParts.value[1]}>{sizeParts.value[1]}</Crossfade>
+				{' KB, '}−<Crossfade contentKey={savingsPercent.value}>{savingsPercent.value}</Crossfade>%
+			</Button>
+		</div>
 	)
 }
