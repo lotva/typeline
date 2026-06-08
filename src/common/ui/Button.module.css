@@ -1,0 +1,22 @@
+.button {
+	@mixin rounded;
+
+	padding: calc(gap() + var(--typography__surface-capital-compensator)) gap(1.5) gap() gap(1.5);
+	color: var(--color__primary-foreground);
+	word-spacing: -0.15em;
+	background-color: var(--color__primary);
+
+	&:hover,
+	&:focus-visible {
+		background-color: var(--color__primary--hover);
+	}
+
+	&:active {
+		translate: 0 1px;
+		background-color: var(--color__primary--active);
+	}
+
+	&._compensate-icon {
+		padding-inline-start: gap();
+	}
+}

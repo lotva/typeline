@@ -1,11 +1,12 @@
-import { scheduleIdle } from '@/common/lib/scheduleIdle'
-import { getFontEngine } from '@/modules/engine'
 import { useEffect } from 'preact/hooks'
+
+import { scheduleIdle } from '@/common/lib/scheduleIdle'
+import { getFontAnalyzer } from '@/modules/engine'
 
 export function useEngineWarmup() {
 	useEffect(() => {
 		const cancelIdle = scheduleIdle(() => {
-			void getFontEngine().catch((error) => {
+			void getFontAnalyzer().catch((error) => {
 				console.error('Engine warmup failed:', error)
 			})
 		})

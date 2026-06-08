@@ -7,7 +7,7 @@ import {
 } from '@preact/signals'
 
 import type { FontData } from '@/modules/corpus'
-import { getFontAnalyzer } from '@/modules/engine/instance'
+import { getFontAnalyzer } from '@/modules/engine'
 
 import { GeneratorModel, type GeneratorStore } from './generator'
 import { SelectionModel, type SelectionStore } from './selection'

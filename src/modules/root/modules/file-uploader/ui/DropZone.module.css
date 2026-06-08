@@ -15,7 +15,7 @@
 
 	transition: border-color var(--animation__duration) var(--animation__ease-out);
 
-	&:hover {
+	&:has(.button:hover) {
 		border-color: var(--color__foreground);
 		transition: none;
 	}
@@ -31,26 +31,7 @@
 }
 
 .button {
-	@mixin rounded var(--radius);
-
 	cursor: copy;
-
-	padding: calc(gap() + var(--typography__surface-capital-compensator)) gap(1.5) gap() gap();
-
-	color: var(--color__primary-foreground);
-	word-spacing: -0.15em;
-
-	background-color: var(--color__primary);
-
-	&:hover,
-	&:focus-visible {
-		background-color: var(--color__primary--hover);
-	}
-
-	&:active {
-		translate: 0 1px;
-		background-color: var(--color__primary--active);
-	}
 }
 
 .hint {
@@ -59,7 +40,7 @@
 	inline-size: fit-content;
 	margin-block: 0 gap(-1);
 	margin-inline: auto;
-	padding-block: gap(1.5) 0;
+	padding-block: gap(1.5) gap();
 
 	line-height: 1.5;
 	color: var(--color__foreground--muted);
