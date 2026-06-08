@@ -1,0 +1,14 @@
+.button {
+	translate: 0 0;
+	opacity: 1;
+	transition:
+		display 300ms allow-discrete,
+		translate 300ms var(--animation__ease-out),
+		opacity 300ms var(--animation__ease-out);
+	transition-behavior: allow-discrete;
+
+	@starting-style {
+		translate: 0 gap(0.5);
+		opacity: 0;
+	}
+}

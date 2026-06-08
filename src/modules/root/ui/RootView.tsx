@@ -1,5 +1,5 @@
 import { useEngineWarmup } from '../lib/useEngineWarmup'
-import { DropZone, Intro } from '../modules/file-uploader'
+import { DropZone, FloatingAction, Intro } from '../modules/file-uploader'
 import { GlyphGrid } from '../modules/subsetter'
 
 export function RootView() {
@@ -12,6 +12,7 @@ export function RootView() {
 
 			<div class="mt-20vb flex flex-col">
 				<GlyphGrid />
+				<FloatingAction class="sticky bottom-2g z-1 self-end w-fit" />
 			</div>
 		</div>
 	)

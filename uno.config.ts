@@ -18,7 +18,7 @@ export default defineConfig({
 	 */
 	rules: [
 		[
-			/^([pmwh]|gap|inset|top|right|bottom|left)(?:-?([trblxyse]|bs|be))?-([\d.]+)g(r)?$/,
+			/^([pmwh]|min-w|gap|inset|top|right|bottom|left|start|end)(?:-?([trblxyse]|bs|be))?-([\d.]+)g(r)?$/,
 			(match) => {
 				const [, property, directive, multiplier, isRelative] = match
 
