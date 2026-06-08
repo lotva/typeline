@@ -27,6 +27,7 @@ html {
 	--steps: 5;
 	--step: calc(1 / var(--steps));
 
+	--fs-xs: calc(var(--base) * pow(var(--ratio), -4 * var(--step)));
 	--fs-s: calc(var(--base) * pow(var(--ratio), -2 * var(--step)));
 	--fs: var(--base);
 

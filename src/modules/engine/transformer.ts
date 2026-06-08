@@ -2,6 +2,7 @@
 
 import pLimit from 'p-limit'
 
+import { URLS } from '../corpus/config'
 import { convert, FONT_FORMATS } from './converter'
 
 type VariationAxisRange = {
@@ -19,7 +20,6 @@ export interface SubsetOptions {
 	noLayoutClosure?: boolean
 	dropFeatures?: string[]
 	dropTables?: string[]
-	wasmUrl?: string
 }
 
 interface HbCache {
@@ -31,6 +31,10 @@ let hbCache: HbCache | null = null
 
 function HB_TAG(str: string): number {
 	return str.split('').reduce((a, ch) => (a << 8) + ch.charCodeAt(0), 0)
+}
+
+function codePointsToString(codePoints: Set<number> | number[]) {
+	return [...codePoints].map((cp) => String.fromCodePoint(cp)).join('')
 }
 
 async function loadHarfbuzz(wasmUrl: string): Promise<HbCache> {
@@ -51,9 +55,22 @@ async function loadHarfbuzz(wasmUrl: string): Promise<HbCache> {
 	return hbCache
 }
 
+const initPromise = (async () => {
+	try {
+		return await loadHarfbuzz(URLS.HARFBUZZ_WASM)
+	} catch (err) {
+		console.error('HarfBuzz warmup failed:', err)
+		throw err
+	}
+})()
+
+async function getHbInstance() {
+	return await initPromise
+}
+
 export async function subsetFont(
 	originalFontBuffer: ArrayBuffer | Uint8Array,
-	text: string,
+	codePoints: number[],
 	options: SubsetOptions = {},
 ): Promise<Uint8Array> {
 	const {
@@ -63,10 +80,11 @@ export async function subsetFont(
 		noLayoutClosure = false,
 		dropFeatures = [],
 		dropTables = [],
-		wasmUrl = '/hb-subset.wasm',
 	} = options
 
-	const { exports: hb, heapu8 } = await loadHarfbuzz(wasmUrl)
+	const text = codePointsToString(codePoints)
+
+	const { exports: hb, heapu8 } = await getHbInstance()
 
 	const fontData = await convert(originalFontBuffer, FONT_FORMATS.SFNT)
 
@@ -157,8 +175,4 @@ export async function subsetFont(
 
 const limiter = pLimit(1)
 
-export const subset = (
-	originalFontBuffer: ArrayBuffer | Uint8Array,
-	text: string,
-	options?: SubsetOptions,
-) => limiter(() => subsetFont(originalFontBuffer, text, options))
+export const subset = (...args: Parameters<typeof subsetFont>) => limiter(() => subsetFont(...args))

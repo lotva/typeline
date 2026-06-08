@@ -1,9 +1,7 @@
 import { batch, useSignal } from '@preact/signals'
 import { useEffect, useRef } from 'preact/hooks'
 
-export function useDragAndDrop(
-	onDropCallback: (file: File) => void | Promise<void>,
-) {
+export function useDragAndDrop(onDropCallback: (file: File) => void | Promise<void>) {
 	const globalDragOver = useSignal(false)
 	const zoneDragOver = useSignal(false)
 

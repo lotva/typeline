@@ -21,7 +21,6 @@ a,
 		color var(--animation__duration) var(--animation__ease),
 		background-color var(--animation__duration) var(--animation__ease),
 		text-decoration-color var(--animation__duration) var(--animation__ease),
-		box-shadow var(--animation__duration--fast) var(--animation__ease-in-out),
 		text-decoration-thickness var(--animation__duration--fast) var(--animation__ease-in-out),
 		font-weight var(--animation__duration) var(--animation__ease);
 
@@ -30,13 +29,13 @@ a,
 		font-weight: var(--typography__font-weight--strong);
 		color: var(--color__link--hover);
 		text-decoration-color: var(--color__link-border--hover);
-		transition-property: box-shadow, text-decoration-thickness;
+		transition-property: text-decoration-thickness;
 	}
 
 	&:focus-visible {
-		--decoration__thickness: var(--typography__outline-thickness);
-
-		text-decoration-color: var(--color__link-border--focus);
+		text-decoration-color: var(--color__primary);
+		text-decoration-thickness: var(--typography__outline-thickness);
+		outline: none;
 	}
 }
 
@@ -69,20 +68,19 @@ select,
 input,
 textarea,
 pre {
-	outline-color: transparent;
-	outline-style: solid;
 	transition:
 		color var(--animation__duration) var(--animation__ease),
 		background-color var(--animation__duration) var(--animation__ease),
-		opacity var(--animation__duration) var(--animation__ease),
-		box-shadow var(--animation__duration--fast) var(--animation__ease-in-out);
+		opacity var(--animation__duration) var(--animation__ease);
 
-	&:hover {
-		transition-property: box-shadow;
+	&:hover,
+	&:focus-visible {
+		transition: none;
 	}
 
 	&:focus-visible {
-		box-shadow: 0 0 0 var(--typography__outline-thickness) var(--color__outline);
+		outline: var(--typography__outline-thickness) solid var(--color__outline);
+		outline-offset: 2px;
 	}
 }
 

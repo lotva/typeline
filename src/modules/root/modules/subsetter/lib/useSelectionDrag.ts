@@ -1,5 +1,6 @@
-import { workspaceStore } from '@/modules/root/model/workspace'
 import { useCallback, useEffect, useRef } from 'preact/hooks'
+
+import { selectionStore } from '@/modules/root/model/workspace'
 
 interface CardCache {
 	codePoint: number
@@ -43,10 +44,7 @@ export function useGlyphSelectionDrag() {
 		state.domUpdates.clear()
 
 		if (state.pendingChanges.size > 0) {
-			workspaceStore.selection.toggleGlyphsBatch(
-				state.pendingChanges,
-				state.targetMode,
-			)
+			selectionStore.toggleCodePointsBatch(state.pendingChanges, state.targetMode)
 			state.pendingChanges.clear()
 		}
 
@@ -82,12 +80,7 @@ export function useGlyphSelectionDrag() {
 				for (let j = 0; j < bucketCells.length; j++) {
 					const card = bucketCells[j]
 
-					if (
-						x >= card.left &&
-						x <= card.right &&
-						y >= card.top &&
-						y <= card.bottom
-					) {
+					if (x >= card.left && x <= card.right && y >= card.top && y <= card.bottom) {
 						if (!state.pendingChanges.has(card.codePoint)) {
 							if (card.isInitiallyOn !== state.targetMode) {
 								state.pendingChanges.add(card.codePoint)
@@ -112,10 +105,8 @@ export function useGlyphSelectionDrag() {
 
 				for (let i = 1; i < stepsCount; i++) {
 					const interpolationFactor = i / stepsCount
-					const sampleX =
-						previousX + (currentX - previousX) * interpolationFactor
-					const sampleY =
-						previousY + (currentY - previousY) * interpolationFactor
+					const sampleX = previousX + (currentX - previousX) * interpolationFactor
+					const sampleY = previousY + (currentY - previousY) * interpolationFactor
 
 					checkGridCellAtCoordinates(sampleX, sampleY)
 				}
@@ -176,7 +167,7 @@ export function useGlyphSelectionDrag() {
 						if (cpAttr) batch.add(Number(cpAttr))
 					}
 
-					workspaceStore.selection.toggleGlyphsBatch(batch, targetMode)
+					selectionStore.toggleCodePointsBatch(batch, targetMode)
 					return
 				}
 			}
@@ -272,10 +263,7 @@ export function useGlyphSelectionDrag() {
 
 		lastAnchorRef.current = codePoint
 
-		workspaceStore.selection.toggleGlyphsBatch(
-			new Set([codePoint]),
-			!currentState,
-		)
+		selectionStore.toggleCodePointsBatch(new Set([codePoint]), !currentState)
 		button.setAttribute('aria-pressed', String(!currentState))
 	}, [])
 
