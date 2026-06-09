@@ -4,19 +4,29 @@
 	cursor: copy;
 
 	display: grid;
-	align-items: center;
+	grid-auto-columns: max-content;
+	grid-auto-flow: row;
+	gap: gap() gap(0.5);
+	place-content: center;
 
 	min-block-size: min(40vb, gap(30));
 	padding-inline: gap();
 	border: var(--typography__outline-thickness) dashed var(--color__rule);
 
-	color: var(--color__foreground--muted);
-	text-align: center;
+	transition:
+		border-color var(--animation__duration) var(--animation__ease-out),
+		opacity var(--animation__duration) var(--animation__ease);
 
-	transition: border-color var(--animation__duration) var(--animation__ease-out);
+	@media (--desktop) {
+		grid-auto-flow: column;
+	}
 
-	&:has(.button:hover) {
-		border-color: var(--color__foreground);
+	&._analyzing {
+		opacity: var(--color__disabled-state-opacity);
+	}
+
+	&:not(._analyzing, :has(select:open)):has(.button:hover) {
+		border-color: var(--color__link-border);
 		transition: none;
 	}
 
@@ -27,7 +37,11 @@
 }
 
 .text {
-	line-height: 2;
+	color: var(--color__foreground--muted);
+
+	:global(html._is-local-font-access-api-supported) &._drop {
+		display: none;
+	}
 }
 
 .button {

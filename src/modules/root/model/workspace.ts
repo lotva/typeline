@@ -1,12 +1,7 @@
-import {
-	batch,
-	createModel,
-	effect,
-	signal,
-	type ReadonlySignal,
-} from '@preact/signals'
+import { batch, createModel, effect, signal, type ReadonlySignal } from '@preact/signals'
 
 import type { FontData } from '@/modules/corpus'
+
 import { getFontAnalyzer } from '@/modules/engine'
 
 import { GeneratorModel, type GeneratorStore } from './generator'
@@ -24,7 +19,7 @@ export interface WorkspaceStore {
 	processFile(file: File): Promise<void>
 	handleFileChange(event: Event): Promise<void>
 	loadExampleFont(): Promise<void>
-	loadSystemFont(): Promise<void>
+	processSystemFont(fontMetadata: any): Promise<void>
 	download(): void
 }
 
@@ -92,9 +87,7 @@ export const WorkspaceModel = createModel<WorkspaceStore>(() => {
 			if (!data) return
 
 			const safeArray = Array.from(data)
-			const url = URL.createObjectURL(
-				new Blob([new Uint8Array(safeArray)], { type: 'font/woff2' }),
-			)
+			const url = URL.createObjectURL(new Blob([new Uint8Array(safeArray)], { type: 'font/woff2' }))
 
 			const a = Object.assign(document.createElement('a'), {
 				download: fontName.value,
@@ -132,28 +125,22 @@ export const WorkspaceModel = createModel<WorkspaceStore>(() => {
 			}
 		},
 
-		async loadSystemFont() {
+		async processSystemFont(fontMetadata: any) {
 			try {
-				if (!('queryLocalFonts' in window)) {
-					throw new Error(
-						'Local Font Access API is not supported in this browser.',
-					)
-				}
+				batch(() => {
+					isAnalyzing.value = true
+					fontName.value = `${fontMetadata.fullName}-subset.woff2`
+				})
 
-				// @ts-ignore
-				const fonts = await window.queryLocalFonts()
-				const selectedFont = fonts[0]
-
-				if (!selectedFont) throw new Error('No fonts found')
-
-				const blob = await selectedFont.blob()
-				const file = new File([blob], `${selectedFont.fullName}.ttf`, {
-					type: 'font/ttf',
+				const blob = await fontMetadata.blob()
+				const file = new File([blob], fontName.value, {
+					type: 'font/woff2',
 				})
 
 				await processFile(file)
 			} catch (error) {
-				console.error('System font access failed:', error)
+				console.error('System font processing failed:', error)
+				isAnalyzing.value = false
 			}
 		},
 	}

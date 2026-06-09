@@ -16,6 +16,15 @@
 		background-color: var(--color__primary--active);
 	}
 
+	&:disabled {
+		color: color-mix(in srgb, var(--color__primary-foreground) 65%, transparent);
+		background-color: var(--color__primary);
+	}
+
+	&[aria-busy='true'] {
+		cursor: wait;
+	}
+
 	&._compensate-icon {
 		padding-inline-start: gap();
 	}

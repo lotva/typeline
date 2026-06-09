@@ -1,10 +1,4 @@
-import {
-	computed,
-	createModel,
-	effect,
-	signal,
-	type ReadonlySignal,
-} from '@preact/signals'
+import { computed, createModel, effect, signal, type ReadonlySignal } from '@preact/signals'
 
 import { cancelTransform, getFontTransformer } from '@/modules/engine'
 
@@ -55,9 +49,7 @@ export const GeneratorModel = createModel<
 				const engine = await getFontTransformer()
 				if (v !== genVersion) return
 
-				const resultBuffer = await engine.processFile(buffer.slice(0), [
-					...codePoints,
-				])
+				const resultBuffer = await engine.processFile(buffer.slice(0), [...codePoints])
 				if (v !== genVersion) return
 
 				result.value = resultBuffer

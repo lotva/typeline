@@ -1,0 +1,160 @@
+.root {
+	--container-inline-padding: gap(1.5);
+
+	position: relative;
+	display: inline-flex;
+	color: var(--color__control-foreground);
+
+	&:has(select:disabled) {
+		opacity: var(--color__disabled-state-opacity);
+	}
+}
+
+.select {
+	--ascender-compensate: calc(-0.3em - (1lh - 1em) / 2);
+	--descender-compensate: calc(-0.1em - (1lh - 1em) / 2);
+
+	@mixin rounded;
+
+	anchor-name: --select-anchor;
+
+	display: flex;
+	align-items: center;
+
+	inline-size: 100%;
+	padding: calc(gap() + var(--typography__surface-capital-compensator) + var(--ascender-compensate))
+		calc(var(--container-inline-padding) + var(--gap) * 1.75)
+		calc(gap() + var(--descender-compensate)) var(--container-inline-padding);
+	border: none;
+
+	font: inherit;
+	color: var(--color__control-foreground);
+	word-spacing: -0.15em;
+	white-space: nowrap;
+
+	appearance: none;
+	background-color: var(--color__control);
+
+	&,
+	&::picker(select) {
+		appearance: base-select;
+	}
+
+	&::picker-icon {
+		display: none;
+	}
+
+	&::picker(select) {
+		@mixin rounded;
+
+		scrollbar-color: var(--color__foreground--muted) transparent;
+		scrollbar-width: thin;
+
+		inset-block-start: anchor(top);
+		inset-block-start: auto;
+		transform-origin: bottom;
+		position-anchor: --select-anchor;
+
+		min-inline-size: anchor-size(width);
+		max-inline-size: anchor-size(width);
+		margin-block-start: var(--typography__outline-thickness);
+		padding: var(--typography__outline-thickness);
+		border: 1px solid var(--color__control-border);
+
+		font-size: var(--fs-xs);
+		color: inherit;
+
+		background-color: var(--color__background);
+
+		transition:
+			opacity var(--animation__duration--fast) var(--animation__ease),
+			scale var(--animation__duration--fast) var(--animation__ease-out),
+			display var(--animation__duration--fast) allow-discrete,
+			overlay var(--animation__duration--fast) allow-discrete;
+	}
+
+	&:not(:open)::picker(select) {
+		scale: 0.95;
+		opacity: 0;
+	}
+
+	&:open::picker(select) {
+		scale: 1;
+		opacity: 1;
+
+		@starting-style {
+			scale: 0.95;
+			opacity: 0;
+		}
+	}
+
+	&._full-width {
+		inline-size: 100%;
+	}
+
+	&:disabled {
+		pointer-events: none;
+		cursor: default;
+		opacity: 1;
+	}
+
+	&:is(:hover, :focus) {
+		background-color: var(--color__control--hover);
+		outline: none;
+	}
+}
+
+.chevron {
+	pointer-events: none;
+	user-select: none;
+
+	position: absolute;
+	inset-block-start: 50%;
+	inset-inline-end: calc(var(--container-inline-padding) + gap(0.25));
+	transform: translateY(-50%);
+}
+
+.icon {
+	rotate: 90deg;
+	display: inline-block;
+}
+
+.option {
+	@mixin rounded calc(var(--radius) - var(--typography__outline-thickness));
+
+	overflow: hidden;
+	display: block;
+
+	min-inline-size: 0;
+	padding-block: calc(gap(0.4) + var(--typography__surface-capital-compensator)) gap(0.4);
+	padding-inline: gap(0.5);
+
+	color: inherit;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+
+	outline-color: transparent;
+	outline-style: solid;
+
+	transition:
+		background-color var(--animation__duration) var(--animation__ease),
+		box-shadow var(--animation__duration--fast) var(--animation__ease-in-out);
+
+	&::checkmark {
+		content: '';
+		display: none;
+	}
+
+	&:disabled {
+		opacity: var(--color__disabled-state-opacity);
+	}
+
+	&:focus {
+		background-color: var(--color__control--active);
+	}
+
+	&:hover:not(:disabled) {
+		background-color: var(--color__control--hover);
+		transition: none;
+	}
+}

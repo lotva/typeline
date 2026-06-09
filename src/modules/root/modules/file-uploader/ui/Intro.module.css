@@ -13,4 +13,5 @@
 	max-inline-size: 32em;
 	margin-block-start: gap(2);
 	margin-inline: auto;
+	text-wrap: balance;
 }

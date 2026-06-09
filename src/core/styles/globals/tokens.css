@@ -42,7 +42,10 @@
 	--color__control--hover: light-dark(oklch(88.77% 0.006 300), oklch(33.98% 0 0));
 	--color__control--active: light-dark(oklch(100% 0.006 300), oklch(45.75% 0 0));
 	--color__control--active-hover: light-dark(oklch(97.36% 0.006 300), oklch(40.86% 0 0));
-	--color__control-foreground: var(--color__foreground);
+	--color__control-foreground: light-dark(
+		var(--color__foreground),
+		var(--color__foreground--muted)
+	);
 	--color__control-placeholder: var(--color__foreground--muted);
 	--color__control-border: var(--color__rule);
 	--color__control-border--focus: var(--color__outline);
@@ -53,7 +56,7 @@
 	--color__link-border--hover: var(--color__primary--hover);
 
 	--color__outline: light-dark(oklch(30.22% 0.006 300 / 0.5), oklch(81.54% 0 0 / 0.5));
-	--color__selection: light-dark(oklch(30.22% 0.006 300 / 0.1), oklch(81.54% 0 0 / 0.1));
+	--color__selection: light-dark(oklch(30.22% 0.006 300 / 0.15), oklch(81.54% 0 0 / 0.15));
 	--color__rule: light-dark(oklch(88.77% 0.006 300), oklch(33.98% 0 0));
 
 	--color__disabled-state-opacity: 0.5;

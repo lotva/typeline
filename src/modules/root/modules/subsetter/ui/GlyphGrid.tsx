@@ -3,6 +3,8 @@ import { useEffect, useRef } from 'preact/hooks'
 
 import type { DisplayGlyph, GlyphGroup } from '@/modules/corpus'
 
+import { merge } from '@/common/lib/merge'
+
 import { selectionStore, workspaceStore } from '../../../model/workspace'
 import { useGlyphSelectionDrag } from '../lib/useSelectionDrag'
 import s from './GlyphGrid.module.css'
@@ -44,7 +46,7 @@ function GlyphSection({ group }: { group: GlyphGroup }) {
 	)
 }
 
-export function GlyphGrid() {
+export function GlyphGrid({ class: className }: { class?: string }) {
 	const fontData = workspaceStore.fontData.value
 	const rootRef = useRef<HTMLDivElement>(null)
 
@@ -54,9 +56,14 @@ export function GlyphGrid() {
 		const data = workspaceStore.fontData.value
 
 		if (data) {
-			requestAnimationFrame(() => {
-				rootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-			})
+			requestIdleCallback(
+				() => {
+					requestAnimationFrame(() => {
+						rootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+					})
+				},
+				{ timeout: 100 },
+			)
 		}
 	})
 
@@ -81,7 +88,7 @@ export function GlyphGrid() {
 	return (
 		<div
 			ref={rootRef}
-			class={s.root}
+			class={merge(s.root, className)}
 			onPointerDown={handlePointerDown}
 			onKeyDown={handleKeyDown}
 		>

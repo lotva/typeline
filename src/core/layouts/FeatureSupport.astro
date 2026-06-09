@@ -1,0 +1,9 @@
+<script is:inline>
+	;(function () {
+		if ('queryLocalFonts' in window) {
+			document.documentElement.classList.add(
+				'_is-local-font-access-api-supported',
+			)
+		}
+	})()
+</script>

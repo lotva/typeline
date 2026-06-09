@@ -7,14 +7,15 @@ import { workspaceStore } from '@/modules/root/model/workspace'
 
 import { useDragAndDrop } from '../lib/useDragAndDrop'
 import s from './DropZone.module.css'
+import { SystemFontPicker } from './SystemFontPicker'
 
 export function DropZone({ class: className }: { class?: string }) {
 	const fileInputRef = useRef<HTMLInputElement>(null)
 	const { globalDragOver, zoneDragOver, zoneHandlers } = useDragAndDrop(workspaceStore.processFile)
 
 	const isAnalyzingDelayed = useDelayedValue(workspaceStore.isAnalyzing, {
-		delayMs: 200,
-		minHoldMs: 300,
+		delayMs: 0,
+		minHoldMs: 500,
 	})
 
 	return (
@@ -25,36 +26,33 @@ export function DropZone({ class: className }: { class?: string }) {
 					className,
 					'clickable-area',
 					zoneDragOver.value && s['_drag-over'],
+					(workspaceStore.isAnalyzing.value || isAnalyzingDelayed.value) && s._analyzing,
 				)}
-				onClick={() => fileInputRef.current?.click()}
+				onClick={(e) => {
+					e.stopPropagation()
+					fileInputRef.current?.click()
+				}}
 				{...zoneHandlers}
 			>
-				{isAnalyzingDelayed.value ? (
-					<p class={s.text}>Analyzing font...</p>
-				) : (
-					<div
-						class="flex"
-						role="group"
-					>
-						<Button
-							class={merge(s.button, 'clickable-area-trigger')}
-							onClick={(e) => {
-								e.stopPropagation()
-								fileInputRef.current?.click()
-							}}
-							withIcon
-						>
-							+ Select a file
-						</Button>
+				<span class={merge(s.text, s._drop, 'me-0.75g')}>Drop or</span>
 
-						<select
-							onClick={(e) => e.stopPropagation()}
-							class="z-3"
-						>
-							<option>Browse system fonts</option>
-						</select>
-					</div>
-				)}
+				<Button
+					class={merge(s.button, 'clickable-area-trigger')}
+					onClick={(e) => {
+						e.stopPropagation()
+						fileInputRef.current?.click()
+					}}
+					withIcon
+				>
+					+ Select a file
+				</Button>
+
+				<SystemFontPicker
+					class="z-1 cursor-default"
+					onClick={(e) => e.stopPropagation()}
+					onMouseDown={(e) => e.stopPropagation()}
+				/>
+
 				<input
 					ref={fileInputRef}
 					type="file"
@@ -62,7 +60,19 @@ export function DropZone({ class: className }: { class?: string }) {
 					onChange={workspaceStore.handleFileChange}
 					accept=".ttf,.otf,.woff2"
 				/>
+
 				<div class={merge(s.overlay, globalDragOver.value && s._visible)} />
+
+				{isAnalyzingDelayed.value && (
+					<span
+						class="animate-spin h-0.85ex absolute top-1.5g right-1.5g"
+						role="status"
+						aria-live="polite"
+					>
+						<span aria-hidden="true">*</span>
+						<span class="visually-hidden">Analyzing...</span>
+					</span>
+				)}
 			</div>
 
 			<small class={merge(s.hint, 'clickable-area')}>

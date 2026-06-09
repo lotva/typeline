@@ -20,6 +20,8 @@ export default {
 
 		'color-function-notation': 'modern',
 
+		'selector-pseudo-class-no-unknown': [true, { ignorePseudoClasses: ['global'] }],
+
 		'custom-property-pattern': [
 			/^[a-z][\da-z]*(?:-[\da-z]+)*(?:__[a-z][\da-z]*(?:-[\da-z]+)*)?(?:--[a-z][\da-z]*(?:-[\da-z]+)*)?$/,
 			'Сustom properties should follow the BEM naming convention',

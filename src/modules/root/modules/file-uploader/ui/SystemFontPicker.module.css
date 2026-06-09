@@ -1,0 +1,7 @@
+.root {
+	display: flex;
+
+	:global(html:not(._is-local-font-access-api-supported)) & {
+		display: none;
+	}
+}
