@@ -1,5 +1,5 @@
 import { useSignal } from '@preact/signals'
-import { useEffect } from 'preact/hooks'
+import { useEffect, useRef } from 'preact/hooks'
 
 import { merge } from '@/common/lib/merge'
 import { Select } from '@/common/ui/Select'
@@ -30,27 +30,36 @@ export function SystemFontPicker({
 	const fonts = useSignal<FontMetadata[]>([])
 	const isLoading = useSignal(false)
 
+	const selectRef = useRef<HTMLSelectElement>(null)
+	const permissionStatusRef = useRef<PermissionStatus | null>(null)
+
 	useEffect(() => {
 		if (navigator.permissions?.query) {
 			navigator.permissions
 				// @ts-ignore
 				.query({ name: 'local-fonts' })
 				.then((status) => {
+					permissionStatusRef.current = status
 					permission.value = status.state
+
 					if (status.state === 'granted') {
-						void loadFonts()
+						void loadFonts(false)
 					}
 
-					status.onchange = () => {
-						permission.value = status.state
-						if (status.state === 'granted') void loadFonts()
+					status.onchange = (event) => {
+						if (!(event.target instanceof PermissionStatus)) return
+
+						permission.value = event.target.state || 'prompt'
+
+						if (event.target.state === 'granted') void loadFonts(false)
+						if (event.target.state !== 'granted') fonts.value = []
 					}
 				})
 				.catch(() => {})
 		}
 	}, [])
 
-	const loadFonts = async () => {
+	const loadFonts = async (shouldOpenPicker = false) => {
 		isLoading.value = true
 
 		try {
@@ -58,13 +67,21 @@ export function SystemFontPicker({
 			const localFonts: FontMetadata[] = await window.queryLocalFonts()
 
 			fonts.value = localFonts
-			permission.value = 'granted'
-		} catch (error: any) {
-			if (error.name === 'NotAllowedError') {
-				permission.value = 'denied'
-			} else {
-				console.error('Failed to load system fonts:', error)
+
+			if (shouldOpenPicker) {
+				setTimeout(() => {
+					try {
+						selectRef.current?.showPicker()
+					} catch {
+						selectRef.current?.focus()
+					}
+				}, 0)
 			}
+		} catch (error: any) {
+			if (error.name === 'NotAllowedError' || error.name === 'SecurityError') {
+				permission.value = 'denied'
+			}
+			console.error('Failed to load system fonts:', error)
 		} finally {
 			isLoading.value = false
 		}
@@ -76,7 +93,8 @@ export function SystemFontPicker({
 		if (permission.value === 'denied' || fonts.value.length > 0 || isLoading.value) return
 
 		e.preventDefault()
-		await loadFonts()
+
+		await loadFonts(true)
 	}
 
 	const handleChange = (e: Event) => {
@@ -99,7 +117,8 @@ export function SystemFontPicker({
 			onClick={(e) => e.stopPropagation()}
 		>
 			<Select
-				disabled={permission.value === 'denied' || isLoading.value}
+				ref={selectRef}
+				disabled={permission.value === 'denied'}
 				onMouseDown={handleMouseDown}
 				onClick={onClick}
 				onChange={handleChange}
@@ -110,7 +129,7 @@ export function SystemFontPicker({
 					value=""
 					disabled
 				>
-					{permission.value !== 'denied' ? 'Browse system fonts' : 'Access denied'}
+					Browse system fonts
 				</Select.Option>
 
 				{fonts.value.map((font) => (
