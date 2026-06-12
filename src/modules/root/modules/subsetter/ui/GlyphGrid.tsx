@@ -6,7 +6,7 @@ import type { DisplayGlyph, GlyphGroup } from '@/modules/corpus'
 import { merge } from '@/common/lib/merge'
 
 import { selectionStore, workspaceStore } from '../../../model/workspace'
-import { useGlyphSelectionDrag } from '../lib/useSelectionDrag'
+import { useSelectionDrag } from '../lib/useSelectionDrag'
 import s from './GlyphGrid.module.css'
 
 function GlyphCell({ glyph }: { glyph: DisplayGlyph }) {
@@ -50,7 +50,7 @@ export function GlyphGrid({ class: className }: { class?: string }) {
 	const fontData = workspaceStore.fontData.value
 	const rootRef = useRef<HTMLDivElement>(null)
 
-	const { handlePointerDown, handleKeyDown } = useGlyphSelectionDrag()
+	const handlers = useSelectionDrag()
 
 	useSignalEffect(() => {
 		const data = workspaceStore.fontData.value
@@ -83,16 +83,13 @@ export function GlyphGrid({ class: className }: { class?: string }) {
 		// oxlint-disable-next-line eslint-plugin-react-hooks/exhaustive-deps
 	}, [workspaceStore.fontUrl.value])
 
-	if (!fontData) return null
-
 	return (
 		<div
 			ref={rootRef}
 			class={merge(s.root, className)}
-			onPointerDown={handlePointerDown}
-			onKeyDown={handleKeyDown}
+			{...handlers}
 		>
-			{fontData.glyphGroups.map((group) => (
+			{fontData?.glyphGroups.map((group) => (
 				<GlyphSection
 					key={group.label}
 					group={group}

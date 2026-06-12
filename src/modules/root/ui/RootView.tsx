@@ -1,19 +1,29 @@
 import { useEngineWarmup } from '../lib/useEngineWarmup'
+import { workspaceStore } from '../model/workspace'
 import { DropZone, FloatingAction, Intro } from '../modules/file-uploader'
 import { GlyphGrid } from '../modules/subsetter'
+import { Filters } from '../modules/subsetter/ui/Filters'
 
 export function RootView() {
 	useEngineWarmup()
 
 	return (
 		<div>
-			<Intro />
-			<DropZone class="mt-3g" />
+			<section>
+				<Intro />
+				<DropZone class="mt-3g" />
+			</section>
 
-			<div class="flex flex-col">
-				<GlyphGrid class="mt-20vb" />
+			<section class="flex flex-col">
+				{workspaceStore.fontData.value && (
+					<div class="flex mt-20vb gap-3g">
+						<Filters />
+						<GlyphGrid class="flex-grow-1" />
+					</div>
+				)}
+
 				<FloatingAction class="sticky bottom-3g z-1 self-end w-fit" />
-			</div>
+			</section>
 		</div>
 	)
 }

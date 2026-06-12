@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef } from 'preact/hooks'
 
 import { selectionStore } from '@/modules/root/model/workspace'
 
+import { usePointerPath } from './usePointerPath'
+
 interface CardCache {
 	codePoint: number
 	element: HTMLElement
@@ -12,140 +14,40 @@ interface CardCache {
 	bottom: number
 }
 
-export function useGlyphSelectionDrag() {
-	const dragRef = useRef({
-		isDragging: false,
+export function useSelectionDrag() {
+	const lastAnchorRef = useRef<number | null>(null)
+	const isDraggingRef = useRef(false)
+
+	const context = useRef({
 		targetMode: false,
 		pendingChanges: new Set<number>(),
-		lastPosition: { x: 0, y: 0 },
-
 		codePointMap: new Map<number, CardCache>(),
-
 		spatialGrid: new Map<string, CardCache[]>(),
 		bucketSize: 120,
-
 		domUpdates: new Set<HTMLElement>(),
 		rafId: 0,
 	})
 
-	const lastAnchorRef = useRef<number | null>(null)
-
-	const stopDrag = useCallback(() => {
-		const state = dragRef.current
-		if (!state.isDragging) return
-
-		state.isDragging = false
-
-		if (state.rafId) {
-			cancelAnimationFrame(state.rafId)
-			state.rafId = 0
-		}
-
-		state.domUpdates.clear()
-
-		if (state.pendingChanges.size > 0) {
-			selectionStore.toggleCodePointsBatch(state.pendingChanges, state.targetMode)
-			state.pendingChanges.clear()
-		}
-
-		state.codePointMap.clear()
-		state.spatialGrid.clear()
-
-		window.removeEventListener('pointermove', handlePointerMove)
-		window.removeEventListener('pointerup', stopDrag)
-		window.removeEventListener('pointercancel', stopDrag)
-	}, [])
-
-	const handlePointerMove = useCallback(
-		(event: PointerEvent) => {
-			const state = dragRef.current
-			if (!state.isDragging) return
-
-			if (event.buttons === 0) {
-				stopDrag()
-				return
-			}
-
-			const currentX = event.pageX
-			const currentY = event.pageY
-
-			const checkGridCellAtCoordinates = (x: number, y: number) => {
-				const bucketX = Math.floor(x / state.bucketSize)
-				const bucketY = Math.floor(y / state.bucketSize)
-				const bucketKey = `${bucketX},${bucketY}`
-
-				const bucketCells = state.spatialGrid.get(bucketKey)
-				if (!bucketCells) return
-
-				for (let j = 0; j < bucketCells.length; j++) {
-					const card = bucketCells[j]
-
-					if (x >= card.left && x <= card.right && y >= card.top && y <= card.bottom) {
-						if (!state.pendingChanges.has(card.codePoint)) {
-							if (card.isInitiallyOn !== state.targetMode) {
-								state.pendingChanges.add(card.codePoint)
-								state.domUpdates.add(card.element)
-							}
-						}
-						break
-					}
-				}
-			}
-
-			checkGridCellAtCoordinates(currentX, currentY)
-
-			const previousX = state.lastPosition.x
-			const previousY = state.lastPosition.y
-			const distance = Math.hypot(currentX - previousX, currentY - previousY)
-
-			const minDistanceForInterpolation = 20
-			if (distance >= minDistanceForInterpolation) {
-				const stepInPixels = 20
-				const stepsCount = Math.floor(distance / stepInPixels)
-
-				for (let i = 1; i < stepsCount; i++) {
-					const interpolationFactor = i / stepsCount
-					const sampleX = previousX + (currentX - previousX) * interpolationFactor
-					const sampleY = previousY + (currentY - previousY) * interpolationFactor
-
-					checkGridCellAtCoordinates(sampleX, sampleY)
-				}
-			}
-
-			if (state.domUpdates.size > 0 && !state.rafId) {
-				state.rafId = requestAnimationFrame(() => {
-					for (const element of state.domUpdates) {
-						element.setAttribute('aria-pressed', String(state.targetMode))
-					}
-					state.domUpdates.clear()
-					state.rafId = 0
-				})
-			}
-
-			state.lastPosition = { x: currentX, y: currentY }
-		},
-		[stopDrag],
-	)
-
-	const handlePointerDown = useCallback(
-		(event: PointerEvent) => {
+	const { onPointerDown } = usePointerPath({
+		step: 20,
+		onStart: (event) => {
 			const target = event.target
-			if (!(target instanceof HTMLElement)) return
+			if (!(target instanceof HTMLElement)) return false
 
 			const button = target.closest('[data-cp]')
-			if (!(button instanceof HTMLElement)) return
+			if (!(button instanceof HTMLElement)) return false
 
-			if (event.button === 0) event.preventDefault()
+			event.preventDefault()
 
 			const codePointAttr = button.getAttribute('data-cp')
-			if (!codePointAttr) return
+			if (!codePointAttr) return false
 			const codePoint = Number(codePointAttr)
 
 			const isCurrentlyOn = button.getAttribute('aria-pressed') === 'true'
 			const targetMode = !isCurrentlyOn
 
 			const container = event.currentTarget
-			if (!(container instanceof HTMLElement)) return
+			if (!(container instanceof HTMLElement)) return false
 
 			if (event.shiftKey && lastAnchorRef.current !== null) {
 				const elementsArr = Array.from(container.querySelectorAll('[data-cp]'))
@@ -168,18 +70,20 @@ export function useGlyphSelectionDrag() {
 					}
 
 					selectionStore.toggleCodePointsBatch(batch, targetMode)
-					return
+					return false
 				}
 			}
 
 			lastAnchorRef.current = codePoint
 
+			const ctx = context.current
+			ctx.targetMode = targetMode
+			ctx.pendingChanges = new Set([codePoint])
+			ctx.domUpdates = new Set()
+			ctx.codePointMap.clear()
+			ctx.spatialGrid.clear()
+
 			const elements = container.querySelectorAll('[data-cp]')
-
-			const codePointMap = new Map<number, CardCache>()
-			const spatialGrid = new Map<string, CardCache[]>()
-			const bucketSize = dragRef.current.bucketSize
-
 			const scrollX = window.scrollX
 			const scrollY = window.scrollY
 
@@ -202,47 +106,85 @@ export function useGlyphSelectionDrag() {
 					bottom: rect.bottom + scrollY,
 				}
 
-				codePointMap.set(currentCodePoint, card)
+				ctx.codePointMap.set(currentCodePoint, card)
 
-				const startBucketX = Math.floor(card.left / bucketSize)
-				const endBucketX = Math.floor(card.right / bucketSize)
-				const startBucketY = Math.floor(card.top / bucketSize)
-				const endBucketY = Math.floor(card.bottom / bucketSize)
+				const startBucketX = Math.floor(card.left / ctx.bucketSize)
+				const endBucketX = Math.floor(card.right / ctx.bucketSize)
+				const startBucketY = Math.floor(card.top / ctx.bucketSize)
+				const endBucketY = Math.floor(card.bottom / ctx.bucketSize)
 
 				for (let bx = startBucketX; bx <= endBucketX; bx++) {
 					for (let by = startBucketY; by <= endBucketY; by++) {
 						const bucketKey = `${bx},${by}`
-						if (!spatialGrid.has(bucketKey)) {
-							spatialGrid.set(bucketKey, [])
+						if (!ctx.spatialGrid.has(bucketKey)) {
+							ctx.spatialGrid.set(bucketKey, [])
 						}
-						spatialGrid.get(bucketKey)!.push(card)
+						ctx.spatialGrid.get(bucketKey)!.push(card)
 					}
 				}
 			}
 
-			dragRef.current = {
-				isDragging: true,
-				targetMode,
-				pendingChanges: new Set([codePoint]),
-				lastPosition: { x: event.pageX, y: event.pageY },
-				codePointMap,
-				spatialGrid,
-				bucketSize,
-				domUpdates: new Set(),
-				rafId: 0,
+			button.setAttribute('aria-pressed', String(targetMode))
+			isDraggingRef.current = true
+		},
+
+		onPoint: (x, y) => {
+			const ctx = context.current
+			const bucketX = Math.floor(x / ctx.bucketSize)
+			const bucketY = Math.floor(y / ctx.bucketSize)
+			const bucketKey = `${bucketX},${bucketY}`
+
+			const bucketCells = ctx.spatialGrid.get(bucketKey)
+			if (!bucketCells) return
+
+			for (let j = 0; j < bucketCells.length; j++) {
+				const card = bucketCells[j]
+
+				if (x >= card.left && x <= card.right && y >= card.top && y <= card.bottom) {
+					if (!ctx.pendingChanges.has(card.codePoint)) {
+						if (card.isInitiallyOn !== ctx.targetMode) {
+							ctx.pendingChanges.add(card.codePoint)
+							ctx.domUpdates.add(card.element)
+						}
+					}
+					break
+				}
 			}
 
-			button.setAttribute('aria-pressed', String(targetMode))
-
-			window.addEventListener('pointermove', handlePointerMove)
-			window.addEventListener('pointerup', stopDrag)
-			window.addEventListener('pointercancel', stopDrag)
+			if (ctx.domUpdates.size > 0 && !ctx.rafId) {
+				ctx.rafId = requestAnimationFrame(() => {
+					for (const element of ctx.domUpdates) {
+						element.setAttribute('aria-pressed', String(ctx.targetMode))
+					}
+					ctx.domUpdates.clear()
+					ctx.rafId = 0
+				})
+			}
 		},
-		[handlePointerMove, stopDrag],
-	)
 
-	const handleKeyDown = useCallback((event: KeyboardEvent) => {
-		if (dragRef.current.isDragging) return
+		onEnd: () => {
+			isDraggingRef.current = false
+
+			const ctx = context.current
+
+			if (ctx.rafId) {
+				cancelAnimationFrame(ctx.rafId)
+				ctx.rafId = 0
+			}
+			ctx.domUpdates.clear()
+
+			if (ctx.pendingChanges.size > 0) {
+				selectionStore.toggleCodePointsBatch(ctx.pendingChanges, ctx.targetMode)
+				ctx.pendingChanges.clear()
+			}
+
+			ctx.codePointMap.clear()
+			ctx.spatialGrid.clear()
+		},
+	})
+
+	const onKeyDown = useCallback((event: KeyboardEvent) => {
+		if (isDraggingRef.current) return
 
 		const target = event.target
 		if (!(target instanceof HTMLElement)) return
@@ -268,21 +210,14 @@ export function useGlyphSelectionDrag() {
 	}, [])
 
 	useEffect(() => {
-		return () => {
-			window.removeEventListener('pointermove', handlePointerMove)
-			window.removeEventListener('pointerup', stopDrag)
-			window.removeEventListener('pointercancel', stopDrag)
+		const ctx = context.current
 
-			const state = dragRef.current
-			if (state.rafId) {
-				cancelAnimationFrame(state.rafId)
-				state.rafId = 0
+		return () => {
+			if (ctx.rafId) {
+				cancelAnimationFrame(ctx.rafId)
 			}
 		}
-	}, [handlePointerMove, stopDrag])
+	}, [])
 
-	return {
-		handlePointerDown,
-		handleKeyDown,
-	}
+	return { onPointerDown, onKeyDown }
 }

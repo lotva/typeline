@@ -1,0 +1,59 @@
+.note {
+	color: var(--color__foreground--muted);
+}
+
+.group {
+	display: grid;
+
+	& + & {
+		margin-block-start: gap(1.5);
+	}
+
+	&._sub {
+		row-gap: gap(1.5);
+		margin-block-start: gap(1.5);
+		padding-inline-start: gap();
+	}
+}
+
+.summary {
+	user-select: none;
+	display: flex;
+	justify-content: space-between;
+	list-style: none;
+}
+
+.chevron {
+	rotate: 90deg;
+	block-size: 0.75ch;
+
+	[open] & {
+		rotate: -90deg;
+	}
+}
+
+.label {
+	user-select: none;
+
+	display: flex;
+	gap: gap(0.75);
+	align-items: baseline;
+
+	max-inline-size: 15ch;
+	margin-block: gap(-0.75);
+	padding-block: gap(0.75);
+
+	word-spacing: -0.25em;
+}
+
+.checkbox {
+	position: relative;
+	inset-block-end: -2px;
+
+	flex-shrink: 0;
+
+	inline-size: 1.15cap;
+	block-size: 1.15cap;
+	margin: 0;
+	margin-block: -1cap;
+}
