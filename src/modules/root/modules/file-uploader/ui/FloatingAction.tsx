@@ -1,4 +1,4 @@
-import { useComputed, useSignal, useSignalEffect } from '@preact/signals'
+import { useRef } from 'preact/hooks'
 
 import { merge } from '@/common/lib/merge'
 import { useDelayedValue } from '@/common/lib/useDelayedValue'
@@ -14,32 +14,40 @@ export function FloatingAction({ class: className }: { class?: string }) {
 		minHoldMs: 500,
 	})
 
-	const displayResultSize = useSignal(generatorStore.resultSize.value)
-	const displaySourceSize = useSignal(generatorStore.sourceSize.value)
+	const frozenResultSize = useRef(generatorStore.resultSize.value)
+	const frozenSourceSize = useRef(generatorStore.sourceSize.value)
 
-	useSignalEffect(() => {
-		if (!isGeneratingDelayed.value) {
-			displayResultSize.value = generatorStore.resultSize.value
-			displaySourceSize.value = generatorStore.sourceSize.value
+	const currentResult = generatorStore.resultSize.value
+	const currentSource = generatorStore.sourceSize.value
+
+	if (!isGeneratingDelayed.value) {
+		frozenResultSize.current = currentResult
+		frozenSourceSize.current = currentSource
+	}
+
+	const sizeKb = frozenResultSize.current
+		? (frozenResultSize.current / 1024).toFixed(2)
+		: (frozenSourceSize.current / 1024).toFixed(2)
+
+	const sizeParts = sizeKb.split('.')
+
+	const savingsPercent = (() => {
+		const source = frozenSourceSize.current
+		const result = frozenResultSize.current
+
+		if (!source || !result) return '0'
+
+		const diff = 1 - result / source
+		const percent = Math.round(diff * 100)
+
+		const cappedPercent = Math.min(percent, 99)
+
+		if (cappedPercent < 0) {
+			return `+${Math.abs(cappedPercent)}`
 		}
-	})
 
-	const sizeKb = useComputed(() => {
-		if (displayResultSize.value) return (displayResultSize.value / 1024).toFixed(2)
-
-		return (displaySourceSize.value / 1024).toFixed(2)
-	})
-
-	const sizeParts = useComputed(() => sizeKb.value.split('.'))
-
-	const savingsPercent = useComputed(() => {
-		const source = displaySourceSize.value
-		const result = displayResultSize.value
-
-		if (!source || !result) return 0
-
-		return Math.round((1 - result / source) * 100)
-	})
+		return String(cappedPercent)
+	})()
 
 	if (!generatorStore.result.value && !isGeneratingDelayed.value) {
 		return null
@@ -50,7 +58,6 @@ export function FloatingAction({ class: className }: { class?: string }) {
 			<Button
 				withIcon
 				onClick={workspaceStore.download}
-				aria-busy={generatorStore.isGenerating.value}
 				disabled={isGeneratingDelayed.value}
 			>
 				<Crossfade contentKey={isGeneratingDelayed.value}>
@@ -63,9 +70,9 @@ export function FloatingAction({ class: className }: { class?: string }) {
 					)}
 				</Crossfade>
 				<span> · </span>
-				<Crossfade contentKey={sizeParts.value[0]}>{sizeParts.value[0]}</Crossfade>.
-				<Crossfade contentKey={sizeParts.value[1]}>{sizeParts.value[1]}</Crossfade>
-				{' KB, '}−<Crossfade contentKey={savingsPercent.value}>{savingsPercent.value}</Crossfade>%
+				<Crossfade contentKey={sizeParts[0]}>{sizeParts[0]}</Crossfade>.
+				<Crossfade contentKey={sizeParts[1]}>{sizeParts[1]}</Crossfade>
+				{' KB, '}−<Crossfade contentKey={savingsPercent}>{savingsPercent}</Crossfade>%
 			</Button>
 		</div>
 	)
