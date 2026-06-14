@@ -20,5 +20,5 @@ export default defineConfig({
 		],
 	},
 
-	ignorePatterns: ['pnpm-lock.yaml'],
+	ignorePatterns: ['pnpm-lock.yaml', 'public/'],
 })

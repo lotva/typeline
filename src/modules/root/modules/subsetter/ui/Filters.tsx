@@ -1,85 +1,41 @@
-import type { LangNode, ScriptTreeNode } from '@/modules/corpus/types'
+import { Signal, useComputed, useSignal } from '@preact/signals'
+import { memo } from 'preact/compat'
+import { useCallback } from 'preact/hooks'
+
+import type { LangNode, ScriptGroup } from '@/modules/corpus/types'
 
 import { merge } from '@/common/lib/merge'
+import { Button } from '@/common/ui/Button'
+import { Input } from '@/common/ui/Input'
 import { selectionStore, workspaceStore } from '@/modules/root/model/workspace'
 
 import { useFilterSelectionDrag } from '../lib/useFilterSelectionDrag'
 import s from './Filters.module.css'
 
-export function Filters() {
-	const { onPointerDown } = useFilterSelectionDrag()
-	const fontData = workspaceStore.fontData.value
+function PresetButton({ presetId, label }: { presetId: string; label: string }) {
+	const onClick = useCallback(() => selectionStore.togglePreset(presetId), [presetId])
 
-	if (!fontData) return null
+	const isActive = useComputed(() => selectionStore.activePresets.value.has(presetId))
 
 	return (
-		<div
-			class="flex flex-col w-15g"
-			onPointerDown={onPointerDown}
+		<button
+			type="button"
+			class={s.preset}
+			aria-pressed={isActive}
+			onClick={onClick}
 		>
-			<h3 class="visually-hidden">Languages & Scripts</h3>
-
-			{fontData.scriptTree.map((script) => (
-				<ScriptGroup
-					key={script.scriptKey}
-					script={script}
-				/>
-			))}
-		</div>
+			{label}
+		</button>
 	)
 }
 
-function ScriptGroup({ script }: { script: ScriptTreeNode }) {
-	const selectedLanguages = selectionStore.selectedLanguages.value
-
-	const selectedCount = script.languages.filter((lang) => selectedLanguages.has(lang.key)).length
-
-	const total = script.languages.length
-	const isAllSelected = selectedCount === total && total > 0
-	const isIndeterminate = selectedCount > 0 && selectedCount < total
-
-	return (
-		<details
-			class={s.group}
-			open
-		>
-			<summary class={s.summary}>
-				<label class={s.label}>
-					<input
-						class={s.checkbox}
-						type="checkbox"
-						checked={isAllSelected}
-						ref={(el) => {
-							if (el) el.indeterminate = isIndeterminate
-						}}
-						onChange={() => selectionStore.toggleScript(script.scriptKey)}
-						onClick={(e) => e.stopPropagation()}
-					/>
-
-					<span>{script.label}</span>
-				</label>
-
-				<span class={s.chevron}>›</span>
-			</summary>
-
-			<ul class={merge(s.group, s._sub)}>
-				{script.languages.map((lang) => (
-					<LanguageItem
-						key={lang.key}
-						language={lang}
-					/>
-				))}
-			</ul>
-		</details>
-	)
-}
-
-function LanguageItem({ language }: { language: LangNode }) {
-	const isSelected = selectionStore.selectedLanguages.value.has(language.key)
+function LanguageItem({ lang }: { lang: LangNode }) {
+	const isSelected = useComputed(() => selectionStore.selectedLanguages.value.has(lang.id))
+	const onChange = () => selectionStore.toggleLanguage(lang.id)
 
 	return (
 		<li
-			data-drag-key={language.key}
+			data-drag-key={lang.id}
 			data-drag-type="lang"
 		>
 			<label class={s.label}>
@@ -87,23 +43,145 @@ function LanguageItem({ language }: { language: LangNode }) {
 					class={s.checkbox}
 					type="checkbox"
 					checked={isSelected}
-					onChange={() => selectionStore.toggleLanguage(language.key)}
+					onChange={onChange}
 				/>
-
-				<span>
-					{language.label}
-
-					{!language.supported && (
-						<span
-							class={s.note}
-							title="Partial coverage"
-						>
-							{' '}
-							{Math.round(language.coverage * 100)}%
-						</span>
-					)}
-				</span>
+				<span class={s.langName}>{lang.label}</span>
 			</label>
 		</li>
+	)
+}
+
+const LanguageGroup = memo(function LanguageGroup({
+	group,
+	searchQuery,
+	expandedGroups,
+	onToggleExpanded,
+}: {
+	group: ScriptGroup
+	searchQuery: Signal<string>
+	expandedGroups: Signal<Set<string>>
+	onToggleExpanded: (presetId: string) => void
+}) {
+	const isExpanded = useComputed(() => {
+		if (searchQuery.value.trim() !== '') return true
+		return expandedGroups.value.has(group.presetId)
+	})
+
+	const visibleLangs = useComputed(() => {
+		const q = searchQuery.value.toLowerCase().trim()
+		if (q) return group.allLangs.filter((l) => l.label.toLowerCase().includes(q))
+		return isExpanded.value ? group.allLangs : group.topLangs
+	})
+
+	if (visibleLangs.value.length === 0) return null
+
+	const hiddenCount = group.allLangs.length - group.topLangs.length
+
+	return (
+		<details
+			class={s.details}
+			open
+		>
+			<summary class={s.summary}>
+				<span class={s.groupTitle}>{group.presetId}</span>
+				<span class={merge(s.groupCount, s.chevron)}>›</span>
+			</summary>
+
+			<ul class={merge(s.group, s._sub)}>
+				{visibleLangs.value.map((lang) => (
+					<LanguageItem
+						key={lang.id}
+						lang={lang}
+					/>
+				))}
+			</ul>
+
+			{!searchQuery.value && hiddenCount > 0 && (
+				<Button
+					class={merge(s.action, 'mt-1g')}
+					onClick={() => onToggleExpanded(group.presetId)}
+					color="secondary"
+				>
+					{isExpanded.value ? 'Show less' : `Show ${hiddenCount} more`}
+				</Button>
+			)}
+		</details>
+	)
+})
+
+function SearchInput({ searchQuery }: { searchQuery: Signal<string> }) {
+	return (
+		<Input
+			class={s.search}
+			type="search"
+			placeholder="Czech"
+			onInput={(e: Event) => {
+				if (!(e.target instanceof HTMLInputElement)) return
+				searchQuery.value = e.target.value
+			}}
+		/>
+	)
+}
+
+export function Filters() {
+	const { onPointerDown } = useFilterSelectionDrag()
+
+	const searchQuery = useSignal('')
+	const expandedGroups = useSignal<Set<string>>(new Set())
+
+	const toggleExpanded = useCallback((presetId: string) => {
+		const next = new Set(expandedGroups.value)
+		if (next.has(presetId)) {
+			next.delete(presetId)
+		} else {
+			next.add(presetId)
+		}
+		expandedGroups.value = next
+	}, [])
+
+	if (!workspaceStore.fontData.value) return null
+
+	return (
+		<search class={s.root}>
+			<h2 class="visually-hidden">Languages & Scripts</h2>
+
+			<h3 class={s.heading}>Presets</h3>
+
+			<div class={s.presets}>
+				{workspaceStore.fontData.value.presets.map((preset) => (
+					<PresetButton
+						key={preset.id}
+						presetId={preset.id}
+						label={preset.label}
+					/>
+				))}
+			</div>
+
+			<h3 class={merge(s.heading, 'mt-2g')}>Languages</h3>
+
+			<SearchInput searchQuery={searchQuery} />
+			<Button
+				class={merge(s.action, 'mt-0.25g')}
+				color="secondary"
+				onClick={() => selectionStore.reset()}
+			>
+				Clear selection
+			</Button>
+
+			<div
+				class={s.languages}
+				onPointerDown={onPointerDown}
+			>
+				{workspaceStore.fontData.value.scriptGroups.map((group) => (
+					<LanguageGroup
+						key={group.presetId}
+						group={group}
+						searchQuery={searchQuery}
+						expandedGroups={expandedGroups}
+						onToggleExpanded={toggleExpanded}
+					/>
+				))}
+			</div>
+		</search>
 	)
 }

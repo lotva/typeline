@@ -7,6 +7,7 @@
 
 .section {
 	content-visibility: auto;
+	contain-intrinsic-block-size: 500px;
 
 	display: flex;
 	flex-direction: column;
@@ -42,6 +43,7 @@
 
 	cursor: pointer;
 
+	contain: content;
 	display: flex;
 	flex-direction: column;
 	gap: gap(0.75);
@@ -49,28 +51,29 @@
 	block-size: gap(5);
 	padding-block-start: gap(1);
 
-	&[aria-pressed='true'] {
-		background-color: var(--color__control--active);
+	color: var(--color__foreground--muted);
 
-		&:not(:hover) {
-			transition: none;
-		}
+	background-color: var(--color__control);
+
+	&:hover {
+		background-color: var(--color__control--hover);
+	}
+
+	&[class*='_dragged'] {
+		color: var(--color__foreground);
+		background-color: var(--color__control--active);
 
 		&:hover {
 			background-color: var(--color__control--active-hover);
 		}
 	}
 
-	&:not([aria-pressed='true']) {
-		background-color: var(--color__control);
+	.root[class*='_is-dragging'] & {
+		transition: none;
+	}
 
-		> * {
-			color: var(--color__foreground--muted);
-		}
-
-		&:hover {
-			background-color: var(--color__control--hover);
-		}
+	:global(search:hover) ~ div & {
+		transition: none;
 	}
 }
 

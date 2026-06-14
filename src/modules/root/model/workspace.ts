@@ -53,8 +53,7 @@ export const WorkspaceModel = createModel<WorkspaceStore>(() => {
 			const { codePoints } = await engine.getMeta(buffer)
 			const data = await engine.analyze(codePoints)
 
-			const blob = new Blob([buffer])
-			const url = URL.createObjectURL(blob)
+			const url = URL.createObjectURL(new Blob([buffer]))
 
 			batch(() => {
 				fontBuffer.value = buffer
@@ -85,17 +84,13 @@ export const WorkspaceModel = createModel<WorkspaceStore>(() => {
 		download() {
 			const data = generator.result.value
 			if (!data) return
-
-			const safeArray = Array.from(data)
-			const url = URL.createObjectURL(new Blob([new Uint8Array(safeArray)], { type: 'font/woff2' }))
-
-			const a = Object.assign(document.createElement('a'), {
+			const url = URL.createObjectURL(
+				new Blob([new Uint8Array(Array.from(data))], { type: 'font/woff2' }),
+			)
+			Object.assign(document.createElement('a'), {
 				download: fontName.value,
 				href: url,
-			})
-
-			a.click()
-
+			}).click()
 			setTimeout(() => URL.revokeObjectURL(url), 1000)
 		},
 
@@ -115,11 +110,7 @@ export const WorkspaceModel = createModel<WorkspaceStore>(() => {
 				if (!response.ok) throw new Error('Failed to load example font')
 
 				const blob = await response.blob()
-				const file = new File([blob], 'martian-mono.woff2', {
-					type: 'font/woff2',
-				})
-
-				await processFile(file)
+				await processFile(new File([blob], 'martian-mono.woff2', { type: 'font/woff2' }))
 			} catch (error) {
 				console.error('Error loading example:', error)
 			}
@@ -133,11 +124,7 @@ export const WorkspaceModel = createModel<WorkspaceStore>(() => {
 				})
 
 				const blob = await fontMetadata.blob()
-				const file = new File([blob], fontName.value, {
-					type: 'font/woff2',
-				})
-
-				await processFile(file)
+				await processFile(new File([blob], fontName.value, { type: 'font/woff2' }))
 			} catch (error) {
 				console.error('System font processing failed:', error)
 				isAnalyzing.value = false

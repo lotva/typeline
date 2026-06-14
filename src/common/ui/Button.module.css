@@ -2,23 +2,23 @@
 	@mixin rounded;
 
 	padding: calc(gap() + var(--typography__surface-capital-compensator)) gap(1.5) gap() gap(1.5);
-	color: var(--color__primary-foreground);
+	color: var(--button-color-foreground);
 	word-spacing: -0.15em;
-	background-color: var(--color__primary);
+	background-color: var(--button-color);
 
 	&:hover,
 	&:focus-visible {
-		background-color: var(--color__primary--hover);
+		background-color: var(--button-color--hover);
 	}
 
 	&:active {
 		translate: 0 1px;
-		background-color: var(--color__primary--active);
+		background-color: var(--button-color--active);
 	}
 
 	&:disabled {
-		color: color-mix(in srgb, var(--color__primary-foreground) 65%, transparent);
-		background-color: var(--color__primary);
+		color: color-mix(in srgb, var(--button-color-foreground) 65%, transparent);
+		background-color: var(--button-color);
 	}
 
 	&[aria-busy='true'] {
@@ -27,5 +27,19 @@
 
 	&._compensate-icon {
 		padding-inline-start: gap();
+	}
+
+	&._color-primary {
+		--button-color: var(--color__primary);
+		--button-color--hover: var(--color__primary--hover);
+		--button-color--active: var(--color__primary--active);
+		--button-color-foreground: var(--color__primary-foreground);
+	}
+
+	&._color-secondary {
+		--button-color: var(--color__control);
+		--button-color--hover: var(--color__control--hover);
+		--button-color--active: var(--color__control--active);
+		--button-color-foreground: var(--color__control-foreground);
 	}
 }

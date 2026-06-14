@@ -16,7 +16,7 @@ export function RootView() {
 
 			<section class="flex flex-col">
 				{workspaceStore.fontData.value && (
-					<div class="flex mt-20vb gap-3g">
+					<div class="flex mt-20vb gap-2g">
 						<Filters />
 						<GlyphGrid class="flex-grow-1" />
 					</div>

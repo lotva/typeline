@@ -13,6 +13,14 @@ export function usePointerPath({ step = 10, onStart, onPoint, onEnd }: Options) 
 		lastPosition: { x: 0, y: 0 },
 	})
 
+	const onPointRef = useRef(onPoint)
+	const onEndRef = useRef(onEnd)
+	const onStartRef = useRef(onStart)
+
+	onPointRef.current = onPoint
+	onEndRef.current = onEnd
+	onStartRef.current = onStart
+
 	const stopDrag = useCallback(() => {
 		const state = stateRef.current
 		if (!state.isDragging) return
@@ -22,9 +30,8 @@ export function usePointerPath({ step = 10, onStart, onPoint, onEnd }: Options) 
 		window.removeEventListener('pointermove', handlePointerMove)
 		window.removeEventListener('pointerup', stopDrag)
 		window.removeEventListener('pointercancel', stopDrag)
-
-		onEnd?.()
-	}, [onEnd])
+		onEndRef.current?.()
+	}, [])
 
 	const handlePointerMove = useCallback(
 		(event: PointerEvent) => {
@@ -42,24 +49,27 @@ export function usePointerPath({ step = 10, onStart, onPoint, onEnd }: Options) 
 			const previousY = state.lastPosition.y
 
 			const distance = Math.hypot(currentX - previousX, currentY - previousY)
-
 			const steps = Math.max(1, Math.floor(distance / step))
+
 			for (let i = 1; i <= steps; i++) {
 				const t = i / steps
-				onPoint(previousX + (currentX - previousX) * t, previousY + (currentY - previousY) * t)
+				onPointRef.current(
+					previousX + (currentX - previousX) * t,
+					previousY + (currentY - previousY) * t,
+				)
 			}
 
 			state.lastPosition = { x: currentX, y: currentY }
 		},
-		[onPoint, step, stopDrag],
+		[step, stopDrag],
 	)
 
 	const onPointerDown = useCallback(
 		(event: PointerEvent) => {
 			if (event.button !== 0) return
 
-			if (onStart) {
-				const shouldContinue = onStart(event)
+			if (onStartRef.current) {
+				const shouldContinue = onStartRef.current(event)
 				if (shouldContinue === false) return
 			}
 
@@ -70,7 +80,7 @@ export function usePointerPath({ step = 10, onStart, onPoint, onEnd }: Options) 
 			window.addEventListener('pointerup', stopDrag)
 			window.addEventListener('pointercancel', stopDrag)
 		},
-		[handlePointerMove, stopDrag, onStart],
+		[handlePointerMove, stopDrag],
 	)
 
 	useEffect(() => {

@@ -1,23 +1,3 @@
-export interface ScriptTreeNode {
-	scriptKey: string
-	label: string
-	glyphCount: number
-	languages: LangNode[]
-}
-
-export interface LangNode {
-	key: string
-	label: string
-	supported: boolean
-	coverage: number
-	codePoints: number[]
-}
-
-export interface GlyphGroup {
-	label: string
-	glyphs: DisplayGlyph[]
-}
-
 export interface DisplayGlyph {
 	codePoint: number
 	char: string
@@ -27,7 +7,37 @@ export interface DisplayGlyph {
 	subCategory: string | null
 }
 
+export interface GlyphGroup {
+	label: string
+	glyphs: DisplayGlyph[]
+}
+
+export interface PresetNode {
+	id: string
+	label: string
+	group: string
+	codePoints: Set<number>
+	isFunctional: boolean
+}
+
+export interface LangNode {
+	id: string
+	label: string
+	topPreset: string
+	isTop: boolean
+	supported: boolean
+	subsetCPs: Set<number>
+}
+
+export interface ScriptGroup {
+	presetId: string
+	topLangs: LangNode[]
+	allLangs: LangNode[]
+	totalSupported: number
+}
+
 export interface FontData {
-	scriptTree: ScriptTreeNode[]
 	glyphGroups: GlyphGroup[]
+	presets: PresetNode[]
+	scriptGroups: ScriptGroup[]
 }

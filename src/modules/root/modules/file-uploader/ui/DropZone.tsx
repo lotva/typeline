@@ -64,15 +64,18 @@ export function DropZone({ class: className }: { class?: string }) {
 				<div class={merge(s.overlay, globalDragOver.value && s._visible)} />
 
 				{isAnalyzingDelayed.value && (
-					<span
-						class="animate-spin h-0.85ex absolute top-1.5g right-1.5g"
-						role="status"
-						aria-live="polite"
-					>
+					<span class="animate-spin h-0.85ex absolute top-1.5g right-1.5g">
 						<span aria-hidden="true">*</span>
-						<span class="visually-hidden">Analyzing...</span>
 					</span>
 				)}
+
+				<span
+					class="visually-hidden"
+					aria-live="polite"
+					aria-atomic="true"
+				>
+					{isAnalyzingDelayed.value ? 'Analyzing...' : ''}
+				</span>
 			</div>
 
 			<small class={merge(s.hint, 'clickable-area')}>

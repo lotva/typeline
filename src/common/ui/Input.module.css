@@ -1,0 +1,6 @@
+.input {
+	@mixin rounded;
+
+	padding: gap(0.5) gap();
+	background-color: var(--color__control);
+}

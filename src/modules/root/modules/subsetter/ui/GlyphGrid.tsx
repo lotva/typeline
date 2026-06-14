@@ -1,5 +1,5 @@
-import { useSignalEffect } from '@preact/signals'
-import { useEffect, useRef } from 'preact/hooks'
+import { useComputed, useSignalEffect } from '@preact/signals'
+import { useRef } from 'preact/hooks'
 
 import type { DisplayGlyph, GlyphGroup } from '@/modules/corpus'
 
@@ -10,15 +10,16 @@ import { useSelectionDrag } from '../lib/useSelectionDrag'
 import s from './GlyphGrid.module.css'
 
 function GlyphCell({ glyph }: { glyph: DisplayGlyph }) {
-	const inSubset = selectionStore.activeCodePoints.value.has(glyph.codePoint)
+	const isActive = useComputed(() => selectionStore.activeCodePoints.value.has(glyph.codePoint))
+	const className = useComputed(() => merge(s.cell, isActive.value && '_dragged'))
 
 	return (
 		<button
 			type="button"
-			class={s.cell}
+			class={className}
 			title={`${glyph.unicode} ${glyph.subCategory ?? glyph.category ?? ''}`}
 			data-cp={glyph.codePoint}
-			aria-pressed={inSubset}
+			aria-pressed={isActive}
 		>
 			<span class={s.char}>{glyph.char}</span>
 			<span class={s.code}>{glyph.unicode.slice(2)}</span>
@@ -47,41 +48,43 @@ function GlyphSection({ group }: { group: GlyphGroup }) {
 }
 
 export function GlyphGrid({ class: className }: { class?: string }) {
-	const fontData = workspaceStore.fontData.value
 	const rootRef = useRef<HTMLDivElement>(null)
-
 	const handlers = useSelectionDrag()
 
 	useSignalEffect(() => {
 		const data = workspaceStore.fontData.value
+		if (!data) return
 
-		if (data) {
-			requestIdleCallback(
-				() => {
+		let cancelled = false
+
+		const id = requestIdleCallback(
+			() => {
+				if (!cancelled) {
 					requestAnimationFrame(() => {
 						rootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 					})
-				},
-				{ timeout: 100 },
-			)
+				}
+			},
+			{ timeout: 100 },
+		)
+		return () => {
+			cancelled = true
+			cancelIdleCallback(id)
 		}
 	})
 
-	useEffect(() => {
+	useSignalEffect(() => {
 		const url = workspaceStore.fontUrl.value
-
 		if (!url) return
 
 		const font = new FontFace('UploadedFont', `url(${url})`)
-
 		document.fonts.add(font)
 
 		return () => {
 			document.fonts.delete(font)
 			URL.revokeObjectURL(url)
 		}
-		// oxlint-disable-next-line eslint-plugin-react-hooks/exhaustive-deps
-	}, [workspaceStore.fontUrl.value])
+	})
 
 	return (
 		<div
@@ -89,7 +92,7 @@ export function GlyphGrid({ class: className }: { class?: string }) {
 			class={merge(s.root, className)}
 			{...handlers}
 		>
-			{fontData?.glyphGroups.map((group) => (
+			{workspaceStore.fontData.value?.glyphGroups.map((group) => (
 				<GlyphSection
 					key={group.label}
 					group={group}

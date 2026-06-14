@@ -1,29 +1,21 @@
+import { batch } from '@preact/signals'
 import { useCallback, useEffect, useRef } from 'preact/hooks'
 
 import { selectionStore } from '@/modules/root/model/workspace'
 
 import { usePointerPath } from './usePointerPath'
 
-interface CardCache {
-	codePoint: number
-	element: HTMLElement
-	isInitiallyOn: boolean
-	left: number
-	right: number
-	top: number
-	bottom: number
-}
+const DRAGGED_CLASS = '_dragged'
+const IS_DRAGGING_CLASS = '_is-dragging'
 
 export function useSelectionDrag() {
 	const lastAnchorRef = useRef<number | null>(null)
 	const isDraggingRef = useRef(false)
+	const rootElementRef = useRef<HTMLElement | null>(null)
 
 	const context = useRef({
 		targetMode: false,
 		pendingChanges: new Set<number>(),
-		codePointMap: new Map<number, CardCache>(),
-		spatialGrid: new Map<string, CardCache[]>(),
-		bucketSize: 120,
 		domUpdates: new Set<HTMLElement>(),
 		rafId: 0,
 	})
@@ -51,25 +43,21 @@ export function useSelectionDrag() {
 
 			if (event.shiftKey && lastAnchorRef.current !== null) {
 				const elementsArr = Array.from(container.querySelectorAll('[data-cp]'))
-
 				const startIndex = elementsArr.findIndex(
 					(el) => el.getAttribute('data-cp') === String(lastAnchorRef.current),
 				)
 				const endIndex = elementsArr.findIndex(
 					(el) => el.getAttribute('data-cp') === String(codePoint),
 				)
-
 				if (startIndex !== -1 && endIndex !== -1) {
-					const minIndex = Math.min(startIndex, endIndex)
-					const maxIndex = Math.max(startIndex, endIndex)
-
-					const batch = new Set<number>()
-					for (let i = minIndex; i <= maxIndex; i++) {
-						const cpAttr = elementsArr[i].getAttribute('data-cp')
-						if (cpAttr) batch.add(Number(cpAttr))
+					const min = Math.min(startIndex, endIndex)
+					const max = Math.max(startIndex, endIndex)
+					const batchSet = new Set<number>()
+					for (let i = min; i <= max; i++) {
+						const cp = elementsArr[i].getAttribute('data-cp')
+						if (cp) batchSet.add(Number(cp))
 					}
-
-					selectionStore.toggleCodePointsBatch(batch, targetMode)
+					selectionStore.toggleCodePointsBatch(batchSet, targetMode)
 					return false
 				}
 			}
@@ -80,82 +68,53 @@ export function useSelectionDrag() {
 			ctx.targetMode = targetMode
 			ctx.pendingChanges = new Set([codePoint])
 			ctx.domUpdates = new Set()
-			ctx.codePointMap.clear()
-			ctx.spatialGrid.clear()
 
-			const elements = container.querySelectorAll('[data-cp]')
-			const scrollX = window.scrollX
-			const scrollY = window.scrollY
-
-			for (const element of Array.from(elements)) {
-				if (!(element instanceof HTMLElement)) continue
-
-				const codePointAttrLocal = element.getAttribute('data-cp')
-				if (!codePointAttrLocal) continue
-
-				const currentCodePoint = Number(codePointAttrLocal)
-				const rect = element.getBoundingClientRect()
-
-				const card: CardCache = {
-					codePoint: currentCodePoint,
-					element,
-					isInitiallyOn: element.getAttribute('aria-pressed') === 'true',
-					left: rect.left + scrollX,
-					right: rect.right + scrollX,
-					top: rect.top + scrollY,
-					bottom: rect.bottom + scrollY,
-				}
-
-				ctx.codePointMap.set(currentCodePoint, card)
-
-				const startBucketX = Math.floor(card.left / ctx.bucketSize)
-				const endBucketX = Math.floor(card.right / ctx.bucketSize)
-				const startBucketY = Math.floor(card.top / ctx.bucketSize)
-				const endBucketY = Math.floor(card.bottom / ctx.bucketSize)
-
-				for (let bx = startBucketX; bx <= endBucketX; bx++) {
-					for (let by = startBucketY; by <= endBucketY; by++) {
-						const bucketKey = `${bx},${by}`
-						if (!ctx.spatialGrid.has(bucketKey)) {
-							ctx.spatialGrid.set(bucketKey, [])
-						}
-						ctx.spatialGrid.get(bucketKey)!.push(card)
-					}
-				}
+			if (targetMode) {
+				button.classList.add(DRAGGED_CLASS)
+			} else {
+				button.classList.remove(DRAGGED_CLASS)
 			}
 
-			button.setAttribute('aria-pressed', String(targetMode))
+			rootElementRef.current = container
+			container.classList.add(IS_DRAGGING_CLASS)
+
 			isDraggingRef.current = true
 		},
 
-		onPoint: (x, y) => {
+		onPoint: (pageX, pageY) => {
 			const ctx = context.current
-			const bucketX = Math.floor(x / ctx.bucketSize)
-			const bucketY = Math.floor(y / ctx.bucketSize)
-			const bucketKey = `${bucketX},${bucketY}`
+			const root = rootElementRef.current
+			if (!root) return
 
-			const bucketCells = ctx.spatialGrid.get(bucketKey)
-			if (!bucketCells) return
+			const clientX = pageX - window.scrollX
+			const clientY = pageY - window.scrollY
 
-			for (let j = 0; j < bucketCells.length; j++) {
-				const card = bucketCells[j]
+			const el = document.elementFromPoint(clientX, clientY)
+			if (!el || !root.contains(el)) return
 
-				if (x >= card.left && x <= card.right && y >= card.top && y <= card.bottom) {
-					if (!ctx.pendingChanges.has(card.codePoint)) {
-						if (card.isInitiallyOn !== ctx.targetMode) {
-							ctx.pendingChanges.add(card.codePoint)
-							ctx.domUpdates.add(card.element)
-						}
-					}
-					break
+			const button = el.closest('[data-cp]')
+			if (!(button instanceof HTMLElement)) return
+
+			const codePointAttr = button.getAttribute('data-cp')
+			if (!codePointAttr) return
+			const codePoint = Number(codePointAttr)
+
+			if (!ctx.pendingChanges.has(codePoint)) {
+				const isInitiallyOn = button.getAttribute('aria-pressed') === 'true'
+				if (isInitiallyOn !== ctx.targetMode) {
+					ctx.pendingChanges.add(codePoint)
+					ctx.domUpdates.add(button)
 				}
 			}
 
 			if (ctx.domUpdates.size > 0 && !ctx.rafId) {
 				ctx.rafId = requestAnimationFrame(() => {
-					for (const element of ctx.domUpdates) {
-						element.setAttribute('aria-pressed', String(ctx.targetMode))
+					if (ctx.targetMode) {
+						for (const node of ctx.domUpdates) node.classList.add(DRAGGED_CLASS)
+					} else {
+						for (const node of ctx.domUpdates) node.classList.remove(DRAGGED_CLASS)
 					}
+
 					ctx.domUpdates.clear()
 					ctx.rafId = 0
 				})
@@ -164,31 +123,36 @@ export function useSelectionDrag() {
 
 		onEnd: () => {
 			isDraggingRef.current = false
-
 			const ctx = context.current
 
 			if (ctx.rafId) {
 				cancelAnimationFrame(ctx.rafId)
 				ctx.rafId = 0
 			}
+
+			for (const node of ctx.domUpdates) {
+				node.classList.remove(DRAGGED_CLASS)
+			}
 			ctx.domUpdates.clear()
 
-			if (ctx.pendingChanges.size > 0) {
-				selectionStore.toggleCodePointsBatch(ctx.pendingChanges, ctx.targetMode)
-				ctx.pendingChanges.clear()
+			if (rootElementRef.current) {
+				rootElementRef.current.classList.remove(IS_DRAGGING_CLASS)
+				rootElementRef.current = null
 			}
 
-			ctx.codePointMap.clear()
-			ctx.spatialGrid.clear()
+			if (ctx.pendingChanges.size > 0) {
+				batch(() => {
+					selectionStore.toggleCodePointsBatch(ctx.pendingChanges, ctx.targetMode)
+				})
+				ctx.pendingChanges.clear()
+			}
 		},
 	})
 
 	const onKeyDown = useCallback((event: KeyboardEvent) => {
 		if (isDraggingRef.current) return
-
 		const target = event.target
 		if (!(target instanceof HTMLElement)) return
-
 		const button = target.closest('[data-cp]')
 		if (!(button instanceof HTMLElement)) return
 
@@ -199,12 +163,11 @@ export function useSelectionDrag() {
 
 		const codePointAttr = button.getAttribute('data-cp')
 		if (!codePointAttr) return
-		const codePoint = Number(codePointAttr)
 
+		const codePoint = Number(codePointAttr)
 		const currentState = button.getAttribute('aria-pressed') === 'true'
 
 		lastAnchorRef.current = codePoint
-
 		selectionStore.toggleCodePointsBatch(new Set([codePoint]), !currentState)
 		button.setAttribute('aria-pressed', String(!currentState))
 	}, [])
@@ -213,8 +176,10 @@ export function useSelectionDrag() {
 		const ctx = context.current
 
 		return () => {
-			if (ctx.rafId) {
-				cancelAnimationFrame(ctx.rafId)
+			if (ctx.rafId) cancelAnimationFrame(ctx.rafId)
+
+			if (rootElementRef.current) {
+				rootElementRef.current.classList.remove(IS_DRAGGING_CLASS)
 			}
 		}
 	}, [])

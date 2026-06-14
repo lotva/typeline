@@ -1,5 +1,5 @@
-import type { GlyphDataIndex } from './output/glyph-tables'
-import type { FontData, GlyphGroup, LangNode, ScriptTreeNode } from './types'
+import type { GlyphDataIndex, LanguageMeta } from './output/glyph-tables'
+import type { FontData, GlyphGroup, LangNode, PresetNode, ScriptGroup } from './types'
 
 import { URLS } from './config'
 import { GlyphIndex } from './glyph-index'
@@ -15,7 +15,7 @@ const CATEGORY_ORDER = [
 ]
 
 function isGlyphDataIndex(value: unknown): value is GlyphDataIndex {
-	return typeof value === 'object' && value !== null && 'scripts' in value
+	return typeof value === 'object' && value !== null && 'presets' in value && 'languages' in value
 }
 
 export class Corpus {
@@ -45,66 +45,183 @@ export class Corpus {
 	}
 
 	analyze(codePoints: Set<number>): FontData {
-		const result = {
+		return {
 			glyphGroups: this._buildGlyphGroups(codePoints),
-			scriptTree: this._buildScriptTree(codePoints),
+			presets: this._buildPresets(codePoints),
+			scriptGroups: this._buildScriptGroups(codePoints),
+		}
+	}
+
+	private static readonly PRESET_COVERAGE_THRESHOLD = 0.5
+	private static readonly FUNCTIONAL_PRESETS = new Set(['Math', 'Symbols'])
+
+	private _buildPresets(fontCPs: Set<number>): PresetNode[] {
+		const { punctuation } = this.meta
+		const result: PresetNode[] = []
+
+		for (const [presetId, preset] of Object.entries(this.meta.presets)) {
+			const presetCPs = [...preset.codePoints].map((c) => c.codePointAt(0)!)
+			const inFont = presetCPs.filter((cp) => fontCPs.has(cp))
+
+			if (inFont.length === 0) continue
+
+			const isFunctional = Corpus.FUNCTIONAL_PRESETS.has(presetId)
+
+			if (!isFunctional) {
+				const coverage = inFont.length / presetCPs.length
+				if (coverage < Corpus.PRESET_COVERAGE_THRESHOLD) continue
+			}
+
+			const punctStr = punctuation.common + (punctuation.perScript[preset.group] ?? '')
+			const punctCPs = [...new Set([...punctStr].map((c) => c.codePointAt(0)!))].filter((cp) =>
+				fontCPs.has(cp),
+			)
+
+			result.push({
+				id: presetId,
+				label: preset.label,
+				group: preset.group,
+				isFunctional,
+				codePoints: new Set([...presetCPs, ...punctCPs]),
+			})
 		}
 
 		return result
 	}
 
-	private _buildScriptTree(codePoints: Set<number>): ScriptTreeNode[] {
-		const result: ScriptTreeNode[] = []
+	private _buildScriptGroups(fontCPs: Set<number>): ScriptGroup[] {
+		const { languages, punctuation } = this.meta
+		const byPreset = new Map<string, LangNode[]>()
 
-		for (const [scriptKey, scriptData] of Object.entries(this.meta.scripts)) {
-			const languages: LangNode[] = []
-
-			for (const [langKey, lang] of Object.entries(scriptData.languages)) {
-				const total = lang.required.length
-				const covered = lang.required.filter((cp: number) => codePoints.has(cp)).length
-				if (covered === 0) continue
-
-				languages.push({
-					codePoints: lang.requiredWithPunct.filter((cp: number) => codePoints.has(cp)),
-					coverage: covered / total,
-					key: langKey,
-					label: lang.label,
-					supported: covered === total,
-				})
+		for (const [langId, lang] of Object.entries(languages)) {
+			for (const node of this._buildLangNodes(langId, lang, fontCPs, punctuation)) {
+				if (!byPreset.has(node.topPreset)) byPreset.set(node.topPreset, [])
+				byPreset.get(node.topPreset)!.push(node)
 			}
+		}
 
-			if (languages.length === 0) continue
+		const result: ScriptGroup[] = []
 
-			languages.sort((a, b) =>
-				a.supported !== b.supported ? (a.supported ? -1 : 1) : b.coverage - a.coverage,
-			)
+		for (const [presetId, langNodes] of byPreset) {
+			langNodes.sort((a, b) => {
+				const aBase = a.id.replace('__aux', '')
+				const bBase = b.id.replace('__aux', '')
+
+				if (aBase !== bBase) return 0
+
+				return a.id.endsWith('__aux') ? 1 : -1
+			})
 
 			result.push({
-				glyphCount: scriptData.codePoints.filter((cp: number) => codePoints.has(cp)).length,
-				label: scriptData.label,
-				languages,
-				scriptKey,
+				presetId,
+				topLangs: langNodes.filter((l) => l.isTop),
+				allLangs: langNodes,
+				totalSupported: langNodes.filter((l) => l.supported && !l.id.endsWith('__aux')).length,
 			})
 		}
 
-		return result.toSorted((a, b) => b.glyphCount - a.glyphCount)
+		return result.toSorted((a, b) => b.totalSupported - a.totalSupported)
+	}
+
+	private static readonly MEANINGFUL_AUX_THRESHOLD = 4
+
+	private _buildLangNodes(
+		langId: string,
+		lang: LanguageMeta,
+		fontCPs: Set<number>,
+		punctuation: {
+			common: string
+			perScript: Record<string, string>
+			perLanguage: Record<string, string>
+		},
+	): LangNode[] {
+		const nodes: LangNode[] = []
+
+		const baseCPs = [...lang.base].map((c) => c.codePointAt(0)!)
+		const baseSupported = baseCPs.every((cp) => fontCPs.has(cp))
+
+		if (!baseSupported) return nodes
+
+		const punctStr =
+			punctuation.common +
+			(punctuation.perScript[lang.topPreset.toLowerCase()] ?? '') +
+			(punctuation.perLanguage[langId] ?? '')
+		const punctCPs = [...new Set([...punctStr].map((c) => c.codePointAt(0)!))]
+		const baseCPSet = new Set(baseCPs)
+
+		const auxNewCPs: number[] = []
+		if (lang.auxiliary) {
+			const seen = new Set<number>()
+			for (const ch of lang.auxiliary) {
+				const cp = ch.codePointAt(0)!
+
+				if (seen.has(cp)) continue
+				seen.add(cp)
+
+				if (baseCPSet.has(cp)) continue
+
+				if (cp < 0x0020) continue
+				if (cp >= 0x200b && cp <= 0x200f) continue
+				if (cp === 0xfeff) continue
+
+				if (cp >= 0x0300 && cp <= 0x036f) continue
+				if (cp >= 0x1dc0 && cp <= 0x1dff) continue
+				if (cp >= 0x20d0 && cp <= 0x20ff) continue
+				if (cp >= 0xfe20 && cp <= 0xfe2f) continue
+
+				auxNewCPs.push(cp)
+			}
+		}
+
+		const auxInFont = auxNewCPs.filter((cp) => fontCPs.has(cp))
+		const isMeaningfulAux = auxInFont.length >= Corpus.MEANINGFUL_AUX_THRESHOLD
+
+		const baseSubsetCPs = new Set(
+			[...baseCPs, ...punctCPs, ...(isMeaningfulAux ? [] : auxInFont)].filter((cp) =>
+				fontCPs.has(cp),
+			),
+		)
+
+		nodes.push({
+			id: langId,
+			label: lang.label,
+			topPreset: lang.topPreset,
+			isTop: lang.isTop,
+			supported: true,
+			subsetCPs: baseSubsetCPs,
+		})
+
+		if (isMeaningfulAux) {
+			nodes.push({
+				id: `${langId}__aux`,
+				label: `${lang.label} Auxiliary`,
+				topPreset: lang.topPreset,
+				isTop: false,
+				supported: auxInFont.length === auxNewCPs.length,
+				subsetCPs: new Set([...auxInFont, ...punctCPs].filter((cp) => fontCPs.has(cp))),
+			})
+		}
+
+		return nodes
 	}
 
 	private _buildGlyphGroups(codePoints: Set<number>): GlyphGroup[] {
-		const sortedCodePoints = [...codePoints].toSorted((a, b) => a - b)
-		const metaMap = this.index.lookupMany(sortedCodePoints)
+		const sorted = [...codePoints].toSorted((a, b) => a - b)
+		const metaMap = this.index.lookupMany(sorted)
 		const groups = new Map<string, GlyphGroup>()
 
-		for (const cp of sortedCodePoints) {
+		for (const cp of sorted) {
 			const m = metaMap.get(cp)
 			const script = m?.script ?? null
 			const category = m?.category ?? 'Uncategorised'
 			const isLetter = category === 'Letter' || category === 'Mark'
-
 			const key = isLetter && script ? `script:${script}` : `cat:${category}`
 
 			if (!groups.has(key)) {
-				const label = isLetter && script ? (this.meta.scripts[script]?.label ?? script) : category
+				const label =
+					isLetter && script
+						? (this.meta.presets[this._scriptToPreset(script)]?.label ?? script)
+						: category
 				groups.set(key, { glyphs: [], label })
 			}
 
@@ -129,6 +246,39 @@ export class Corpus {
 
 			return CATEGORY_ORDER.indexOf(a.label) - CATEGORY_ORDER.indexOf(b.label)
 		})
+	}
+
+	private _scriptToPreset(script: string): string {
+		const map: Record<string, string> = {
+			latin: 'Latin',
+			cyrillic: 'Cyrillic',
+			greek: 'Greek',
+			arabic: 'Arabic',
+			hebrew: 'Hebrew',
+			devanagari: 'Devanagari',
+			bengali: 'Bengali',
+			gurmukhi: 'Gurmukhi',
+			gujarati: 'Gujarati',
+			oriya: 'Oriya',
+			tamil: 'Tamil',
+			telugu: 'Telugu',
+			kannada: 'Kannada',
+			malayalam: 'Malayalam',
+			sinhala: 'Sinhala',
+			thai: 'Thai',
+			lao: 'Lao',
+			myanmar: 'Myanmar',
+			khmer: 'Khmer',
+			tibetan: 'Tibetan',
+			georgian: 'Georgian',
+			hangul: 'Hangul',
+			ethiopic: 'Ethiopic',
+			armenian: 'Armenian',
+			han: 'Han',
+			kana: 'Kana',
+			tifinagh: 'Tifinagh',
+		}
+		return map[script] ?? script
 	}
 }
 

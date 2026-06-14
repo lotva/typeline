@@ -8,6 +8,7 @@
 	grid-auto-flow: row;
 	gap: gap() gap(0.5);
 	place-content: center;
+	align-items: baseline;
 
 	min-block-size: min(40vb, gap(30));
 	padding-inline: gap();

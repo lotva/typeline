@@ -31,37 +31,35 @@ export function SystemFontPicker({
 	const isLoading = useSignal(false)
 
 	const selectRef = useRef<HTMLSelectElement>(null)
-	const permissionStatusRef = useRef<PermissionStatus | null>(null)
 
 	useEffect(() => {
-		if (navigator.permissions?.query) {
-			navigator.permissions
-				// @ts-ignore
-				.query({ name: 'local-fonts' })
-				.then((status) => {
-					permissionStatusRef.current = status
-					permission.value = status.state
+		let status: PermissionStatus | null = null
+		navigator.permissions
+			// @ts-ignore
+			?.query({ name: 'local-fonts' })
+			.then((s) => {
+				status = s
+				permission.value = s.state
 
-					if (status.state === 'granted') {
-						void loadFonts(false)
-					}
+				if (s.state === 'granted') void loadFonts(false)
 
-					status.onchange = (event) => {
-						if (!(event.target instanceof PermissionStatus)) return
+				s.onchange = (event) => {
+					if (!(event.target instanceof PermissionStatus)) return
 
-						permission.value = event.target.state || 'prompt'
+					permission.value = event.target.state || 'prompt'
 
-						if (event.target.state === 'granted') void loadFonts(false)
-						if (event.target.state !== 'granted') fonts.value = []
-					}
-				})
-				.catch(() => {})
+					if (event.target.state === 'granted') void loadFonts(false)
+					else fonts.value = []
+				}
+			})
+			.catch(() => {})
+
+		return () => {
+			if (status) status.onchange = null
 		}
 	}, [])
 
 	const loadFonts = async (shouldOpenPicker = false) => {
-		isLoading.value = true
-
 		try {
 			// @ts-ignore
 			const localFonts: FontMetadata[] = await window.queryLocalFonts()
@@ -91,6 +89,8 @@ export function SystemFontPicker({
 		onMouseDown?.(e)
 
 		if (permission.value === 'denied' || fonts.value.length > 0 || isLoading.value) return
+
+		isLoading.value = true
 
 		e.preventDefault()
 
