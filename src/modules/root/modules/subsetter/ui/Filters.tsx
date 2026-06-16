@@ -84,7 +84,12 @@ const LanguageGroup = memo(function LanguageGroup({
 		>
 			<summary class={s.summary}>
 				<span class={s.groupTitle}>{group.presetId}</span>
-				<span class={merge(s.groupCount, s.chevron)}>›</span>
+				<span
+					class={merge(s.groupCount, s.chevron)}
+					aria-hidden="true"
+				>
+					›
+				</span>
 			</summary>
 
 			<ul class={merge(s.group, s._sub)}>
@@ -123,6 +128,26 @@ function SearchInput({ searchQuery }: { searchQuery: Signal<string> }) {
 	)
 }
 
+function UnicodeRangeInput({ class: className }: { class?: string }) {
+	const onInput = (e: Event) => {
+		if (!(e.target instanceof HTMLInputElement)) return
+		selectionStore.setUnicodeRange(e.target.value)
+	}
+
+	return (
+		<label class={merge(s.unicodes, className)}>
+			<span class={s['label-text']}>Unicodes</span>
+
+			<Input
+				type="text"
+				placeholder="U+410-451, U+2212"
+				value={selectionStore.unicodeRange}
+				onInput={onInput}
+			/>
+		</label>
+	)
+}
+
 export function Filters() {
 	const { onPointerDown } = useFilterSelectionDrag()
 
@@ -142,46 +167,68 @@ export function Filters() {
 	if (!workspaceStore.fontData.value) return null
 
 	return (
-		<search class={s.root}>
-			<h2 class="visually-hidden">Languages & Scripts</h2>
-
-			<h3 class={s.heading}>Presets</h3>
-
-			<div class={s.presets}>
-				{workspaceStore.fontData.value.presets.map((preset) => (
-					<PresetButton
-						key={preset.id}
-						presetId={preset.id}
-						label={preset.label}
-					/>
-				))}
-			</div>
-
-			<h3 class={merge(s.heading, 'mt-2g')}>Languages</h3>
-
-			<SearchInput searchQuery={searchQuery} />
-			<Button
-				class={merge(s.action, 'mt-0.25g')}
-				color="secondary"
-				onClick={() => selectionStore.reset()}
+		<search
+			class={s.root}
+			aria-labelledby="subset-controls"
+		>
+			<h2
+				id="subset-controls"
+				class="visually-hidden"
 			>
-				Clear selection
-			</Button>
+				Subset controls
+			</h2>
 
-			<div
-				class={s.languages}
-				onPointerDown={onPointerDown}
-			>
-				{workspaceStore.fontData.value.scriptGroups.map((group) => (
-					<LanguageGroup
-						key={group.presetId}
-						group={group}
-						searchQuery={searchQuery}
-						expandedGroups={expandedGroups}
-						onToggleExpanded={toggleExpanded}
-					/>
-				))}
-			</div>
+			<section>
+				<h3 class={s.heading}>Presets</h3>
+
+				<div
+					class={s.presets}
+					role="group"
+					aria-label="Unicode block presets"
+				>
+					{workspaceStore.fontData.value.presets.map((preset) => (
+						<PresetButton
+							key={preset.id}
+							presetId={preset.id}
+							label={preset.label}
+						/>
+					))}
+				</div>
+			</section>
+
+			<section>
+				<h3 class="visually-hidden">Unicodes</h3>
+
+				<UnicodeRangeInput />
+				<Button
+					class={merge(s.action, 'mt-0.25g')}
+					color="secondary"
+					onClick={() => selectionStore.reset()}
+				>
+					Clear selection
+				</Button>
+			</section>
+
+			<section>
+				<h3 class={s.heading}>Languages</h3>
+
+				<SearchInput searchQuery={searchQuery} />
+
+				<div
+					class={s.languages}
+					onPointerDown={onPointerDown}
+				>
+					{workspaceStore.fontData.value.scriptGroups.map((group) => (
+						<LanguageGroup
+							key={group.presetId}
+							group={group}
+							searchQuery={searchQuery}
+							expandedGroups={expandedGroups}
+							onToggleExpanded={toggleExpanded}
+						/>
+					))}
+				</div>
+			</section>
 		</search>
 	)
 }

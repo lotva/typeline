@@ -2,15 +2,19 @@ import { batch, computed, createModel, effect, signal, type ReadonlySignal } fro
 
 import type { FontData } from '@/modules/corpus/types'
 
+import { parseUnicodeRange, serializeUnicodeRange } from '../lib/unicode-range'
+
 export interface SelectionStore {
 	selectedLanguages: ReadonlySignal<Set<string>>
 	activeCodePoints: ReadonlySignal<Set<number>>
 	activePresets: ReadonlySignal<Set<string>>
+	unicodeRange: ReadonlySignal<string>
 
 	togglePreset(presetId: string): void
 	toggleLanguage(languageKey: string): void
 	toggleCodePoint(codePoint: number): void
 	toggleCodePointsBatch(codePoints: Set<number>, forceInclude: boolean): void
+	setUnicodeRange(string: string): void
 	reset(): void
 }
 
@@ -19,11 +23,15 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 		const selectedLanguages = signal<Set<string>>(new Set())
 		const forcedIncludes = signal<Set<number>>(new Set())
 		const forcedExcludes = signal<Set<number>>(new Set())
+		const unicodeRange = signal('')
+
+		let unicodeRangeSet = new Set<number>()
 
 		let languageCodePointsCache = new Map<string, Set<number>>()
 
 		effect(() => {
 			const data = fontData.value
+
 			if (!data) {
 				languageCodePointsCache = new Map()
 				return
@@ -46,12 +54,12 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 			const result = new Set<number>()
 
 			for (const langId of selectedLanguages.value) {
-				const cps = languageCodePointsCache.get(langId)
-				if (cps) for (const cp of cps) result.add(cp)
+				const codePoints = languageCodePointsCache.get(langId)
+				if (codePoints) for (const codePoint of codePoints) result.add(codePoint)
 			}
 
-			for (const cp of forcedExcludes.value) result.delete(cp)
-			for (const cp of forcedIncludes.value) result.add(cp)
+			for (const codePoint of forcedExcludes.value) result.delete(codePoint)
+			for (const codePoint of forcedIncludes.value) result.add(codePoint)
 
 			return result
 		})
@@ -63,22 +71,25 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 			const active = activeCodePoints.value
 			if (!data || active.size === 0) return new Set()
 
-			const codePointsSet = new Set<number>()
-			for (const g of data.glyphGroups) for (const gl of g.glyphs) codePointsSet.add(gl.codePoint)
+			const fontCodePoints = new Set<number>()
+			for (const group of data.glyphGroups) {
+				for (const glyph of group.glyphs) fontCodePoints.add(glyph.codePoint)
+			}
 
 			const result = new Set<string>()
 
 			for (const preset of data.presets) {
-				const presetSigCPs = [...preset.codePoints]
-				const presetFontCPs = presetSigCPs.filter((cp) => codePointsSet.has(cp))
-				if (presetFontCPs.length === 0) continue
+				const presetCodePoints = [...preset.codePoints]
+				const presetFontCodePoints = presetCodePoints.filter((cp) => fontCodePoints.has(cp))
+
+				if (presetFontCodePoints.length === 0) continue
 
 				if (!preset.isFunctional) {
-					const coverage = presetFontCPs.length / presetSigCPs.length
+					const coverage = presetFontCodePoints.length / presetCodePoints.length
 					if (coverage < ACTIVE_PRESET_COVERAGE_THRESHOLD) continue
 				}
 
-				if (presetFontCPs.every((cp) => active.has(cp))) {
+				if (presetFontCodePoints.every((cp) => active.has(cp))) {
 					result.add(preset.id)
 				}
 			}
@@ -86,22 +97,34 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 			return result
 		})
 
-		function clearOverridesForLangs(langIds: string[]) {
-			const affected = new Set<number>()
-			for (const id of langIds) {
-				const cps = languageCodePointsCache.get(id)
-				if (cps) for (const cp of cps) affected.add(cp)
-			}
-			if (affected.size === 0) return
+		function clearOverridesForLanguages(languageKeys: string[]) {
+			const affectedCodePoints = new Set<number>()
 
-			forcedIncludes.value = new Set([...forcedIncludes.value].filter((cp) => !affected.has(cp)))
-			forcedExcludes.value = new Set([...forcedExcludes.value].filter((cp) => !affected.has(cp)))
+			for (const key of languageKeys) {
+				const codePoints = languageCodePointsCache.get(key)
+				if (codePoints) for (const codePoint of codePoints) affectedCodePoints.add(codePoint)
+			}
+
+			if (affectedCodePoints.size === 0) return
+
+			forcedIncludes.value = new Set(
+				[...forcedIncludes.value].filter((cp) => !affectedCodePoints.has(cp)),
+			)
+			forcedExcludes.value = new Set(
+				[...forcedExcludes.value].filter((cp) => !affectedCodePoints.has(cp)),
+			)
+		}
+
+		function clearUnicodeRange() {
+			unicodeRangeSet = new Set()
+			unicodeRange.value = ''
 		}
 
 		return {
 			activeCodePoints,
 			activePresets,
 			selectedLanguages,
+			unicodeRange,
 
 			togglePreset(presetId: string) {
 				batch(() => {
@@ -113,32 +136,41 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 
 					const isActive = activePresets.value.has(presetId)
 
-					const fontCPSet = new Set<number>()
-					for (const g of data.glyphGroups) for (const gl of g.glyphs) fontCPSet.add(gl.codePoint)
+					const fontCodePoints = new Set<number>()
+					for (const group of data.glyphGroups) {
+						for (const glyph of group.glyphs) fontCodePoints.add(glyph.codePoint)
+					}
 
-					const presetFontCPs = [...preset.codePoints].filter((cp) => fontCPSet.has(cp))
+					const presetFontCodePoints = [...preset.codePoints].filter((cp) => fontCodePoints.has(cp))
+
+					clearUnicodeRange()
 
 					if (isActive) {
-						const langProtected = new Set<number>()
+						const languageProtectedCodePoints = new Set<number>()
 						for (const langId of selectedLanguages.value) {
-							const cps = languageCodePointsCache.get(langId)
-							if (cps) for (const cp of cps) langProtected.add(cp)
+							const codePoints = languageCodePointsCache.get(langId)
+							if (codePoints) {
+								for (const codePoint of codePoints) languageProtectedCodePoints.add(codePoint)
+							}
 						}
 
-						const presetProtected = new Set<number>()
+						const presetProtectedCodePoints = new Set<number>()
 						for (const other of data.presets) {
 							if (other.id === presetId) continue
 							if (!activePresets.value.has(other.id)) continue
-							for (const cp of other.codePoints) presetProtected.add(cp)
+							for (const codePoint of other.codePoints) presetProtectedCodePoints.add(codePoint)
 						}
 
 						const includes = new Set(forcedIncludes.value)
 						const excludes = new Set(forcedExcludes.value)
 
-						for (const cp of presetFontCPs) {
-							if (!langProtected.has(cp) && !presetProtected.has(cp)) {
-								includes.delete(cp)
-								excludes.add(cp)
+						for (const codePoint of presetFontCodePoints) {
+							if (
+								!languageProtectedCodePoints.has(codePoint) &&
+								!presetProtectedCodePoints.has(codePoint)
+							) {
+								includes.delete(codePoint)
+								excludes.add(codePoint)
 							}
 						}
 
@@ -148,9 +180,9 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 						const includes = new Set(forcedIncludes.value)
 						const excludes = new Set(forcedExcludes.value)
 
-						for (const cp of presetFontCPs) {
-							excludes.delete(cp)
-							includes.add(cp)
+						for (const codePoint of presetFontCodePoints) {
+							excludes.delete(codePoint)
+							includes.add(codePoint)
 						}
 
 						forcedIncludes.value = includes
@@ -164,7 +196,7 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 					const next = new Set(selectedLanguages.value)
 					next.has(languageKey) ? next.delete(languageKey) : next.add(languageKey)
 					selectedLanguages.value = next
-					clearOverridesForLangs([languageKey])
+					clearOverridesForLanguages([languageKey])
 				})
 			},
 
@@ -176,6 +208,11 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 					if (activeCodePoints.value.has(codePoint)) {
 						includes.delete(codePoint)
 						excludes.add(codePoint)
+
+						if (unicodeRangeSet.has(codePoint)) {
+							unicodeRangeSet.delete(codePoint)
+							unicodeRange.value = serializeUnicodeRange(unicodeRangeSet)
+						}
 					} else {
 						excludes.delete(codePoint)
 						includes.add(codePoint)
@@ -191,15 +228,50 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 					const includes = new Set(forcedIncludes.value)
 					const excludes = new Set(forcedExcludes.value)
 
-					for (const cp of codePoints) {
+					let unicodeRangeChanged = false
+
+					for (const codePoint of codePoints) {
 						if (forceInclude) {
-							excludes.delete(cp)
-							includes.add(cp)
+							excludes.delete(codePoint)
+							includes.add(codePoint)
 						} else {
-							includes.delete(cp)
-							excludes.add(cp)
+							includes.delete(codePoint)
+							excludes.add(codePoint)
+
+							if (unicodeRangeSet.has(codePoint)) {
+								unicodeRangeSet.delete(codePoint)
+								unicodeRangeChanged = true
+							}
 						}
 					}
+
+					if (unicodeRangeChanged) {
+						unicodeRange.value = serializeUnicodeRange(unicodeRangeSet)
+					}
+
+					forcedIncludes.value = includes
+					forcedExcludes.value = excludes
+				})
+			},
+
+			setUnicodeRange(string: string) {
+				batch(() => {
+					const nextCodePoints = parseUnicodeRange(string)
+
+					const includes = new Set(forcedIncludes.value)
+					const excludes = new Set(forcedExcludes.value)
+
+					for (const codePoint of unicodeRangeSet) {
+						if (!nextCodePoints.has(codePoint)) includes.delete(codePoint)
+					}
+
+					for (const codePoint of nextCodePoints) {
+						excludes.delete(codePoint)
+						includes.add(codePoint)
+					}
+
+					unicodeRangeSet = nextCodePoints
+					unicodeRange.value = string
 
 					forcedIncludes.value = includes
 					forcedExcludes.value = excludes
@@ -211,6 +283,8 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 					selectedLanguages.value = new Set()
 					forcedIncludes.value = new Set()
 					forcedExcludes.value = new Set()
+					unicodeRangeSet = new Set()
+					unicodeRange.value = ''
 				})
 			},
 		}

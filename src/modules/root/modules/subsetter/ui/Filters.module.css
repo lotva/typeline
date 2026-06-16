@@ -9,7 +9,9 @@
 	overflow-block: auto;
 	overflow-inline: hidden;
 	overscroll-behavior: contain;
+	display: grid;
 	flex-shrink: 0;
+	row-gap: gap(2);
 
 	block-size: 100dvb;
 	margin-block: gap(-2);
@@ -78,12 +80,13 @@
 
 .summary {
 	user-select: none;
-
 	display: flex;
 	justify-content: space-between;
-
 	color: var(--color__foreground--muted);
-	list-style: none;
+
+	&::marker {
+		display: none;
+	}
 }
 
 .chevron {
@@ -124,4 +127,9 @@
 .action {
 	display: block;
 	inline-size: 100%;
+}
+
+.unicodes {
+	display: grid;
+	row-gap: gap();
 }

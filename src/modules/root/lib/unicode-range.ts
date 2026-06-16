@@ -1,0 +1,55 @@
+export function parseUnicodeRange(s: string): Set<number> {
+	const result = new Set<number>()
+	const clean = s.replace(/^=?"?|"?$/g, '').trim()
+
+	if (!clean) return result
+
+	for (const part of clean.split(',')) {
+		const token = part.trim().toUpperCase()
+		if (!token.startsWith('U+')) continue
+
+		const value = token.slice(2)
+		if (value.includes('-')) {
+			const [a, b] = value.split('-')
+
+			const from = parseInt(a, 16)
+			const to = parseInt(b, 16)
+
+			if (isNaN(from) || isNaN(to) || to < from) continue
+
+			for (let cp = from; cp <= to; cp++) result.add(cp)
+		} else {
+			const cp = parseInt(value, 16)
+
+			if (!isNaN(cp)) result.add(cp)
+		}
+	}
+
+	return result
+}
+
+export function serializeUnicodeRange(codePoints: Set<number>) {
+	if (codePoints.size === 0) return ''
+
+	const sorted = [...codePoints].toSorted((a, b) => a - b)
+	const ranges: string[] = []
+
+	let start = sorted[0]
+	let end = sorted[0]
+
+	for (let i = 1; i < sorted.length; i++) {
+		if (sorted[i] === end + 1) {
+			end = sorted[i]
+		} else {
+			ranges.push(end > start ? `U+${toHex(start)}-${toHex(end)}` : `U+${toHex(start)}`)
+
+			start = sorted[i]
+			end = sorted[i]
+		}
+	}
+
+	ranges.push(end > start ? `U+${toHex(start)}-${toHex(end)}` : `U+${toHex(start)}`)
+	return ranges.join(', ')
+}
+
+const toHex = (codePoint: number) => codePoint.toString(16).toUpperCase()
