@@ -53,10 +53,9 @@ export class Corpus {
 	}
 
 	private static readonly PRESET_COVERAGE_THRESHOLD = 0.5
-	private static readonly FUNCTIONAL_PRESETS = new Set(['Math', 'Symbols'])
+	private static readonly FUNCTIONAL_PRESETS = new Set(['Math', 'Symbols', 'Punctuation'])
 
 	private _buildPresets(fontCPs: Set<number>): PresetNode[] {
-		const { punctuation } = this.meta
 		const result: PresetNode[] = []
 
 		for (const [presetId, preset] of Object.entries(this.meta.presets)) {
@@ -72,17 +71,12 @@ export class Corpus {
 				if (coverage < Corpus.PRESET_COVERAGE_THRESHOLD) continue
 			}
 
-			const punctStr = punctuation.common + (punctuation.perScript[preset.group] ?? '')
-			const punctCPs = [...new Set([...punctStr].map((c) => c.codePointAt(0)!))].filter((cp) =>
-				fontCPs.has(cp),
-			)
-
 			result.push({
 				id: presetId,
 				label: preset.label,
 				group: preset.group,
 				isFunctional,
-				codePoints: new Set([...presetCPs, ...punctCPs]),
+				codePoints: new Set(presetCPs),
 			})
 		}
 
