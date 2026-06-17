@@ -56,6 +56,7 @@ export class Corpus {
 	private static readonly FUNCTIONAL_PRESETS = new Set(['Math', 'Symbols', 'Punctuation'])
 
 	private _buildPresets(fontCPs: Set<number>): PresetNode[] {
+		const { punctuation } = this.meta
 		const result: PresetNode[] = []
 
 		for (const [presetId, preset] of Object.entries(this.meta.presets)) {
@@ -71,12 +72,19 @@ export class Corpus {
 				if (coverage < Corpus.PRESET_COVERAGE_THRESHOLD) continue
 			}
 
+			const codePointsToAdd = isFunctional
+				? presetCPs
+				: [
+						...presetCPs,
+						...[...(punctuation.perScript[preset.group] ?? '')].map((c) => c.codePointAt(0)!),
+					].filter((cp) => fontCPs.has(cp))
+
 			result.push({
-				id: presetId,
-				label: preset.label,
+				codePoints: new Set(codePointsToAdd),
 				group: preset.group,
+				id: presetId,
 				isFunctional,
-				codePoints: new Set(presetCPs),
+				label: preset.label,
 			})
 		}
 
@@ -107,9 +115,9 @@ export class Corpus {
 			})
 
 			result.push({
+				allLangs: langNodes,
 				presetId,
 				topLangs: langNodes.filter((l) => l.isTop),
-				allLangs: langNodes,
 				totalSupported: langNodes.filter((l) => l.supported && !l.id.endsWith('__aux')).length,
 			})
 		}
@@ -178,21 +186,21 @@ export class Corpus {
 
 		nodes.push({
 			id: langId,
-			label: lang.label,
-			topPreset: lang.topPreset,
 			isTop: lang.isTop,
-			supported: true,
+			label: lang.label,
 			subsetCPs: baseSubsetCPs,
+			supported: true,
+			topPreset: lang.topPreset,
 		})
 
 		if (isMeaningfulAux) {
 			nodes.push({
 				id: `${langId}__aux`,
-				label: `${lang.label} Auxiliary`,
-				topPreset: lang.topPreset,
 				isTop: false,
-				supported: auxInFont.length === auxNewCPs.length,
+				label: `${lang.label} Auxiliary`,
 				subsetCPs: new Set([...auxInFont, ...punctCPs].filter((cp) => fontCPs.has(cp))),
+				supported: auxInFont.length === auxNewCPs.length,
+				topPreset: lang.topPreset,
 			})
 		}
 
@@ -244,32 +252,32 @@ export class Corpus {
 
 	private _scriptToPreset(script: string): string {
 		const map: Record<string, string> = {
-			latin: 'Latin',
-			cyrillic: 'Cyrillic',
-			greek: 'Greek',
 			arabic: 'Arabic',
-			hebrew: 'Hebrew',
-			devanagari: 'Devanagari',
+			armenian: 'Armenian',
 			bengali: 'Bengali',
-			gurmukhi: 'Gurmukhi',
+			cyrillic: 'Cyrillic',
+			devanagari: 'Devanagari',
+			ethiopic: 'Ethiopic',
+			georgian: 'Georgian',
+			greek: 'Greek',
 			gujarati: 'Gujarati',
+			gurmukhi: 'Gurmukhi',
+			han: 'Han',
+			hangul: 'Hangul',
+			hebrew: 'Hebrew',
+			kana: 'Kana',
+			kannada: 'Kannada',
+			khmer: 'Khmer',
+			lao: 'Lao',
+			latin: 'Latin',
+			malayalam: 'Malayalam',
+			myanmar: 'Myanmar',
 			oriya: 'Oriya',
+			sinhala: 'Sinhala',
 			tamil: 'Tamil',
 			telugu: 'Telugu',
-			kannada: 'Kannada',
-			malayalam: 'Malayalam',
-			sinhala: 'Sinhala',
 			thai: 'Thai',
-			lao: 'Lao',
-			myanmar: 'Myanmar',
-			khmer: 'Khmer',
 			tibetan: 'Tibetan',
-			georgian: 'Georgian',
-			hangul: 'Hangul',
-			ethiopic: 'Ethiopic',
-			armenian: 'Armenian',
-			han: 'Han',
-			kana: 'Kana',
 			tifinagh: 'Tifinagh',
 		}
 		return map[script] ?? script
