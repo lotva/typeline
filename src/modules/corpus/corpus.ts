@@ -117,6 +117,7 @@ export class Corpus {
 			result.push({
 				allLangs: langNodes,
 				presetId,
+				showAll: langNodes.length <= 8,
 				topLangs: langNodes.filter((l) => l.isTop),
 				totalSupported: langNodes.filter((l) => l.supported && !l.id.endsWith('__aux')).length,
 			})
@@ -188,6 +189,7 @@ export class Corpus {
 			id: langId,
 			isTop: lang.isTop,
 			label: lang.label,
+			population: lang.population,
 			subsetCPs: baseSubsetCPs,
 			supported: true,
 			topPreset: lang.topPreset,
@@ -198,6 +200,7 @@ export class Corpus {
 				id: `${langId}__aux`,
 				isTop: false,
 				label: `${lang.label} Auxiliary`,
+				population: lang.population,
 				subsetCPs: new Set([...auxInFont, ...punctCPs].filter((cp) => fontCPs.has(cp))),
 				supported: auxInFont.length === auxNewCPs.length,
 				topPreset: lang.topPreset,

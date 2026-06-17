@@ -27,6 +27,7 @@ export interface LangNode {
 	isTop: boolean
 	supported: boolean
 	subsetCPs: Set<number>
+	population: number
 }
 
 export interface ScriptGroup {
@@ -34,6 +35,7 @@ export interface ScriptGroup {
 	topLangs: LangNode[]
 	allLangs: LangNode[]
 	totalSupported: number
+	showAll: boolean
 }
 
 export interface FontData {
