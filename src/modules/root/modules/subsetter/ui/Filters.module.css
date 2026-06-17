@@ -15,9 +15,9 @@
 
 	block-size: 100dvb;
 	margin-block: gap(-2);
-	margin-inline: gap(-0.5);
+	margin-inline: gap(-1);
 	padding-block: gap(2);
-	padding-inline: gap(0.5);
+	padding-inline: gap(1);
 }
 
 .heading {

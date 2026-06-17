@@ -38,6 +38,7 @@
 }
 
 .text {
+	display: flex;
 	color: var(--color__foreground--muted);
 
 	:global(html._is-local-font-access-api-supported) &._drop {

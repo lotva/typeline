@@ -118,6 +118,7 @@ export function SystemFontPicker({
 		>
 			<Select
 				ref={selectRef}
+				aria-label="Browse system fonts"
 				disabled={permission.value === 'denied'}
 				onMouseDown={handleMouseDown}
 				onClick={onClick}

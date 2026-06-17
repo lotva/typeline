@@ -89,6 +89,7 @@ button {
 
 input,
 textarea {
+	display: block;
 	border: none;
 	color: inherit;
 	background-color: transparent;

@@ -27,7 +27,7 @@
 	--color__background: light-dark(oklch(94.82% 0.006 300), oklch(19.04% 0 0));
 	--color__surface: light-dark(oklch(91.21% 0.006 300), oklch(30.22% 0 0));
 
-	--color__foreground--muted: light-dark(oklch(57.71% 0.006 252), oklch(72.66% 0 0));
+	--color__foreground--muted: light-dark(oklch(53.71% 0.006 252), oklch(72.66% 0 0));
 	--color__foreground: light-dark(oklch(30.22% 0.006 252), oklch(91.21% 0 0));
 	--color__foreground--strong: var(--color__foreground);
 	--color__foreground--subtitle: var(--color__foreground--muted);
