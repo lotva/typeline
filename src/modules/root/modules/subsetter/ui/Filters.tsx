@@ -1,6 +1,8 @@
+import type { ComponentChildren } from 'preact'
+
 import { Signal, useComputed, useSignal } from '@preact/signals'
 import { memo } from 'preact/compat'
-import { useCallback } from 'preact/hooks'
+import { useCallback, useEffect, useRef } from 'preact/hooks'
 
 import type { LangNode, ScriptGroup } from '@/modules/corpus/types'
 
@@ -14,7 +16,6 @@ import s from './Filters.module.css'
 
 function PresetButton({ presetId, label }: { presetId: string; label: string }) {
 	const onClick = useCallback(() => selectionStore.togglePreset(presetId), [presetId])
-
 	const isActive = useComputed(() => selectionStore.activePresets.value.has(presetId))
 
 	return (
@@ -148,6 +149,48 @@ function UnicodeRangeInput({ class: className }: { class?: string }) {
 	)
 }
 
+function LanguageList({
+	isSearching,
+	children,
+	onPointerDown,
+}: {
+	isSearching: Signal<boolean>
+	children: ComponentChildren
+	onPointerDown: (e: PointerEvent) => void
+}) {
+	const ref = useRef<HTMLDivElement>(null)
+	const naturalHeight = useRef<number>(0)
+
+	useEffect(() => {
+		const el = ref.current
+		if (!el) return
+
+		const ro = new ResizeObserver(([entry]) => {
+			if (!isSearching.peek()) {
+				naturalHeight.current = entry.borderBoxSize?.[0]?.blockSize ?? entry.contentRect.height
+			}
+		})
+
+		ro.observe(el)
+		return () => ro.disconnect()
+	}, [])
+
+	const style = useComputed(() =>
+		isSearching.value ? { minHeight: `${naturalHeight.current}px` } : {},
+	)
+
+	return (
+		<div
+			ref={ref}
+			class={s.languages}
+			style={style.value}
+			onPointerDown={onPointerDown}
+		>
+			{children}
+		</div>
+	)
+}
+
 export function Filters() {
 	const { onPointerDown } = useFilterSelectionDrag()
 
@@ -165,6 +208,8 @@ export function Filters() {
 	}, [])
 
 	if (!workspaceStore.fontData.value) return null
+
+	const isSearching = useComputed(() => searchQuery.value.trim() !== '')
 
 	return (
 		<search
@@ -214,8 +259,8 @@ export function Filters() {
 
 				<SearchInput searchQuery={searchQuery} />
 
-				<div
-					class={s.languages}
+				<LanguageList
+					isSearching={isSearching}
 					onPointerDown={onPointerDown}
 				>
 					{workspaceStore.fontData.value.scriptGroups.map((group) => (
@@ -227,7 +272,7 @@ export function Filters() {
 							onToggleExpanded={toggleExpanded}
 						/>
 					))}
-				</div>
+				</LanguageList>
 			</section>
 		</search>
 	)
