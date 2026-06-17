@@ -1,0 +1,48 @@
+.checkbox {
+	@mixin rounded var(--radius--sm);
+
+	position: relative;
+	inset-block-end: -2px;
+
+	inline-size: 1.15cap;
+	block-size: 1.15cap;
+	margin-block: -1cap;
+	margin-inline: 0;
+
+	appearance: none;
+	background-color: var(--color__control--active);
+	outline: 1px solid var(--color__rule);
+	outline-offset: -1px;
+
+	transition: outline-color var(--animation__duration) var(--animation__ease);
+
+	&::before {
+		content: '';
+
+		position: absolute;
+		inset: 0.1em;
+
+		opacity: 0;
+		background-color: currentColor;
+		clip-path: polygon(15% 44%, 4% 56%, 37% 88%, 96% 18%, 84% 6%, 37% 64%);
+	}
+
+	&:hover {
+		background-color: var(--color__control--active-hover);
+	}
+
+	&:checked {
+		background-color: currentColor;
+		outline-color: currentColor;
+	}
+
+	&:checked::before {
+		opacity: 1;
+		background-color: var(--color__background);
+	}
+
+	&:focus-visible {
+		outline: var(--typography__outline-thickness) solid var(--color__outline);
+		outline-offset: 2px;
+	}
+}

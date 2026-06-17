@@ -8,6 +8,7 @@ import type { LangNode, ScriptGroup } from '@/modules/corpus/types'
 
 import { merge } from '@/common/lib/merge'
 import { Button } from '@/common/ui/Button'
+import { Checkbox } from '@/common/ui/Checkbox'
 import { Input } from '@/common/ui/Input'
 import { selectionStore, workspaceStore } from '@/modules/root/model/workspace'
 
@@ -40,9 +41,8 @@ function LanguageItem({ lang }: { lang: LangNode }) {
 			data-drag-type="lang"
 		>
 			<label class={s.label}>
-				<input
+				<Checkbox
 					class={s.checkbox}
-					type="checkbox"
 					checked={isSelected}
 					onChange={onChange}
 				/>

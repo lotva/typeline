@@ -113,15 +113,7 @@
 }
 
 .checkbox {
-	position: relative;
-	inset-block-end: -2px;
-
 	flex-shrink: 0;
-
-	inline-size: 1.15cap;
-	block-size: 1.15cap;
-	margin: 0;
-	margin-block: -1cap;
 }
 
 .action {
