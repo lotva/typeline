@@ -129,19 +129,18 @@ function SearchInput({ searchQuery }: { searchQuery: Signal<string> }) {
 	)
 }
 
-function UnicodeRangeInput({ class: className }: { class?: string }) {
+function UnicodeRangeInput() {
 	const onInput = (e: Event) => {
 		if (!(e.target instanceof HTMLInputElement)) return
 		selectionStore.setUnicodeRange(e.target.value)
 	}
 
 	return (
-		<label class={merge(s.unicodes, className)}>
+		<label class={s.unicodes}>
 			<span class={s['label-text']}>Unicodes</span>
 
 			<Input
-				type="text"
-				placeholder="U+410-451, U+2212"
+				placeholder="U+410-451, abc"
 				value={selectionStore.unicodeRange}
 				onInput={onInput}
 			/>

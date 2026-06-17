@@ -1,3 +1,5 @@
+const toHex = (codePoint: number) => codePoint.toString(16).toUpperCase()
+
 export function parseUnicodeRange(s: string): Set<number> {
 	const result = new Set<number>()
 	const clean = s.replace(/^=?"?|"?$/g, '').trim()
@@ -5,23 +7,31 @@ export function parseUnicodeRange(s: string): Set<number> {
 	if (!clean) return result
 
 	for (const part of clean.split(',')) {
-		const token = part.trim().toUpperCase()
-		if (!token.startsWith('U+')) continue
+		const trimmed = part.trim()
+		if (!trimmed) continue
 
-		const value = token.slice(2)
-		if (value.includes('-')) {
-			const [a, b] = value.split('-')
+		const token = trimmed.toUpperCase()
 
-			const from = parseInt(a, 16)
-			const to = parseInt(b, 16)
+		if (token.startsWith('U+')) {
+			const value = token.slice(2)
 
-			if (isNaN(from) || isNaN(to) || to < from) continue
+			if (value.includes('-')) {
+				const [a, b] = value.split('-')
 
-			for (let cp = from; cp <= to; cp++) result.add(cp)
+				const from = parseInt(a, 16)
+				const to = parseInt(b, 16)
+
+				if (isNaN(from) || isNaN(to) || to < from) continue
+				for (let cp = from; cp <= to; cp++) result.add(cp)
+			} else {
+				const cp = parseInt(value, 16)
+				if (!isNaN(cp)) result.add(cp)
+			}
 		} else {
-			const cp = parseInt(value, 16)
-
-			if (!isNaN(cp)) result.add(cp)
+			for (const ch of trimmed) {
+				const cp = ch.codePointAt(0)
+				if (cp !== undefined) result.add(cp)
+			}
 		}
 	}
 
@@ -51,5 +61,3 @@ export function serializeUnicodeRange(codePoints: Set<number>) {
 	ranges.push(end > start ? `U+${toHex(start)}-${toHex(end)}` : `U+${toHex(start)}`)
 	return ranges.join(', ')
 }
-
-const toHex = (codePoint: number) => codePoint.toString(16).toUpperCase()
