@@ -3,14 +3,24 @@ import { useCallback, useEffect, useRef } from 'preact/hooks'
 interface Options {
 	step?: number
 	onStart?: (event: PointerEvent) => boolean | void
-	onPoint: (x: number, y: number) => void
+	onPoint: (clientX: number, clientY: number) => void
 	onEnd?: () => void
+}
+
+function getScrollTop(target: EventTarget | null): number {
+	if (target instanceof Element) return target.scrollTop
+	return window.scrollY
 }
 
 export function usePointerPath({ step = 10, onStart, onPoint, onEnd }: Options) {
 	const stateRef = useRef({
 		isDragging: false,
-		lastPosition: { x: 0, y: 0 },
+		lastClient: { x: 0, y: 0 },
+	})
+
+	const scrollRef = useRef<{ target: EventTarget | null; top: number }>({
+		target: null,
+		top: 0,
 	})
 
 	const onPointRef = useRef(onPoint)
@@ -30,6 +40,8 @@ export function usePointerPath({ step = 10, onStart, onPoint, onEnd }: Options) 
 		window.removeEventListener('pointermove', handlePointerMove)
 		window.removeEventListener('pointerup', stopDrag)
 		window.removeEventListener('pointercancel', stopDrag)
+		window.removeEventListener('scroll', handleScroll, true)
+
 		onEndRef.current?.()
 	}, [])
 
@@ -37,16 +49,16 @@ export function usePointerPath({ step = 10, onStart, onPoint, onEnd }: Options) 
 		(event: PointerEvent) => {
 			const state = stateRef.current
 			if (!state.isDragging) return
-
 			if (event.buttons === 0) {
 				stopDrag()
 				return
 			}
 
-			const currentX = event.pageX
-			const currentY = event.pageY
-			const previousX = state.lastPosition.x
-			const previousY = state.lastPosition.y
+			const currentX = event.clientX
+			const currentY = event.clientY
+
+			const previousX = state.lastClient.x
+			const previousY = state.lastClient.y
 
 			const distance = Math.hypot(currentX - previousX, currentY - previousY)
 			const steps = Math.max(1, Math.floor(distance / step))
@@ -59,9 +71,33 @@ export function usePointerPath({ step = 10, onStart, onPoint, onEnd }: Options) 
 				)
 			}
 
-			state.lastPosition = { x: currentX, y: currentY }
+			state.lastClient = { x: currentX, y: currentY }
 		},
 		[step, stopDrag],
+	)
+
+	const handleScroll = useCallback(
+		(event: Event) => {
+			const state = stateRef.current
+			if (!state.isDragging) return
+
+			const current = getScrollTop(event.target)
+			const sameTarget = event.target === scrollRef.current.target
+			const delta = sameTarget ? current - scrollRef.current.top : 0
+			scrollRef.current = { target: event.target, top: current }
+
+			const { x, y } = state.lastClient
+
+			const span = Math.abs(delta)
+			const dir = delta > 0 ? -1 : 1
+			const steps = Math.max(1, Math.floor(span / step))
+
+			for (let i = 0; i <= steps; i++) {
+				const offset = (span * i) / steps
+				onPointRef.current(x, y + dir * offset)
+			}
+		},
+		[step],
 	)
 
 	const onPointerDown = useCallback(
@@ -73,14 +109,18 @@ export function usePointerPath({ step = 10, onStart, onPoint, onEnd }: Options) 
 				if (shouldContinue === false) return
 			}
 
-			stateRef.current.isDragging = true
-			stateRef.current.lastPosition = { x: event.pageX, y: event.pageY }
+			const state = stateRef.current
 
-			window.addEventListener('pointermove', handlePointerMove)
+			state.isDragging = true
+			state.lastClient = { x: event.clientX, y: event.clientY }
+			scrollRef.current = { target: null, top: 0 }
+
+			window.addEventListener('pointermove', handlePointerMove, { passive: true })
 			window.addEventListener('pointerup', stopDrag)
 			window.addEventListener('pointercancel', stopDrag)
+			window.addEventListener('scroll', handleScroll, { capture: true, passive: true })
 		},
-		[handlePointerMove, stopDrag],
+		[handlePointerMove, stopDrag, handleScroll],
 	)
 
 	useEffect(() => {
@@ -88,8 +128,9 @@ export function usePointerPath({ step = 10, onStart, onPoint, onEnd }: Options) 
 			window.removeEventListener('pointermove', handlePointerMove)
 			window.removeEventListener('pointerup', stopDrag)
 			window.removeEventListener('pointercancel', stopDrag)
+			window.removeEventListener('scroll', handleScroll, true)
 		}
-	}, [handlePointerMove, stopDrag])
+	}, [handlePointerMove, stopDrag, handleScroll])
 
 	return { onPointerDown }
 }

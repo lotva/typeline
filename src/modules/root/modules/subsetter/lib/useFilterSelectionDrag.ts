@@ -11,10 +11,10 @@ export function useFilterSelectionDrag() {
 	const rootElementRef = useRef<HTMLElement | null>(null)
 
 	const context = useRef({
+		activated: false,
+		initialKey: null as string | null,
 		targetMode: false,
 		touchedKeys: new Set<string>(),
-		initialKey: null as string | null,
-		activated: false,
 	})
 
 	const applyToggle = (key: string) => {
@@ -31,6 +31,7 @@ export function useFilterSelectionDrag() {
 
 	const { onPointerDown } = usePointerPath({
 		step: 10,
+
 		onStart: (event) => {
 			const target = event.target
 			if (!(target instanceof HTMLElement)) return false
@@ -56,13 +57,10 @@ export function useFilterSelectionDrag() {
 			container.classList.add(IS_DRAGGING_CLASS)
 		},
 
-		onPoint: (pageX, pageY) => {
+		onPoint: (clientX, clientY) => {
 			const ctx = context.current
 			const root = rootElementRef.current
 			if (!root) return
-
-			const clientX = pageX - window.scrollX
-			const clientY = pageY - window.scrollY
 
 			const el = document.elementFromPoint(clientX, clientY)
 			if (!el || !root.contains(el)) return
@@ -76,7 +74,6 @@ export function useFilterSelectionDrag() {
 
 			if (!ctx.activated && key !== ctx.initialKey) {
 				ctx.activated = true
-
 				batch(() => {
 					applyToggle(ctx.initialKey!)
 					applyToggle(key)

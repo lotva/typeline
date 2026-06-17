@@ -14,10 +14,10 @@ export function useSelectionDrag() {
 	const rootElementRef = useRef<HTMLElement | null>(null)
 
 	const context = useRef({
-		targetMode: false,
-		pendingChanges: new Set<number>(),
 		domUpdates: new Set<HTMLElement>(),
+		pendingChanges: new Set<number>(),
 		rafId: 0,
+		targetMode: false,
 	})
 
 	const { onPointerDown } = usePointerPath({
@@ -81,13 +81,10 @@ export function useSelectionDrag() {
 			isDraggingRef.current = true
 		},
 
-		onPoint: (pageX, pageY) => {
+		onPoint: (clientX, clientY) => {
 			const ctx = context.current
 			const root = rootElementRef.current
 			if (!root) return
-
-			const clientX = pageX - window.scrollX
-			const clientY = pageY - window.scrollY
 
 			const el = document.elementFromPoint(clientX, clientY)
 			if (!el || !root.contains(el)) return
@@ -151,8 +148,10 @@ export function useSelectionDrag() {
 
 	const onKeyDown = useCallback((event: KeyboardEvent) => {
 		if (isDraggingRef.current) return
+
 		const target = event.target
 		if (!(target instanceof HTMLElement)) return
+
 		const button = target.closest('[data-cp]')
 		if (!(button instanceof HTMLElement)) return
 
@@ -184,5 +183,5 @@ export function useSelectionDrag() {
 		}
 	}, [])
 
-	return { onPointerDown, onKeyDown }
+	return { onKeyDown, onPointerDown }
 }
