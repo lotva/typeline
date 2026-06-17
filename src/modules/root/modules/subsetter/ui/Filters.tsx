@@ -258,6 +258,8 @@ function LanguageList({
 export function Filters() {
 	const { onPointerDown } = useFilterSelectionDrag()
 
+	const rootRef = useRef<HTMLElement>(null)
+
 	const searchQuery = useSignal('')
 	const expandedGroups = useSignal<Set<string>>(new Set())
 
@@ -271,6 +273,23 @@ export function Filters() {
 		expandedGroups.value = next
 	}, [])
 
+	useEffect(() => {
+		const element = rootRef.current
+		if (!element) return
+
+		const update = () => {
+			element.dataset.scrollTop = String(element.scrollTop <= 1)
+			element.dataset.scrollBottom = String(
+				element.scrollTop + element.clientHeight >= element.scrollHeight - 1,
+			)
+		}
+
+		update()
+
+		element.addEventListener('scroll', update, { passive: true })
+		return () => element.removeEventListener('scroll', update)
+	}, [])
+
 	if (!workspaceStore.fontData.value) return null
 
 	const isSearching = useComputed(() => searchQuery.value.trim() !== '')
@@ -279,6 +298,7 @@ export function Filters() {
 		<search
 			class={s.root}
 			aria-labelledby="subset-controls"
+			ref={rootRef}
 		>
 			<h2
 				id="subset-controls"
