@@ -92,11 +92,11 @@ export class Corpus {
 	}
 
 	private _buildScriptGroups(fontCPs: Set<number>): ScriptGroup[] {
-		const { languages, punctuation } = this.meta
+		const { languages } = this.meta
 		const byPreset = new Map<string, LangNode[]>()
 
 		for (const [langId, lang] of Object.entries(languages)) {
-			for (const node of this._buildLangNodes(langId, lang, fontCPs, punctuation)) {
+			for (const node of this._buildLangNodes(langId, lang, fontCPs)) {
 				if (!byPreset.has(node.topPreset)) byPreset.set(node.topPreset, [])
 				byPreset.get(node.topPreset)!.push(node)
 			}
@@ -128,16 +128,7 @@ export class Corpus {
 
 	private static readonly MEANINGFUL_AUX_THRESHOLD = 4
 
-	private _buildLangNodes(
-		langId: string,
-		lang: LanguageMeta,
-		fontCPs: Set<number>,
-		punctuation: {
-			common: string
-			perScript: Record<string, string>
-			perLanguage: Record<string, string>
-		},
-	): LangNode[] {
+	private _buildLangNodes(langId: string, lang: LanguageMeta, fontCPs: Set<number>): LangNode[] {
 		const nodes: LangNode[] = []
 
 		const baseCPs = [...lang.base].map((c) => c.codePointAt(0)!)
@@ -145,11 +136,6 @@ export class Corpus {
 
 		if (!baseSupported) return nodes
 
-		const punctStr =
-			punctuation.common +
-			(punctuation.perScript[lang.topPreset.toLowerCase()] ?? '') +
-			(punctuation.perLanguage[langId] ?? '')
-		const punctCPs = [...new Set([...punctStr].map((c) => c.codePointAt(0)!))]
 		const baseCPSet = new Set(baseCPs)
 
 		const auxNewCPs: number[] = []
@@ -180,9 +166,7 @@ export class Corpus {
 		const isMeaningfulAux = auxInFont.length >= Corpus.MEANINGFUL_AUX_THRESHOLD
 
 		const baseSubsetCPs = new Set(
-			[...baseCPs, ...punctCPs, ...(isMeaningfulAux ? [] : auxInFont)].filter((cp) =>
-				fontCPs.has(cp),
-			),
+			[...baseCPs, ...(isMeaningfulAux ? [] : auxInFont)].filter((cp) => fontCPs.has(cp)),
 		)
 
 		nodes.push({
@@ -201,7 +185,7 @@ export class Corpus {
 				isTop: false,
 				label: `${lang.label} Auxiliary`,
 				population: lang.population,
-				subsetCPs: new Set([...auxInFont, ...punctCPs].filter((cp) => fontCPs.has(cp))),
+				subsetCPs: new Set(auxInFont.filter((cp) => fontCPs.has(cp))),
 				supported: auxInFont.length === auxNewCPs.length,
 				topPreset: lang.topPreset,
 			})

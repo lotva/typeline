@@ -65,7 +65,8 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 			)
 		})
 
-		const hasNonFunctionalPreset = computed((): boolean => {
+		const hasPunctuationTrigger = computed((): boolean => {
+			if (selectedLanguages.value.size > 0) return true
 			for (const presetId of selectedPresets.value) {
 				if (!FUNCTIONAL_PRESETS.has(presetId)) return true
 			}
@@ -75,7 +76,7 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 		const effectivePresets = computed((): Set<string> => {
 			const result = new Set(selectedPresets.value)
 
-			if (hasNonFunctionalPreset.value && !punctuationDismissed.value) {
+			if (hasPunctuationTrigger.value && !punctuationDismissed.value) {
 				if (presetCodePointsCache.has('Punctuation')) result.add('Punctuation')
 			}
 
@@ -191,17 +192,9 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 					isEnabling ? next.add(presetId) : next.delete(presetId)
 					selectedPresets.value = next
 
-					const hasNonFunctional = Array.from(next).some(
-						(id) => !FUNCTIONAL_PRESETS.has(id) && id !== 'Punctuation',
-					)
+					const hasNonFunctional = Array.from(next).some((id) => !FUNCTIONAL_PRESETS.has(id))
 
-					if (!hasNonFunctional) {
-						if (next.has('Punctuation')) {
-							const withoutPunct = new Set(next)
-							withoutPunct.delete('Punctuation')
-							selectedPresets.value = withoutPunct
-						}
-
+					if (!hasNonFunctional && selectedLanguages.value.size === 0) {
 						punctuationDismissed.value = false
 					}
 
@@ -226,6 +219,13 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 					const next = new Set(selectedLanguages.value)
 					next.has(languageKey) ? next.delete(languageKey) : next.add(languageKey)
 					selectedLanguages.value = next
+
+					if (
+						next.size === 0 &&
+						!Array.from(selectedPresets.value).some((id) => !FUNCTIONAL_PRESETS.has(id))
+					) {
+						punctuationDismissed.value = false
+					}
 				})
 			},
 
