@@ -16,18 +16,22 @@ import { useFilterSelectionDrag } from '../lib/useFilterSelectionDrag'
 import s from './Filters.module.css'
 
 function PresetButton({ presetId, label }: { presetId: string; label: string }) {
-	const onClick = useCallback(() => selectionStore.togglePreset(presetId), [presetId])
+	const onChange = useCallback(() => selectionStore.togglePreset(presetId), [presetId])
 	const isActive = useComputed(() => selectionStore.activePresets.value.has(presetId))
 
 	return (
-		<button
-			type="button"
-			class={s.preset}
-			aria-pressed={isActive}
-			onClick={onClick}
+		<label
+			class={s.label}
+			data-drag-key={presetId}
+			data-drag-type="preset"
 		>
-			{label}
-		</button>
+			<Checkbox
+				class={s.checkbox}
+				checked={isActive}
+				onChange={onChange}
+			/>
+			<span>{label}</span>
+		</label>
 	)
 }
 
@@ -62,7 +66,7 @@ function LanguageItem({ language }: { language: LangNode }) {
 					checked={isSelected}
 					onChange={onChange}
 				/>
-				<span class={s.langName}>
+				<span>
 					{language.label}
 					{population.value && <span class={s.note}> {population.value}</span>}
 				</span>
@@ -202,7 +206,7 @@ function UnicodeRangeInput() {
 
 	return (
 		<label class={s.unicodes}>
-			<span class="has-compensator">Unicodes</span>
+			<span class={merge(s['label-text'], 'has-compensator')}>Unicodes</span>
 
 			<Input
 				placeholder="U+410-451, abc"
@@ -216,11 +220,9 @@ function UnicodeRangeInput() {
 function LanguageList({
 	isSearching,
 	children,
-	onPointerDown,
 }: {
 	isSearching: Signal<boolean>
 	children: ComponentChildren
-	onPointerDown: (e: PointerEvent) => void
 }) {
 	const ref = useRef<HTMLDivElement>(null)
 	const naturalHeight = useRef<number>(0)
@@ -248,7 +250,6 @@ function LanguageList({
 			ref={ref}
 			class={s.languages}
 			style={style.value}
-			onPointerDown={onPointerDown}
 		>
 			{children}
 		</div>
@@ -299,6 +300,7 @@ export function Filters() {
 			class={s.root}
 			aria-labelledby="subset-controls"
 			ref={rootRef}
+			onPointerDown={onPointerDown}
 		>
 			<h2
 				id="subset-controls"
@@ -338,15 +340,12 @@ export function Filters() {
 				</Button>
 			</section>
 
-			<section>
+			<section class="-mbs-1g">
 				<h3 class={s.heading}>Languages</h3>
 
 				<SearchInput searchQuery={searchQuery} />
 
-				<LanguageList
-					isSearching={isSearching}
-					onPointerDown={onPointerDown}
-				>
+				<LanguageList isSearching={isSearching}>
 					{workspaceStore.fontData.value.scriptGroups.map((group) => (
 						<LanguageGroup
 							key={group.presetId}

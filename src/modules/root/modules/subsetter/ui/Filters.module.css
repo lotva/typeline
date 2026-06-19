@@ -3,8 +3,7 @@
 	--mask-bottom: transparent;
 
 	scrollbar-color: var(--color__selection) transparent;
-	scrollbar-width: thin;
-	scrollbar-gutter: stable;
+	scrollbar-width: none;
 
 	position: sticky;
 	inset-block-start: 0;
@@ -16,7 +15,7 @@
 	overscroll-behavior: contain;
 	display: grid;
 	flex-shrink: 0;
-	row-gap: gap(2);
+	row-gap: gap(3);
 
 	block-size: 100dvb;
 	margin-block: gap(-2);
@@ -28,7 +27,7 @@
 		to bottom,
 		var(--mask-top),
 		black gap(4),
-		black calc(100% - gap(4)),
+		black calc(100% - gap(5)),
 		var(--mask-bottom)
 	);
 
@@ -43,28 +42,14 @@
 
 .heading {
 	font: inherit;
+	font-size: var(--fs-s);
+	color: var(--color__foreground--muted);
 }
 
 .presets {
 	display: grid;
-	row-gap: gap(0.25);
-	margin-block-start: gap();
-}
-
-.preset {
-	@mixin rounded;
-
-	padding: gap() gap(0.5) gap(2);
-	text-align: start;
-	background-color: var(--color__control);
-
-	&:hover {
-		background-color: var(--color__control--hover);
-	}
-
-	&[aria-pressed='true'] {
-		background-color: var(--color__control--active);
-	}
+	row-gap: gap(1.5);
+	margin-block-start: gap(1.5);
 }
 
 .search-label {
@@ -135,6 +120,7 @@
 
 	padding: 0;
 
+	font-size: var(--fs-s);
 	color: var(--color__foreground--muted);
 
 	&:is(legend) {
@@ -171,6 +157,10 @@
 
 .checkbox {
 	flex-shrink: 0;
+
+	[class*='_is-dragging'] & {
+		transition: none;
+	}
 }
 
 .action {
@@ -181,4 +171,9 @@
 .unicodes {
 	display: grid;
 	row-gap: gap();
+}
+
+.label-text {
+	font-size: var(--fs-s);
+	color: var(--color__foreground--muted);
 }

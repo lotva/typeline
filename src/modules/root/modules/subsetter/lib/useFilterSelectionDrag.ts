@@ -5,7 +5,9 @@ import { selectionStore } from '@/modules/root/model/workspace'
 
 import { usePointerPath } from './usePointerPath'
 
-const IS_DRAGGING_CLASS = 'isDragging'
+type DragType = 'lang' | 'preset'
+
+const IS_DRAGGING_CLASS = '_is-dragging'
 
 export function useFilterSelectionDrag() {
 	const rootElementRef = useRef<HTMLElement | null>(null)
@@ -15,17 +17,26 @@ export function useFilterSelectionDrag() {
 		initialKey: null as string | null,
 		targetMode: false,
 		touchedKeys: new Set<string>(),
+		type: null as DragType | null,
 	})
+
+	const isOn = (key: string, type: DragType): boolean =>
+		type === 'lang'
+			? selectionStore.selectedLanguages.value.has(key)
+			: selectionStore.activePresets.value.has(key)
+
+	const toggle = (key: string, type: DragType) => {
+		if (type === 'lang') selectionStore.toggleLanguage(key)
+		else selectionStore.togglePreset(key)
+	}
 
 	const applyToggle = (key: string) => {
 		const ctx = context.current
-		if (ctx.touchedKeys.has(key)) return
-
+		if (!ctx.type || ctx.touchedKeys.has(key)) return
 		ctx.touchedKeys.add(key)
 
-		const isSelected = selectionStore.selectedLanguages.value.has(key)
-		if (isSelected !== ctx.targetMode) {
-			selectionStore.toggleLanguage(key)
+		if (isOn(key, ctx.type) !== ctx.targetMode) {
+			toggle(key, ctx.type)
 		}
 	}
 
@@ -40,16 +51,18 @@ export function useFilterSelectionDrag() {
 			if (!(row instanceof HTMLElement)) return false
 
 			const key = row.getAttribute('data-drag-key')
-			if (!key || row.getAttribute('data-drag-type') !== 'lang') return false
+			const rawType = row.getAttribute('data-drag-type')
+			if (!key || (rawType !== 'lang' && rawType !== 'preset')) return false
+			const type = rawType as DragType
 
 			const container = event.currentTarget
 			if (!(container instanceof HTMLElement)) return false
 
 			rootElementRef.current = container
 
-			const isCurrentlyOn = selectionStore.selectedLanguages.value.has(key)
 			const ctx = context.current
-			ctx.targetMode = !isCurrentlyOn
+			ctx.type = type
+			ctx.targetMode = !isOn(key, type)
 			ctx.touchedKeys = new Set()
 			ctx.initialKey = key
 			ctx.activated = false
@@ -60,14 +73,14 @@ export function useFilterSelectionDrag() {
 		onPoint: (clientX, clientY) => {
 			const ctx = context.current
 			const root = rootElementRef.current
-			if (!root) return
+			if (!root || !ctx.type) return
 
 			const el = document.elementFromPoint(clientX, clientY)
 			if (!el || !root.contains(el)) return
 
 			const row = el.closest('[data-drag-key]')
 			if (!(row instanceof HTMLElement)) return
-			if (row.getAttribute('data-drag-type') !== 'lang') return
+			if (row.getAttribute('data-drag-type') !== ctx.type) return
 
 			const key = row.getAttribute('data-drag-key')
 			if (!key) return
@@ -85,15 +98,14 @@ export function useFilterSelectionDrag() {
 
 		onEnd: () => {
 			const ctx = context.current
-
 			if (rootElementRef.current) {
 				rootElementRef.current.classList.remove(IS_DRAGGING_CLASS)
 				rootElementRef.current = null
 			}
-
 			ctx.touchedKeys.clear()
 			ctx.initialKey = null
 			ctx.activated = false
+			ctx.type = null
 		},
 	})
 
