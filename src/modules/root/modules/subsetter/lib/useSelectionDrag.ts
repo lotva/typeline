@@ -5,7 +5,7 @@ import { selectionStore } from '@/modules/root/model/workspace'
 
 import { usePointerPath } from './usePointerPath'
 
-const DRAGGED_CLASS = '_dragged'
+const HIGHLIGHTED_CLASS = '_highlighted'
 const IS_DRAGGING_CLASS = '_is-dragging'
 
 export function useSelectionDrag() {
@@ -70,9 +70,9 @@ export function useSelectionDrag() {
 			ctx.domUpdates = new Set()
 
 			if (targetMode) {
-				button.classList.add(DRAGGED_CLASS)
+				button.classList.add(HIGHLIGHTED_CLASS)
 			} else {
-				button.classList.remove(DRAGGED_CLASS)
+				button.classList.remove(HIGHLIGHTED_CLASS)
 			}
 
 			rootElementRef.current = container
@@ -107,9 +107,9 @@ export function useSelectionDrag() {
 			if (ctx.domUpdates.size > 0 && !ctx.rafId) {
 				ctx.rafId = requestAnimationFrame(() => {
 					if (ctx.targetMode) {
-						for (const node of ctx.domUpdates) node.classList.add(DRAGGED_CLASS)
+						for (const node of ctx.domUpdates) node.classList.add(HIGHLIGHTED_CLASS)
 					} else {
-						for (const node of ctx.domUpdates) node.classList.remove(DRAGGED_CLASS)
+						for (const node of ctx.domUpdates) node.classList.remove(HIGHLIGHTED_CLASS)
 					}
 
 					ctx.domUpdates.clear()
@@ -128,7 +128,7 @@ export function useSelectionDrag() {
 			}
 
 			for (const node of ctx.domUpdates) {
-				node.classList.remove(DRAGGED_CLASS)
+				node.classList.remove(HIGHLIGHTED_CLASS)
 			}
 			ctx.domUpdates.clear()
 

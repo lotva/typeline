@@ -59,7 +59,7 @@
 		background-color: var(--color__control--hover);
 	}
 
-	&[class*='_dragged'] {
+	&[class*='_highlighted'] {
 		color: var(--color__foreground);
 		background-color: var(--color__control--active);
 

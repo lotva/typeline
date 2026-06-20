@@ -143,16 +143,11 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 			return result
 		})
 
-		function clearUnicodeRange() {
-			unicodeRangeSet = new Set()
-			unicodeRange.value = ''
-		}
-
 		return {
 			activeCodePoints,
 			activePresets,
 			selectedLanguages,
-			unicodeRange: unicodeRange,
+			unicodeRange,
 
 			togglePreset(presetId: string) {
 				batch(() => {

@@ -11,7 +11,7 @@ import s from './GlyphGrid.module.css'
 
 function GlyphCell({ glyph }: { glyph: DisplayGlyph }) {
 	const isActive = useComputed(() => selectionStore.activeCodePoints.value.has(glyph.codePoint))
-	const className = useComputed(() => merge(s.cell, isActive.value && '_dragged'))
+	const className = useComputed(() => merge(s.cell, isActive.value && '_highlighted'))
 
 	return (
 		<button
@@ -67,6 +67,7 @@ export function GlyphGrid({ class: className }: { class?: string }) {
 			},
 			{ timeout: 100 },
 		)
+
 		return () => {
 			cancelled = true
 			cancelIdleCallback(id)
