@@ -53,6 +53,7 @@ export class Corpus {
 	}
 
 	private static readonly PRESET_COVERAGE_THRESHOLD = 0.5
+	private static readonly PRESET_MIN_MATCH_COUNT = 30
 	private static readonly FUNCTIONAL_PRESETS = new Set(['Math', 'Symbols', 'Punctuation'])
 
 	private _buildPresets(fontCPs: Set<number>): PresetNode[] {
@@ -69,7 +70,9 @@ export class Corpus {
 
 			if (!isFunctional) {
 				const coverage = inFont.length / presetCPs.length
-				if (coverage < Corpus.PRESET_COVERAGE_THRESHOLD) continue
+				const meetsCoverage = coverage >= Corpus.PRESET_COVERAGE_THRESHOLD
+				const meetsMinCount = inFont.length >= Corpus.PRESET_MIN_MATCH_COUNT
+				if (!meetsCoverage && !meetsMinCount) continue
 			}
 
 			const codePointsToAdd = isFunctional

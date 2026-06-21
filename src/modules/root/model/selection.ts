@@ -109,8 +109,6 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 			return result
 		})
 
-		const ACTIVE_PRESET_COVERAGE_THRESHOLD = 0.5
-
 		const activePresets = computed((): Set<string> => {
 			const data = fontData.value
 			if (!data) return new Set()
@@ -126,9 +124,6 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 
 				const presetFontCPs = presetCodePointsCache.get(preset.id)
 				if (!presetFontCPs || presetFontCPs.size === 0) continue
-
-				const coverage = presetFontCPs.size / [...preset.codePoints].length
-				if (coverage < ACTIVE_PRESET_COVERAGE_THRESHOLD) continue
 
 				let allSelected = true
 				for (const cp of presetFontCPs) {
