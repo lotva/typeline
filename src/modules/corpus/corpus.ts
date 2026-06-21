@@ -84,6 +84,7 @@ export class Corpus {
 
 			result.push({
 				codePoints: new Set(codePointsToAdd),
+				description: preset.description,
 				group: preset.group,
 				id: presetId,
 				isFunctional,

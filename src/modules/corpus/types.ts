@@ -15,6 +15,7 @@ export interface GlyphGroup {
 export interface PresetNode {
 	id: string
 	label: string
+	description: string | null
 	group: string
 	codePoints: Set<number>
 	isFunctional: boolean

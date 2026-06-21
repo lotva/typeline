@@ -15,7 +15,15 @@ import { selectionStore, workspaceStore } from '@/modules/root/model/workspace'
 import { useFilterSelectionDrag } from '../lib/useFilterSelectionDrag'
 import s from './Filters.module.css'
 
-function PresetButton({ presetId, label }: { presetId: string; label: string }) {
+function PresetButton({
+	presetId,
+	label,
+	description,
+}: {
+	presetId: string
+	label: string
+	description: string | null
+}) {
 	const onChange = useCallback(() => selectionStore.togglePreset(presetId), [presetId])
 	const isActive = useComputed(() => selectionStore.activePresets.value.has(presetId))
 
@@ -24,6 +32,7 @@ function PresetButton({ presetId, label }: { presetId: string; label: string }) 
 			class={s.label}
 			data-drag-key={presetId}
 			data-drag-type="preset"
+			title={description ?? undefined}
 		>
 			<Checkbox
 				class={s.checkbox}
@@ -322,6 +331,7 @@ export function Filters() {
 							key={preset.id}
 							presetId={preset.id}
 							label={preset.label}
+							description={preset.description}
 						/>
 					))}
 				</div>

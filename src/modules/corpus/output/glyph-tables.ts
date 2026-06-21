@@ -76,6 +76,7 @@ export type SubCategoryName = (typeof SUB_CATEGORY_NAMES)[number]
 export interface PresetMeta {
 	label: string
 	group: string
+	description: string | null
 	codePoints: string
 }
 
