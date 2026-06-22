@@ -1,5 +1,4 @@
 import { useComputed, useSignalEffect } from '@preact/signals'
-import { useRef } from 'preact/hooks'
 
 import type { DisplayGlyph, GlyphGroup } from '@/modules/corpus'
 
@@ -48,31 +47,7 @@ function GlyphSection({ group }: { group: GlyphGroup }) {
 }
 
 export function GlyphGrid({ class: className }: { class?: string }) {
-	const rootRef = useRef<HTMLDivElement>(null)
 	const handlers = useSelectionDrag()
-
-	useSignalEffect(() => {
-		const data = workspaceStore.fontData.value
-		if (!data) return
-
-		let cancelled = false
-
-		const id = requestIdleCallback(
-			() => {
-				if (!cancelled) {
-					requestAnimationFrame(() => {
-						rootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-					})
-				}
-			},
-			{ timeout: 100 },
-		)
-
-		return () => {
-			cancelled = true
-			cancelIdleCallback(id)
-		}
-	})
 
 	useSignalEffect(() => {
 		const url = workspaceStore.fontUrl.value
@@ -89,7 +64,6 @@ export function GlyphGrid({ class: className }: { class?: string }) {
 
 	return (
 		<div
-			ref={rootRef}
 			class={merge(s.root, className)}
 			{...handlers}
 		>

@@ -126,7 +126,7 @@
 	display: block;
 
 	min-inline-size: 0;
-	padding-block: calc(gap(0.4) + var(--typography__surface-capital-compensator)) gap(0.4);
+	padding-block: gap(0.6);
 	padding-inline: gap(0.5);
 
 	color: inherit;

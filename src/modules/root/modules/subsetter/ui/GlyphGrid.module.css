@@ -1,5 +1,4 @@
 .root {
-	scroll-margin-block-start: gap(2);
 	display: flex;
 	flex-direction: column;
 	gap: gap(2);
@@ -13,9 +12,9 @@
 	flex-direction: column;
 	row-gap: gap();
 
-	margin-block-start: gap(-1);
+	margin-block: gap(-1);
 	margin-inline: gap(-0.5);
-	padding-block-start: gap();
+	padding-block: gap();
 	padding-inline: gap(0.5);
 }
 

@@ -4,7 +4,9 @@ html {
 }
 
 body {
-	max-inline-size: 1536px;
+	--page-padding-inline: gap(3);
+
+	max-inline-size: 1712px;
 	margin: 0 auto;
-	padding-inline: gap(3);
+	padding-inline: var(--page-padding-inline);
 }

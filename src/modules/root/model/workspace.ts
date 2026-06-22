@@ -2,7 +2,7 @@ import { batch, createModel, effect, signal, type ReadonlySignal } from '@preact
 
 import type { FontData } from '@/modules/corpus'
 
-import { getFontAnalyzer } from '@/modules/engine'
+import { getFontAnalyzer, type FontMeta } from '@/modules/engine'
 
 import { GeneratorModel, type GeneratorStore } from './generator'
 import { SelectionModel, type SelectionStore } from './selection'
@@ -11,6 +11,7 @@ export interface WorkspaceStore {
 	fontName: ReadonlySignal<string>
 	fontUrl: ReadonlySignal<string | null>
 	fontData: ReadonlySignal<FontData | null>
+	fontMeta: ReadonlySignal<FontMeta | null>
 	isAnalyzing: ReadonlySignal<boolean>
 
 	selection: SelectionStore
@@ -26,6 +27,7 @@ export interface WorkspaceStore {
 export const WorkspaceModel = createModel<WorkspaceStore>(() => {
 	const fontName = signal<string>('font.woff2')
 	const fontUrl = signal<string | null>(null)
+	const fontMeta = signal<FontMeta | null>(null)
 	const fontData = signal<FontData | null>(null)
 	const fontBuffer = signal<ArrayBuffer | null>(null)
 	const isAnalyzing = signal(false)
@@ -50,8 +52,8 @@ export const WorkspaceModel = createModel<WorkspaceStore>(() => {
 			const engine = await getFontAnalyzer()
 			const buffer = await file.arrayBuffer()
 
-			const { codePoints } = await engine.getMeta(buffer)
-			const data = await engine.analyze(codePoints)
+			const meta = await engine.getMeta(buffer)
+			const data = await engine.analyze(meta.codePoints)
 
 			const url = URL.createObjectURL(new Blob([buffer]))
 
@@ -60,6 +62,7 @@ export const WorkspaceModel = createModel<WorkspaceStore>(() => {
 			batch(() => {
 				fontBuffer.value = buffer
 				fontData.value = data
+				fontMeta.value = meta
 				fontUrl.value = url
 
 				selection.reset(hasLatin ? ['Latin'] : [])
@@ -73,22 +76,26 @@ export const WorkspaceModel = createModel<WorkspaceStore>(() => {
 	}
 
 	return {
+		fontData,
+		fontMeta,
 		fontName,
 		fontUrl,
-		fontData,
+
 		isAnalyzing,
 
-		selection,
 		generator,
+		selection,
 
 		processFile,
 
 		download() {
 			const data = generator.result.value
 			if (!data) return
+
 			const url = URL.createObjectURL(
 				new Blob([new Uint8Array(Array.from(data))], { type: 'font/woff2' }),
 			)
+
 			Object.assign(document.createElement('a'), {
 				download: fontName.value,
 				href: url,

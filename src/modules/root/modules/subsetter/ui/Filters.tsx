@@ -180,7 +180,7 @@ function SearchInput({ searchQuery }: { searchQuery: Signal<string> }) {
 					cy="6.5"
 					r="4.5"
 					stroke="currentColor"
-					stroke-width="1.5"
+					stroke-width="2"
 				/>
 				<line
 					x1="10"
@@ -188,7 +188,7 @@ function SearchInput({ searchQuery }: { searchQuery: Signal<string> }) {
 					x2="14.5"
 					y2="14.5"
 					stroke="currentColor"
-					stroke-width="1.5"
+					stroke-width="2"
 					stroke-linecap="square"
 				/>
 			</svg>
@@ -214,15 +214,24 @@ function UnicodeRangeInput() {
 	}
 
 	return (
-		<label class={s.unicodes}>
-			<span class={merge(s['label-text'], 'has-compensator')}>Unicodes</span>
+		<fieldset class={s.fieldset}>
+			<legend class={merge(s.legend, 'has-compensator')}>Unicodes</legend>
 
 			<Input
+				class="mt-1g"
 				placeholder="U+410-451, abc"
 				value={selectionStore.unicodeRange}
 				onInput={onInput}
 			/>
-		</label>
+
+			<Button
+				class={merge(s.action, 'mt-0.25g')}
+				color="secondary"
+				onClick={() => selectionStore.reset()}
+			>
+				Clear selection
+			</Button>
+		</fieldset>
 	)
 }
 
@@ -318,14 +327,10 @@ export function Filters() {
 				Subset controls
 			</h2>
 
-			<section>
-				<h3 class={s.heading}>Presets</h3>
+			<fieldset class={s.fieldset}>
+				<legend class={merge(s.legend, 'has-compensator')}>Presets</legend>
 
-				<div
-					class={s.presets}
-					role="group"
-					aria-label="Unicode block presets"
-				>
+				<div class={s.presets}>
 					{workspaceStore.fontData.value.presets.map((preset) => (
 						<PresetButton
 							key={preset.id}
@@ -335,23 +340,12 @@ export function Filters() {
 						/>
 					))}
 				</div>
-			</section>
+			</fieldset>
 
-			<section>
-				<h3 class="visually-hidden">Unicodes</h3>
+			<UnicodeRangeInput />
 
-				<UnicodeRangeInput />
-				<Button
-					class={merge(s.action, 'mt-0.25g')}
-					color="secondary"
-					onClick={() => selectionStore.reset()}
-				>
-					Clear selection
-				</Button>
-			</section>
-
-			<section class="-mbs-1g">
-				<h3 class={s.heading}>Languages</h3>
+			<fieldset class={merge(s.fieldset, '-mbs-1g')}>
+				<legend class={merge(s.legend, 'has-compensator')}>Languages</legend>
 
 				<SearchInput searchQuery={searchQuery} />
 
@@ -366,7 +360,7 @@ export function Filters() {
 						/>
 					))}
 				</LanguageList>
-			</section>
+			</fieldset>
 		</search>
 	)
 }

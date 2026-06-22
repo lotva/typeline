@@ -10,7 +10,7 @@
 	margin-inline: 0;
 
 	appearance: none;
-	background-color: var(--color__control--active);
+	background-color: light-dark(var(--color__control--active), var(--color__control));
 	outline: 1px solid var(--color__rule);
 	outline-offset: -1px;
 
@@ -26,7 +26,7 @@
 	}
 
 	&:hover {
-		background-color: var(--color__control--active-hover);
+		background-color: light-dark(var(--color__control--active-hover), var(--color__control--hover));
 	}
 
 	&:checked {

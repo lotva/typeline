@@ -2,12 +2,37 @@ import { Font } from 'lib-font'
 
 import { convert, FONT_FORMATS } from './converter'
 
-interface FontInfo {
-	codePoints: number[]
+interface VariableAxis {
+	tag: string
+	name: string | null
+	min: number
+	default: number
+	max: number
 }
 
-export async function getFontInfo(buffer: ArrayBuffer | Uint8Array): Promise<FontInfo> {
+interface LayoutFeature {
+	tag: string
+	script: string | null
+}
+
+export interface FontMeta {
+	codePoints: number[]
+	familyName: string | null
+	subfamilyName: string | null
+	fullName: string | null
+	format: string
+	fileSize: number
+	isVariable: boolean
+	variableAxes: VariableAxis[]
+	weight: number | null
+	width: number | null
+	layoutFeatures: LayoutFeature[]
+}
+
+export async function getFontMeta(buffer: ArrayBuffer | Uint8Array): Promise<FontMeta> {
+	const originalByteLength = buffer instanceof ArrayBuffer ? buffer.byteLength : buffer.byteLength
 	const rawBuffer = await convert(buffer, FONT_FORMATS.SFNT)
+
 	const font = new Font('temp')
 
 	await new Promise((resolve, reject) => {
@@ -21,8 +46,20 @@ export async function getFontInfo(buffer: ArrayBuffer | Uint8Array): Promise<Fon
 		}
 	})
 
+	const tables = font.opentype.tables
+
 	return {
-		codePoints: extractCodePoints(font.opentype.tables.cmap),
+		codePoints: extractCodePoints(tables.cmap),
+		familyName: extractName(tables.name, 1),
+		fileSize: originalByteLength,
+		format: extractFormat(font, buffer),
+		fullName: extractName(tables.name, 4),
+		isVariable: tables.fvar != null,
+		layoutFeatures: extractLayoutFeatures(tables.GSUB, tables.GPOS),
+		subfamilyName: extractName(tables.name, 2),
+		variableAxes: extractVariableAxes(tables.fvar, tables.name),
+		weight: tables['OS/2']?.usWeightClass ?? null,
+		width: extractWidth(tables['OS/2']?.usWidthClass),
 	}
 }
 
@@ -68,4 +105,97 @@ function extractCodePoints(cmap: any): number[] {
 	}
 
 	return []
+}
+
+const PREFERRED_NAME_PLATFORMS = [
+	{ encodingID: 1, platformID: 3 },
+	{ encodingID: 3, platformID: 0 },
+	{ encodingID: 0, platformID: 1 },
+]
+
+function extractName(nameTable: any, nameID: number): string | null {
+	if (!nameTable?.nameRecords) return null
+
+	for (const { platformID, encodingID } of PREFERRED_NAME_PLATFORMS) {
+		const record = nameTable.nameRecords.find(
+			(r: any) => r.nameID === nameID && r.platformID === platformID && r.encodingID === encodingID,
+		)
+		if (record?.string) return record.string
+	}
+
+	const fallback = nameTable.nameRecords.find((r: any) => r.nameID === nameID)
+	return fallback?.string ?? null
+}
+
+function extractFormat(font: any, originalBuffer: ArrayBuffer | Uint8Array): string {
+	const FORMAT_LABELS: Record<string, string> = {
+		OTTO: 'OTF',
+		wOF2: 'WOFF2',
+		wOFF: 'WOFF',
+	}
+
+	const signature = font?.opentype?.signature
+	if (signature && FORMAT_LABELS[signature]) return FORMAT_LABELS[signature]
+	if (signature === '\u0000\u0001\u0000\u0000' || signature === 'true') return 'TTF'
+
+	const bytes = new Uint8Array(
+		originalBuffer instanceof ArrayBuffer ? originalBuffer.slice(0, 4) : originalBuffer.slice(0, 4),
+	)
+	const tag = String.fromCharCode(...bytes)
+	if (tag === 'wOF2') return 'WOFF2'
+	if (tag === 'wOFF') return 'WOFF'
+	if (tag === 'OTTO') return 'OTF'
+	return 'TTF'
+}
+
+function extractWidth(usWidthClass: number | undefined): number | null {
+	if (usWidthClass == null) return null
+	const PERCENT_BY_CLASS: Record<number, number> = {
+		1: 50,
+		2: 62.5,
+		3: 75,
+		4: 87.5,
+		5: 100,
+		6: 112.5,
+		7: 125,
+		8: 150,
+		9: 200,
+	}
+	return PERCENT_BY_CLASS[usWidthClass] ?? null
+}
+
+function extractVariableAxes(fvar: any, nameTable: any): VariableAxis[] {
+	if (!fvar?.getSupportedAxes) return []
+
+	return fvar.getSupportedAxes().map((axisTag: string) => {
+		const axis = fvar.getAxis(axisTag)
+		return {
+			default: axis.defaultValue,
+			max: axis.maxValue,
+			min: axis.minValue,
+			name: extractName(nameTable, axis.axisNameID),
+			tag: axis.tag,
+		}
+	})
+}
+
+function extractLayoutFeatures(gsub: any, gpos: any): LayoutFeature[] {
+	const result: LayoutFeature[] = []
+	const seen = new Set<string>()
+
+	for (const table of [gsub, gpos]) {
+		if (!table?.featureList?.featureRecords) continue
+
+		for (const record of table.featureList.featureRecords) {
+			const tag = record.featureTag
+			if (seen.has(tag)) continue
+			seen.add(tag)
+
+			const script = table.scriptList?.scriptRecords?.[0]?.scriptTag ?? null
+
+			result.push({ script, tag })
+		}
+	}
+
+	return result
 }

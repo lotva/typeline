@@ -67,7 +67,8 @@ button,
 select,
 input,
 textarea,
-pre {
+pre,
+summary {
 	transition:
 		color var(--animation__duration) var(--animation__ease),
 		background-color var(--animation__duration) var(--animation__ease),
@@ -79,8 +80,17 @@ pre {
 	}
 
 	&:focus-visible {
+		z-index: 1;
 		outline: var(--typography__outline-thickness) solid var(--color__outline);
-		outline-offset: 2px;
+		outline-offset: var(--typography__outline-thickness);
+	}
+}
+
+summary {
+	@mixin rounded;
+
+	&:focus-visible {
+		outline-offset: calc(var(--typography__outline-thickness) * 3);
 	}
 }
 

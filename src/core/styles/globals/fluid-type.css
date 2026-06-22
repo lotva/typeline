@@ -32,10 +32,11 @@ html {
 	--fs: var(--base);
 
 	@media (--desktop) {
-		--base-min: 16;
-		--base-max: 18;
+		--base-min: 12;
+		--base-max: 17;
 		--ratio-max: 2;
 
+		--vw-min: 640;
 		--vw-max: 1440;
 	}
 }

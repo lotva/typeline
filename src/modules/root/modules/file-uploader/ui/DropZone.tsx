@@ -15,7 +15,7 @@ export function DropZone({ class: className }: { class?: string }) {
 
 	const isAnalyzingDelayed = useDelayedValue(workspaceStore.isAnalyzing, {
 		delayMs: 0,
-		minHoldMs: 500,
+		minHoldMs: 800,
 	})
 
 	return (

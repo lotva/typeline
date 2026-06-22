@@ -1,0 +1,32 @@
+.root {
+	--header-height: calc(
+		1ex + var(--gap) * 3.5 + var(--typography__surface-capital-compensator) + 1px
+	);
+	--footer-height: calc(
+		1ex + var(--gap) * 3.5 + var(--typography__surface-capital-compensator) + 1px
+	);
+	--additional-scroll-padding: var(--gap);
+}
+
+.content {
+	opacity: 0;
+
+	&._ready {
+		opacity: 1;
+		animation: appear 500ms ease both;
+	}
+}
+
+.tabpanel {
+	& :is(button, a, input, select, summary):focus-visible {
+		scroll-margin-block: calc(var(--header-height) + var(--additional-scroll-padding))
+			calc(var(--footer-height) + var(--additional-scroll-padding));
+	}
+}
+
+@keyframes appear {
+	from {
+		translate: 0 16px;
+		opacity: 0;
+	}
+}

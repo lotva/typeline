@@ -1,11 +1,11 @@
 import * as Comlink from 'comlink'
 
 import { getCorpus } from '../corpus'
-import { getFontInfo } from './analyzer'
+import { getFontMeta } from './analyzer'
 
 const engine = {
-	async getMeta(...args: Parameters<typeof getFontInfo>) {
-		return getFontInfo(...args)
+	async getMeta(...args: Parameters<typeof getFontMeta>) {
+		return getFontMeta(...args)
 	},
 
 	async analyze(codePoints: number[]) {
