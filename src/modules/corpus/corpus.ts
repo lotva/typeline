@@ -229,6 +229,9 @@ export class Corpus {
 		}
 
 		return [...groups.values()].toSorted((a, b) => {
+			if (a.label === 'Latin') return -1
+			if (b.label === 'Latin') return 1
+
 			const aIsCat = CATEGORY_ORDER.includes(a.label)
 			const bIsCat = CATEGORY_ORDER.includes(b.label)
 
