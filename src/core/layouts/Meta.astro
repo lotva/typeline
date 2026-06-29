@@ -1,12 +1,11 @@
 ---
-const { frontmatter } = Astro.props
-
 const base = process.env.BASE_URL || ''
 
 const canonical = Astro.url.href
 
-const title = ''
-const description = ''
+const title = 'Typeline · Web font subsetter'
+const description =
+	'Remove unused characters, toggle OpenType features, and clamp variable axes to reduce font payload. Works locally'
 
 const previewImageSrc = `${base}/open-graph.png`
 ---
