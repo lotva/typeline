@@ -60,6 +60,9 @@
 	--color__selection: light-dark(oklch(30.22% 0.006 300 / 0.15), oklch(81.54% 0 0 / 0.15));
 	--color__rule: light-dark(oklch(88.77% 0.006 300), oklch(33.98% 0 0));
 
+	--color__destructive: light-dark(oklch(91.21% 0.031 27), oklch(30.22% 0.038 27));
+	--color__destructive-foreground: light-dark(oklch(0.4942 0.2014 27), oklch(75.29% 0.1406 27));
+
 	--color__disabled-state-opacity: 0.5;
 
 	color-scheme: light dark;

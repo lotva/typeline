@@ -1,8 +1,27 @@
 const toHex = (codePoint: number) => codePoint.toString(16).toUpperCase()
 
+function cleanUnicodeRangeInput(s: string): string {
+	return s.replace(/^=?"?|"?$/g, '').trim()
+}
+
+export function isValidUnicodeRange(s: string): boolean {
+	return cleanUnicodeRangeInput(s)
+		.split(',')
+		.every((part) => {
+			const token = part.trim()
+			if (!token || !/^U\+/i.test(token)) return true
+
+			const match = /^U\+([0-9A-F]+)(?:-([0-9A-F]+))?$/i.exec(token)
+			if (!match) return false
+			if (!match[2]) return true
+
+			return parseInt(match[2], 16) >= parseInt(match[1], 16)
+		})
+}
+
 export function parseUnicodeRange(s: string): Set<number> {
 	const result = new Set<number>()
-	const clean = s.replace(/^=?"?|"?$/g, '').trim()
+	const clean = cleanUnicodeRangeInput(s)
 
 	if (!clean) return result
 

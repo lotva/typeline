@@ -10,6 +10,7 @@ import { merge } from '@/common/lib/merge'
 import { Button } from '@/common/ui/Button'
 import { Checkbox } from '@/common/ui/Checkbox'
 import { Input } from '@/common/ui/Input'
+import { isValidUnicodeRange } from '@/modules/root/lib/unicode-range'
 import { selectionStore, workspaceStore } from '@/modules/root/model/workspace'
 
 import { useFilterSelectionDrag } from '../lib/useFilterSelectionDrag'
@@ -208,9 +209,17 @@ function SearchInput({ searchQuery }: { searchQuery: Signal<string> }) {
 }
 
 function UnicodeRangeInput() {
+	const isInvalid = useSignal(false)
+
 	const onInput = (e: Event) => {
 		if (!(e.target instanceof HTMLInputElement)) return
+		isInvalid.value = false
 		selectionStore.setUnicodeRange(e.target.value)
+	}
+
+	const onBlur = (e: FocusEvent) => {
+		if (!(e.target instanceof HTMLInputElement)) return
+		isInvalid.value = !isValidUnicodeRange(e.target.value)
 	}
 
 	return (
@@ -221,13 +230,18 @@ function UnicodeRangeInput() {
 				class="mt-1g"
 				placeholder="U+410-451, abc"
 				value={selectionStore.unicodeRange}
+				aria-invalid={isInvalid.value || undefined}
 				onInput={onInput}
+				onBlur={onBlur}
 			/>
 
 			<Button
 				class={merge(s.action, 'mt-0.25g')}
 				color="secondary"
-				onClick={() => selectionStore.reset()}
+				onClick={() => {
+					isInvalid.value = false
+					selectionStore.reset()
+				}}
 			>
 				Clear selection
 			</Button>

@@ -5,4 +5,10 @@
 	background-color: var(--color__control);
 
 	text-box: auto;
+
+	&[aria-invalid='true'] {
+		color: var(--color__destructive-foreground);
+		background-color: var(--color__destructive);
+		outline-color: var(--color__destructive-foreground);
+	}
 }
