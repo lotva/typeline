@@ -15,7 +15,7 @@ export interface SelectionStore {
 	toggleCodePoint(codePoint: number): void
 	toggleCodePointsBatch(codePoints: Set<number>, forceInclude: boolean): void
 	setUnicodeRange(string: string): void
-	reset(defaultPresets?: string[]): void
+	reset(selectAll?: boolean): void
 }
 
 const FUNCTIONAL_PRESETS = new Set(['Math', 'Symbols', 'Punctuation'])
@@ -285,11 +285,18 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 				})
 			},
 
-			reset(defaultPresets: string[] = []) {
+			reset(selectAll = false) {
 				batch(() => {
+					const data = selectAll ? fontData.value : null
+					const covered = new Set(data?.presets.flatMap((preset) => [...preset.codePoints]))
+
 					selectedLanguages.value = new Set()
-					selectedPresets.value = new Set(defaultPresets)
-					manualIncludes.value = new Set()
+					selectedPresets.value = new Set(data?.presets.map((preset) => preset.id))
+					manualIncludes.value = new Set(
+						data?.glyphGroups
+							.flatMap((group) => group.glyphs.map((glyph) => glyph.codePoint))
+							.filter((cp) => !covered.has(cp)),
+					)
 					manualExcludes.value = new Set()
 					unicodeRangeSet = new Set()
 					unicodeRange.value = ''

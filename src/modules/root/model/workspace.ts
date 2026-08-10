@@ -57,15 +57,13 @@ export const WorkspaceModel = createModel<WorkspaceStore>(() => {
 
 			const url = URL.createObjectURL(new Blob([buffer]))
 
-			const hasLatin = data.presets.some((p) => p.id === 'Latin')
-
 			batch(() => {
 				fontBuffer.value = buffer
 				fontData.value = data
 				fontMeta.value = meta
 				fontUrl.value = url
 
-				selection.reset(hasLatin ? ['Latin'] : [])
+				selection.reset(true)
 				generator.reset()
 			})
 		} catch (error) {
