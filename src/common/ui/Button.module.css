@@ -17,13 +17,13 @@
 	}
 
 	&:disabled {
-		color: color-mix(in srgb, var(--button-color-foreground) 65%, transparent);
+		color: color-mix(in srgb, var(--button-color-foreground) 60%, transparent);
 		background-color: var(--button-color--disabled);
 	}
 
 	&[aria-busy='true'] {
 		cursor: wait;
-		color: color-mix(in srgb, var(--button-color-foreground) 65%, transparent);
+		color: color-mix(in srgb, var(--button-color-foreground) 60%, transparent);
 		background-color: var(--button-color);
 	}
 
@@ -43,6 +43,7 @@
 		--button-color: var(--color__control);
 		--button-color--hover: var(--color__control--hover);
 		--button-color--active: var(--color__control--active);
+		--button-color--disabled: color-mix(in srgb, var(--color__control) 50%, transparent);
 		--button-color-foreground: var(--color__control-foreground);
 	}
 }

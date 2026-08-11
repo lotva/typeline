@@ -15,7 +15,7 @@
 	overscroll-behavior: contain;
 	display: grid;
 	flex-shrink: 0;
-	row-gap: gap(3);
+	row-gap: gap(2);
 	align-content: start;
 
 	block-size: calc(100dvb - var(--header-height) - var(--footer-height));

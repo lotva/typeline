@@ -1,4 +1,4 @@
-import { useComputed, useSignal } from '@preact/signals'
+import { useComputed, useSignal, type Signal } from '@preact/signals'
 import { useCallback, useEffect, useRef } from 'preact/hooks'
 
 import { merge } from '@/common/lib/merge'
@@ -41,9 +41,7 @@ function PresetItem({
 	)
 }
 
-function UnicodeRangeInput() {
-	const isInvalid = useSignal(false)
-
+function UnicodeRangeInput({ isInvalid }: { isInvalid: Signal<boolean> }) {
 	const onInput = (e: Event) => {
 		if (!(e.target instanceof HTMLInputElement)) return
 		isInvalid.value = false
@@ -67,23 +65,13 @@ function UnicodeRangeInput() {
 				onInput={onInput}
 				onBlur={onBlur}
 			/>
-
-			<Button
-				class={merge(s.action, 'mt-0.25g')}
-				color="secondary"
-				onClick={() => {
-					isInvalid.value = false
-					selectionStore.reset()
-				}}
-			>
-				Clear selection
-			</Button>
 		</fieldset>
 	)
 }
 
 export function Filters() {
 	const { onPointerDown } = useFilterSelectionDrag()
+	const isUnicodeRangeInvalid = useSignal(false)
 
 	const rootRef = useRef<HTMLElement>(null)
 
@@ -135,7 +123,39 @@ export function Filters() {
 				</div>
 			</fieldset>
 
-			<UnicodeRangeInput />
+			<fieldset class={merge(s.fieldset, 'mbs-0.5g')}>
+				<legend class={merge(s.legend, 'has-compensator')}>Selection</legend>
+
+				<div class="flex mt-1g gap-0.25g">
+					<Button
+						class="flex-1 flex-auto"
+						color="secondary"
+						disabled={
+							selectionStore.activeCodePoints.value.size ===
+							workspaceStore.fontMeta.value?.codePoints.length
+						}
+						onClick={() => {
+							isUnicodeRangeInvalid.value = false
+							selectionStore.reset(true)
+						}}
+					>
+						Select all
+					</Button>
+					<Button
+						class="flex-1 flex-auto"
+						color="secondary"
+						disabled={selectionStore.activeCodePoints.value.size === 0}
+						onClick={() => {
+							isUnicodeRangeInvalid.value = false
+							selectionStore.reset()
+						}}
+					>
+						Clear
+					</Button>
+				</div>
+			</fieldset>
+
+			<UnicodeRangeInput isInvalid={isUnicodeRangeInvalid} />
 
 			<LanguagesFilter groups={workspaceStore.fontData.value.scriptGroups} />
 		</search>

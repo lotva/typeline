@@ -235,7 +235,7 @@ export function LanguagesFilter({ groups }: { groups: ScriptGroup[] }) {
 	const isSearching = useComputed(() => searchQuery.value.trim() !== '')
 
 	return (
-		<fieldset class={merge(s.fieldset, '-mbs-1g')}>
+		<fieldset class={s.fieldset}>
 			<legend class={merge(s.legend, 'has-compensator')}>Languages</legend>
 
 			<SearchInput searchQuery={searchQuery} />
