@@ -53,8 +53,14 @@ export function useDelayedValue(source: Signal<boolean>, { delayMs, minHoldMs = 
 		}
 
 		return () => {
-			if (delayTimerRef.current) clearTimeout(delayTimerRef.current)
-			if (holdTimerRef.current) clearTimeout(holdTimerRef.current)
+			if (delayTimerRef.current !== null) {
+				clearTimeout(delayTimerRef.current)
+				delayTimerRef.current = null
+			}
+			if (holdTimerRef.current !== null) {
+				clearTimeout(holdTimerRef.current)
+				holdTimerRef.current = null
+			}
 		}
 	}, [source.value, delayMs, minHoldMs])
 
