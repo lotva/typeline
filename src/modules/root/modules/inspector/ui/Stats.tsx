@@ -46,7 +46,7 @@ export function Stats({ isGeneratingDelayed }: { isGeneratingDelayed: ReadonlySi
 	const source = formatFilesize(sourceSize)
 
 	const savingsPercent = (() => {
-		if (!resultSize) return 0
+		if (!resultSize) return '0'
 
 		const diff = 1 - resultSize / sourceSize
 
