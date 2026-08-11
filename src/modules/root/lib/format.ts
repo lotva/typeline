@@ -1,7 +1,7 @@
-export function formatFilesize(bytes: number) {
-	if (bytes < 1024) return `${bytes} B`
+export function formatFilesize(bytes: number): { unit: string; value: string } {
+	if (bytes < 1024) return { unit: 'B', value: String(bytes) }
 
-	if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
+	if (bytes < 1024 * 1024) return { unit: 'KB', value: String(Math.round(bytes / 1024)) }
 
-	return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+	return { unit: 'MB', value: (bytes / (1024 * 1024)).toFixed(1) }
 }

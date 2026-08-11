@@ -42,7 +42,8 @@ export function Stats({ isGeneratingDelayed }: { isGeneratingDelayed: ReadonlySi
 
 	const resultSize = frozenResultSize.current
 	const sourceSize = frozenSourceSize.current
-	const sizeKb = resultSize ? Math.round(resultSize / 1024) : Math.round(sourceSize / 1024)
+	const size = formatFilesize(resultSize || sourceSize)
+	const source = formatFilesize(sourceSize)
 
 	const savingsPercent = (() => {
 		if (!resultSize) return 0
@@ -64,9 +65,8 @@ export function Stats({ isGeneratingDelayed }: { isGeneratingDelayed: ReadonlySi
 			{stats.value.variable && <span>{stats.value.variable}</span>}
 
 			<span>
-				<Crossfade contentKey={sizeKb}>{sizeKb}</Crossfade>
-				{' KB of '}
-				{formatFilesize(sourceSize)}
+				<Crossfade contentKey={size.value}>{size.value}</Crossfade>
+				{` ${size.unit} of ${source.value} ${source.unit}`}
 				<>
 					{' ('}−<Crossfade contentKey={savingsPercent}>{savingsPercent}</Crossfade>%)
 				</>
