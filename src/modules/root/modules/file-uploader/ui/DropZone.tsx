@@ -5,13 +5,19 @@ import { useDelayedValue } from '@/common/lib/useDelayedValue'
 import { Button } from '@/common/ui/Button'
 import { workspaceStore } from '@/modules/root/model/workspace'
 
-import { useDragAndDrop } from '../lib/useDragAndDrop'
+import type { DragAndDropController } from '../lib/useDragAndDrop'
+
 import s from './DropZone.module.css'
 import { SystemFontPicker } from './SystemFontPicker'
 
-export function DropZone({ class: className }: { class?: string }) {
+interface Props {
+	class?: string
+	dragAndDrop: DragAndDropController
+}
+
+export function DropZone({ class: className, dragAndDrop }: Props) {
 	const fileInputRef = useRef<HTMLInputElement>(null)
-	const { globalDragOver, zoneDragOver, zoneHandlers } = useDragAndDrop(workspaceStore.processFile)
+	const { zoneDragOver, zoneHandlers } = dragAndDrop
 
 	const isAnalyzingDelayed = useDelayedValue(workspaceStore.isAnalyzing, {
 		delayMs: 0,
@@ -60,8 +66,6 @@ export function DropZone({ class: className }: { class?: string }) {
 					onChange={workspaceStore.handleFileChange}
 					accept=".ttf,.otf,.woff2"
 				/>
-
-				<div class={merge(s.overlay, globalDragOver.value && s._visible)} />
 
 				{isAnalyzingDelayed.value && (
 					<span class="animate-spin h-0.85ex absolute top-1.5g right-1.5g">

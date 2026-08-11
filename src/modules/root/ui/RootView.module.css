@@ -9,12 +9,7 @@
 }
 
 .content {
-	opacity: 0;
-
-	&._ready {
-		opacity: 1;
-		animation: appear 500ms ease both;
-	}
+	animation: appear 500ms ease both;
 }
 
 .tabpanel {

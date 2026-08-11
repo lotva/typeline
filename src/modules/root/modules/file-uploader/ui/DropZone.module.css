@@ -85,28 +85,3 @@
 	text-decoration-style: dashed;
 	text-decoration-thickness: 0.06rem;
 }
-
-.overlay {
-	@mixin rounded var(--radius--lg);
-
-	pointer-events: none;
-
-	position: fixed;
-	z-index: calc(Infinity);
-	inset: gap() gap() gap(2);
-
-	border: var(--typography__outline-thickness) dashed var(--color__foreground);
-
-	visibility: hidden;
-	opacity: 0;
-	background-color: color-mix(in srgb, var(--color__surface) 50%, transparent);
-
-	transition:
-		opacity var(--animation__duration) var(--animation__ease-out),
-		visibility var(--animation__duration) var(--animation__ease-out);
-
-	&._visible {
-		visibility: visible;
-		opacity: 1;
-	}
-}

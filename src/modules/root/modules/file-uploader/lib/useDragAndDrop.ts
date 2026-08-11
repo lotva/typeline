@@ -95,3 +95,5 @@ export function useDragAndDrop(onDropCallback: (file: File) => void | Promise<vo
 		zoneHandlers,
 	}
 }
+
+export type DragAndDropController = ReturnType<typeof useDragAndDrop>
