@@ -8,10 +8,10 @@ import type { LangNode, ScriptGroup } from '@/modules/corpus/types'
 
 import { merge } from '@/common/lib/merge'
 import { Button } from '@/common/ui/Button'
-import { Checkbox } from '@/common/ui/Checkbox'
 import { Input } from '@/common/ui/Input'
 import { selectionStore } from '@/modules/root/model/workspace'
 
+import { CheckboxOption } from './CheckboxOption'
 import s from './Filters.module.css'
 
 function LanguageItem({ language }: { language: LangNode }) {
@@ -39,17 +39,13 @@ function LanguageItem({ language }: { language: LangNode }) {
 			data-drag-key={language.id}
 			data-drag-type="lang"
 		>
-			<label class={s.label}>
-				<Checkbox
-					class={s.checkbox}
-					checked={isSelected}
-					onChange={onChange}
-				/>
-				<span>
-					{language.label}
-					{population.value && <span class={s.note}> {population.value}</span>}
-				</span>
-			</label>
+			<CheckboxOption
+				checked={isSelected}
+				onChange={onChange}
+			>
+				{language.label}
+				{population.value && <span class={s.note}> {population.value}</span>}
+			</CheckboxOption>
 		</li>
 	)
 }

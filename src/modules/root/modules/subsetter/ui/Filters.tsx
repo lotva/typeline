@@ -1,45 +1,18 @@
-import { useComputed, useSignal, type Signal } from '@preact/signals'
-import { useCallback, useEffect, useRef } from 'preact/hooks'
+import { useSignal, type Signal } from '@preact/signals'
+import { useEffect, useRef } from 'preact/hooks'
 
 import { merge } from '@/common/lib/merge'
 import { Button } from '@/common/ui/Button'
-import { Checkbox } from '@/common/ui/Checkbox'
 import { Input } from '@/common/ui/Input'
+import { savedPresetStore } from '@/modules/root/model/saved-presets'
 import { selectionStore, workspaceStore } from '@/modules/root/model/workspace'
 
 import { isValidUnicodeRange } from '../../../lib/unicode-range'
 import { useFilterSelectionDrag } from '../lib/useFilterSelectionDrag'
 import s from './Filters.module.css'
 import { LanguagesFilter } from './LanguagesFilter'
-
-function PresetItem({
-	presetId,
-	label,
-	description,
-}: {
-	presetId: string
-	label: string
-	description: string | null
-}) {
-	const onChange = useCallback(() => selectionStore.togglePreset(presetId), [presetId])
-	const isActive = useComputed(() => selectionStore.activePresets.value.has(presetId))
-
-	return (
-		<label
-			class={s.label}
-			data-drag-key={presetId}
-			data-drag-type="preset"
-			title={description ?? undefined}
-		>
-			<Checkbox
-				class={s.checkbox}
-				checked={isActive}
-				onChange={onChange}
-			/>
-			<span>{label}</span>
-		</label>
-	)
-}
+import { CorpusPresetItem } from './presets/CorpusPresetItem'
+import { CustomPresetItem } from './presets/CustomPresetItem'
 
 function UnicodeRangeInput({ isInvalid }: { isInvalid: Signal<boolean> }) {
 	const onInput = (e: Event) => {
@@ -92,6 +65,10 @@ export function Filters() {
 		return () => element.removeEventListener('scroll', update)
 	}, [])
 
+	useEffect(function loadSavedPresets() {
+		savedPresetStore.load()
+	}, [])
+
 	if (!workspaceStore.fontData.value) return null
 
 	return (
@@ -109,18 +86,55 @@ export function Filters() {
 			</h2>
 
 			<fieldset class={s.fieldset}>
-				<legend class={merge(s.legend, 'has-compensator')}>Presets</legend>
+				<legend class="visually-hidden">Presets</legend>
+				<div class={s['preset-header']}>
+					<span
+						class={merge(s.legend, 'has-compensator')}
+						aria-hidden="true"
+					>
+						Presets
+					</span>
+
+					{selectionStore.activeCodePoints.value.size > 0 && (
+						<Button
+							class={s['add-preset']}
+							data-add-preset=""
+							modifier="inline"
+							aria-label="Save current selection as preset"
+							onClick={savedPresetStore.saveCurrentSelection}
+						>
+							<span aria-hidden="true">+</span>
+						</Button>
+					)}
+				</div>
 
 				<div class={s.presets}>
 					{workspaceStore.fontData.value.presets.map((preset) => (
-						<PresetItem
+						<CorpusPresetItem
 							key={preset.id}
 							presetId={preset.id}
 							label={preset.label}
 							description={preset.description}
 						/>
 					))}
+					{savedPresetStore.presets.value.map((preset) => (
+						<CustomPresetItem
+							key={preset.id}
+							preset={preset}
+						/>
+					))}
 				</div>
+
+				<output
+					class="visually-hidden"
+					aria-atomic="true"
+				>
+					{savedPresetStore.announcement.value && (
+						<span key={savedPresetStore.announcement.value.id}>
+							{savedPresetStore.announcement.value.message}
+						</span>
+					)}
+				</output>
 			</fieldset>
 
 			<fieldset class={merge(s.fieldset, 'mbs-0.5g')}>

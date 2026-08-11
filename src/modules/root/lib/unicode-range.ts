@@ -57,7 +57,7 @@ export function parseUnicodeRange(s: string): Set<number> {
 	return result
 }
 
-export function serializeUnicodeRange(codePoints: Set<number>) {
+export function serializeUnicodeRange(codePoints: ReadonlySet<number>) {
 	if (codePoints.size === 0) return ''
 
 	const sorted = [...codePoints].toSorted((a, b) => a - b)

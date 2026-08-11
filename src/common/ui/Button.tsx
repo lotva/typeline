@@ -4,10 +4,12 @@ import { merge } from '../lib/merge'
 import s from './Button.module.css'
 
 type Color = 'primary' | 'secondary'
+type Modifier = 'inline'
 
 interface Props extends ButtonHTMLAttributes {
-	withIcon?: boolean
 	color?: Color
+	modifier?: Modifier
+	withIcon?: boolean
 }
 
 export function Button({
@@ -15,6 +17,7 @@ export function Button({
 	class: className,
 	children,
 	color = 'primary',
+	modifier,
 	withIcon = false,
 	...props
 }: Props) {
@@ -23,6 +26,7 @@ export function Button({
 			class={merge(
 				s.button,
 				s[`_color-${color}`],
+				modifier ? s[`_${modifier}`] : undefined,
 				withIcon ? s['_compensate-icon'] : undefined,
 				className,
 			)}

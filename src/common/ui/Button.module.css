@@ -46,4 +46,26 @@
 		--button-color--disabled: color-mix(in srgb, var(--color__control) 50%, transparent);
 		--button-color-foreground: var(--color__control-foreground);
 	}
+
+	&._inline {
+		--button-color: transparent;
+		--button-color--hover: transparent;
+		--button-color--active: transparent;
+		--button-color--disabled: transparent;
+
+		position: relative;
+		flex-shrink: 0;
+		padding: 0;
+		color: var(--color__foreground--muted);
+
+		&:not(:disabled):is(:hover, :focus-visible) {
+			color: var(--color__foreground);
+		}
+
+		&::before {
+			content: '';
+			position: absolute;
+			inset: gap(-1.5);
+		}
+	}
 }

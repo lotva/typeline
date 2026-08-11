@@ -1,0 +1,11 @@
+.delete {
+	@media (hover: hover) {
+		opacity: 0;
+
+		&:focus-visible,
+		.root:hover & {
+			opacity: 1;
+			transition: none;
+		}
+	}
+}
