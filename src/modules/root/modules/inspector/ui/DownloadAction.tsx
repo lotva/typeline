@@ -28,6 +28,14 @@ export function DownloadAction({
 		return () => window.removeEventListener('keydown', handler)
 	}, [])
 
+	const isMac = useComputed(
+		() =>
+			(navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData
+				?.platform === 'macOS' || /mac/i.test(navigator.platform),
+	)
+
+	const shortcut = useComputed(() => (isMac.value ? '⌘ Enter' : 'Ctrl Enter'))
+
 	return (
 		<Button
 			ref={buttonRef}
@@ -39,8 +47,8 @@ export function DownloadAction({
 			aria-busy={generatorStore.isGenerating.value || isGeneratingDelayed.value}
 			aria-disabled={ariaDisabled}
 			withIcon
-			aria-keyshortcuts="Control+Enter"
-			title="Ctrl+Enter"
+			aria-keyshortcuts="Control+Enter Meta+Enter"
+			title={shortcut}
 		>
 			<Crossfade contentKey={isGeneratingDelayed.value}>
 				{isGeneratingDelayed.value ? (
