@@ -21,9 +21,16 @@ export function DownloadAction({
 		const handler = (e: KeyboardEvent) => {
 			if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
 				e.preventDefault()
-				buttonRef.current?.click()
+				if (ariaDisabled.value || !buttonRef.current) return
+
+				buttonRef.current.animate([{ translate: '0 1px' }, { translate: '0 0' }], {
+					duration: 150,
+					easing: 'ease-out',
+				})
+				buttonRef.current.click()
 			}
 		}
+
 		window.addEventListener('keydown', handler)
 		return () => window.removeEventListener('keydown', handler)
 	}, [])
