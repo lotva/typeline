@@ -22,7 +22,6 @@ export const GeneratorModel = createModel<
 	const sourceSize = computed(() => source.value?.byteLength ?? 0)
 	const resultSize = computed(() => result.value?.byteLength ?? 0)
 
-	let debounceTimer: ReturnType<typeof setTimeout> | null = null
 	let genVersion = 0
 
 	effect(() => {
@@ -30,21 +29,19 @@ export const GeneratorModel = createModel<
 		const buffer = source.value
 
 		if (!buffer || codePoints.size === 0) {
-			if (isGenerating.value) cancelTransform()
+			if (isGenerating.peek()) cancelTransform()
 
 			result.value = null
 			isGenerating.value = false
 			return
 		}
 
-		if (debounceTimer) clearTimeout(debounceTimer)
+		if (isGenerating.peek()) cancelTransform()
 
-		debounceTimer = setTimeout(async () => {
-			if (isGenerating.value) cancelTransform()
+		const v = ++genVersion
+		isGenerating.value = true
 
-			const v = ++genVersion
-			isGenerating.value = true
-
+		void (async () => {
 			try {
 				const engine = await getFontTransformer()
 				if (v !== genVersion) return
@@ -62,18 +59,14 @@ export const GeneratorModel = createModel<
 			} finally {
 				if (v === genVersion) isGenerating.value = false
 			}
-		}, 200)
-
-		return () => {
-			if (debounceTimer) clearTimeout(debounceTimer)
-		}
+		})()
 	})
 
 	return {
 		isGenerating,
 		result,
-		sourceSize,
 		resultSize,
+		sourceSize,
 
 		reset() {
 			if (isGenerating.value) cancelTransform()
