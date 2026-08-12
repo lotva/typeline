@@ -7,7 +7,7 @@
 	z-index: calc(Infinity);
 	inset: gap() gap() gap(2);
 
-	border: var(--typography__outline-thickness) dashed var(--color__foreground);
+	border: 1px dashed var(--color__foreground);
 
 	visibility: hidden;
 	opacity: 0;

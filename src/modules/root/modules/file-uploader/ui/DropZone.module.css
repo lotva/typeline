@@ -15,7 +15,7 @@
 	min-block-size: min(50vb, 30em);
 	margin-inline: auto;
 	padding-inline: gap();
-	border: var(--typography__outline-thickness) dashed var(--color__rule);
+	border: 1px dashed var(--color__rule);
 
 	transition:
 		border-color var(--animation__duration) var(--animation__ease-out),

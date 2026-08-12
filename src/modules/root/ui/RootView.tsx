@@ -2,7 +2,7 @@ import { merge } from '@/common/lib/merge'
 
 import { useEngineWarmup } from '../lib/useEngineWarmup'
 import { workspaceStore } from '../model/workspace'
-import { DropOverlay, DropZone, Intro, useDragAndDrop } from '../modules/file-uploader'
+import { DropOverlay, DropZone, FilePicker, Intro, useDragAndDrop } from '../modules/file-uploader'
 import { Footer, Header } from '../modules/inspector'
 import { GlyphGrid } from '../modules/subsetter'
 import { Filters } from '../modules/subsetter/ui/Filters'
@@ -19,7 +19,7 @@ export function RootView() {
 
 			{workspaceStore.fontData.value ? (
 				<section class={s.content}>
-					<Header />
+					<Header leading={<FilePicker dragAndDrop={dragAndDrop} />} />
 
 					<div class={merge(s.tabpanel, 'flex mt-2g gap-2g')}>
 						<Filters />

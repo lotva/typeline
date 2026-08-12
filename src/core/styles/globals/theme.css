@@ -72,7 +72,8 @@ summary {
 	transition:
 		color var(--animation__duration) var(--animation__ease),
 		background-color var(--animation__duration) var(--animation__ease),
-		opacity var(--animation__duration) var(--animation__ease);
+		opacity var(--animation__duration) var(--animation__ease),
+		border-color var(--animation__duration) var(--animation__ease);
 
 	&:hover,
 	&:focus-visible {

@@ -1,3 +1,5 @@
+import type { ComponentChildren } from 'preact'
+
 import { useComputed } from '@preact/signals'
 
 import { merge } from '@/common/lib/merge'
@@ -5,7 +7,13 @@ import { workspaceStore } from '@/modules/root/model/workspace'
 
 import s from './Header.module.css'
 
-export function Header({ class: className }: { class?: string }) {
+export function Header({
+	class: className,
+	leading,
+}: {
+	class?: string
+	leading?: ComponentChildren
+}) {
 	const meta = useComputed(() => workspaceStore.fontMeta.value)
 
 	if (!meta.value) return
@@ -28,6 +36,8 @@ export function Header({ class: className }: { class?: string }) {
 
 				<span>{meta.value.format}</span>
 			</div>
+
+			{leading}
 
 			<div
 				class={s.control}

@@ -1,5 +1,3 @@
-import { useRef } from 'preact/hooks'
-
 import { merge } from '@/common/lib/merge'
 import { useDelayedValue } from '@/common/lib/useDelayedValue'
 import { Button } from '@/common/ui/Button'
@@ -7,7 +5,9 @@ import { workspaceStore } from '@/modules/root/model/workspace'
 
 import type { DragAndDropController } from '../lib/useDragAndDrop'
 
+import { useFilePicker } from '../lib/useFilePicker'
 import s from './DropZone.module.css'
+import { FontFileInput } from './FontFileInput'
 import { SystemFontPicker } from './SystemFontPicker'
 
 interface Props {
@@ -16,7 +16,7 @@ interface Props {
 }
 
 export function DropZone({ class: className, dragAndDrop }: Props) {
-	const fileInputRef = useRef<HTMLInputElement>(null)
+	const filePicker = useFilePicker()
 	const { zoneDragOver, zoneHandlers } = dragAndDrop
 
 	const isAnalyzingDelayed = useDelayedValue(workspaceStore.isAnalyzing, {
@@ -36,7 +36,7 @@ export function DropZone({ class: className, dragAndDrop }: Props) {
 				)}
 				onClick={(e) => {
 					e.stopPropagation()
-					fileInputRef.current?.click()
+					filePicker.chooseFile()
 				}}
 				{...zoneHandlers}
 			>
@@ -46,11 +46,11 @@ export function DropZone({ class: className, dragAndDrop }: Props) {
 					class={merge(s.button, 'clickable-area-trigger')}
 					onClick={(e) => {
 						e.stopPropagation()
-						fileInputRef.current?.click()
+						filePicker.chooseFile()
 					}}
 					withIcon
 				>
-					+ Select a file
+					+ Choose a file
 				</Button>
 
 				<SystemFontPicker
@@ -59,13 +59,7 @@ export function DropZone({ class: className, dragAndDrop }: Props) {
 					onMouseDown={(e) => e.stopPropagation()}
 				/>
 
-				<input
-					ref={fileInputRef}
-					type="file"
-					class="hidden"
-					onChange={workspaceStore.handleFileChange}
-					accept=".ttf,.otf,.woff2"
-				/>
+				<FontFileInput filePicker={filePicker} />
 
 				{isAnalyzingDelayed.value && (
 					<span class="animate-spin h-0.85ex absolute top-1.5g right-1.5g">

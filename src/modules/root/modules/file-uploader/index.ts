@@ -1,4 +1,5 @@
 export { useDragAndDrop, type DragAndDropController } from './lib/useDragAndDrop'
 export { DropOverlay } from './ui/DropOverlay'
 export { DropZone } from './ui/DropZone'
+export { FilePicker } from './ui/FilePicker'
 export { Intro } from './ui/Intro'
