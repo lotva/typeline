@@ -1,5 +1,5 @@
 import { useComputed, type ReadonlySignal } from '@preact/signals'
-import { useEffect } from 'preact/hooks'
+import { useEffect, useRef } from 'preact/hooks'
 
 import { Button } from '@/common/ui/Button'
 import { Crossfade } from '@/common/ui/Crossfade'
@@ -12,13 +12,16 @@ export function DownloadAction({
 }: {
 	isGeneratingDelayed: ReadonlySignal<boolean>
 }) {
-	const disabled = useComputed(() => !generatorStore.result.value || isGeneratingDelayed.value)
+	const buttonRef = useRef<HTMLButtonElement>(null)
+	const ariaDisabled = useComputed(
+		() => !generatorStore.result.value || generatorStore.isGenerating.value,
+	)
 
 	useEffect(function handleKeyboardShortcut() {
 		const handler = (e: KeyboardEvent) => {
 			if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
 				e.preventDefault()
-				if (!disabled.value) workspaceStore.download()
+				buttonRef.current?.click()
 			}
 		}
 		window.addEventListener('keydown', handler)
@@ -27,11 +30,14 @@ export function DownloadAction({
 
 	return (
 		<Button
+			ref={buttonRef}
 			class={s.action}
-			onClick={() => workspaceStore.download()}
+			onClick={() => {
+				if (!ariaDisabled.value) workspaceStore.download()
+			}}
 			disabled={!generatorStore.result.value}
-			aria-busy={isGeneratingDelayed.value}
-			aria-disabled={disabled.value}
+			aria-busy={generatorStore.isGenerating.value || isGeneratingDelayed.value}
+			aria-disabled={ariaDisabled}
 			withIcon
 			aria-keyshortcuts="Control+Enter"
 			title="Ctrl+Enter"

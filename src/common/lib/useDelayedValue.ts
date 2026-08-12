@@ -1,4 +1,4 @@
-import { useSignal, type Signal } from '@preact/signals'
+import { useSignal, type ReadonlySignal } from '@preact/signals'
 import { useEffect, useRef } from 'preact/hooks'
 
 interface Options {
@@ -6,7 +6,10 @@ interface Options {
 	minHoldMs?: number
 }
 
-export function useDelayedValue(source: Signal<boolean>, { delayMs, minHoldMs = 0 }: Options) {
+export function useDelayedValue(
+	source: ReadonlySignal<boolean>,
+	{ delayMs, minHoldMs = 0 }: Options,
+) {
 	const delayed = useSignal(false)
 
 	const delayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
