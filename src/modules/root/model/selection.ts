@@ -28,8 +28,6 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 		const manualIncludes = signal<Set<number>>(new Set())
 		const manualExcludes = signal<Set<number>>(new Set())
 
-		const punctuationDismissed = signal(false)
-
 		let unicodeRangeSet = new Set<number>()
 
 		let languageCodePointsCache = new Map<string, Set<number>>()
@@ -65,24 +63,6 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 			)
 		})
 
-		const hasPunctuationTrigger = computed((): boolean => {
-			if (selectedLanguages.value.size > 0) return true
-			for (const presetId of selectedPresets.value) {
-				if (!FUNCTIONAL_PRESETS.has(presetId)) return true
-			}
-			return false
-		})
-
-		const effectivePresets = computed((): Set<string> => {
-			const result = new Set(selectedPresets.value)
-
-			if (hasPunctuationTrigger.value && !punctuationDismissed.value) {
-				if (presetCodePointsCache.has('Punctuation')) result.add('Punctuation')
-			}
-
-			return result
-		})
-
 		const activeCodePoints = computed((): Set<number> => {
 			const data = fontData.value
 			if (!data) return new Set()
@@ -94,7 +74,7 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 				if (cps) for (const cp of cps) result.add(cp)
 			}
 
-			for (const presetId of effectivePresets.value) {
+			for (const presetId of selectedPresets.value) {
 				const cps = presetCodePointsCache.get(presetId)
 				if (cps) for (const cp of cps) result.add(cp)
 			}
@@ -118,7 +98,7 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 
 			for (const preset of data.presets) {
 				if (FUNCTIONAL_PRESETS.has(preset.id)) {
-					if (effectivePresets.value.has(preset.id)) result.add(preset.id)
+					if (selectedPresets.value.has(preset.id)) result.add(preset.id)
 					continue
 				}
 
@@ -150,43 +130,10 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 					if (!data) return
 					if (!data.presets.some((p) => p.id === presetId)) return
 
-					if (presetId === 'Punctuation') {
-						if (activePresets.value.has('Punctuation')) {
-							const next = new Set(selectedPresets.value)
-							next.delete('Punctuation')
-							selectedPresets.value = next
-							punctuationDismissed.value = true
-						} else {
-							const next = new Set(selectedPresets.value)
-							next.add('Punctuation')
-							selectedPresets.value = next
-							punctuationDismissed.value = false
-
-							const presetCPs = presetCodePointsCache.get('Punctuation')
-							if (presetCPs) {
-								const includes = new Set(manualIncludes.value)
-								const excludes = new Set(manualExcludes.value)
-								for (const cp of presetCPs) {
-									includes.delete(cp)
-									excludes.delete(cp)
-								}
-								manualIncludes.value = includes
-								manualExcludes.value = excludes
-							}
-						}
-						return
-					}
-
 					const next = new Set(selectedPresets.value)
 					const isEnabling = !next.has(presetId)
 					isEnabling ? next.add(presetId) : next.delete(presetId)
 					selectedPresets.value = next
-
-					const hasNonFunctional = Array.from(next).some((id) => !FUNCTIONAL_PRESETS.has(id))
-
-					if (!hasNonFunctional && selectedLanguages.value.size === 0) {
-						punctuationDismissed.value = false
-					}
 
 					if (isEnabling) {
 						const presetCPs = presetCodePointsCache.get(presetId)
@@ -205,18 +152,9 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 			},
 
 			toggleLanguage(languageKey: string) {
-				batch(() => {
-					const next = new Set(selectedLanguages.value)
-					next.has(languageKey) ? next.delete(languageKey) : next.add(languageKey)
-					selectedLanguages.value = next
-
-					if (
-						next.size === 0 &&
-						!Array.from(selectedPresets.value).some((id) => !FUNCTIONAL_PRESETS.has(id))
-					) {
-						punctuationDismissed.value = false
-					}
-				})
+				const next = new Set(selectedLanguages.value)
+				next.has(languageKey) ? next.delete(languageKey) : next.add(languageKey)
+				selectedLanguages.value = next
 			},
 
 			toggleCodePoint(codePoint: number) {
@@ -300,7 +238,6 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 					manualExcludes.value = new Set()
 					unicodeRangeSet = new Set()
 					unicodeRange.value = ''
-					punctuationDismissed.value = false
 				})
 			},
 		}
