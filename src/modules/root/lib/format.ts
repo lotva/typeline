@@ -1,7 +1,11 @@
-export function formatFilesize(bytes: number): { unit: string; value: string } {
-	if (bytes < 1024) return { unit: 'B', value: String(bytes) }
+type FilesizeUnit = 'B' | 'KB' | 'MB'
 
-	if (bytes < 1024 * 1024) return { unit: 'KB', value: String(Math.round(bytes / 1024)) }
+export function formatFilesize(
+	bytes: number,
+	unit: FilesizeUnit = bytes < 1024 ? 'B' : bytes < 1024 * 1024 ? 'KB' : 'MB',
+): { unit: FilesizeUnit; value: string } {
+	if (unit === 'B') return { unit, value: String(bytes) }
+	if (unit === 'KB') return { unit, value: String(Math.round(bytes / 1024)) }
 
-	return { unit: 'MB', value: (bytes / (1024 * 1024)).toFixed(1) }
+	return { unit, value: (bytes / (1024 * 1024)).toFixed(1) }
 }

@@ -1,4 +1,5 @@
 import { useComputed, useSignalEffect } from '@preact/signals'
+import { useEffect, useRef } from 'preact/hooks'
 
 import type { DisplayGlyph, GlyphGroup } from '@/modules/corpus'
 
@@ -49,21 +50,47 @@ function GlyphSection({ group }: { group: GlyphGroup }) {
 export function GlyphGrid({ class: className }: { class?: string }) {
 	const handlers = useSelectionDrag()
 
+	const rootRef = useRef<HTMLDivElement>(null)
+	const currentFontRef = useRef<FontFace | null>(null)
+	const fontVersionRef = useRef(0)
+
 	useSignalEffect(() => {
 		const url = workspaceStore.fontUrl.value
 		if (!url) return
 
-		const font = new FontFace('UploadedFont', `url(${url})`)
-		document.fonts.add(font)
+		let canceled = false
+		const font = new FontFace(`UploadedFont-${++fontVersionRef.current}`, `url(${url})`)
+
+		void font
+			.load()
+			.then(() => {
+				if (canceled || !rootRef.current) return
+
+				document.fonts.add(font)
+				rootRef.current.style.setProperty('--glyph-font-family', font.family)
+
+				if (currentFontRef.current) document.fonts.delete(currentFontRef.current)
+				currentFontRef.current = font
+			})
+			.catch((error) => {
+				if (!canceled) console.error('Display font loading failed:', error)
+			})
 
 		return () => {
-			document.fonts.delete(font)
-			URL.revokeObjectURL(url)
+			canceled = true
 		}
 	})
 
+	useEffect(
+		() => () => {
+			if (currentFontRef.current) document.fonts.delete(currentFontRef.current)
+		},
+		[],
+	)
+
 	return (
 		<div
+			ref={rootRef}
 			class={merge(s.root, className)}
 			{...handlers}
 		>

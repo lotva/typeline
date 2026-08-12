@@ -21,7 +21,12 @@ export function RootView() {
 				<section class={s.content}>
 					<Header leading={<FilePicker dragAndDrop={dragAndDrop} />} />
 
-					<div class={merge(s.tabpanel, 'flex mt-2g gap-2g')}>
+					<div
+						class={merge(s.tabpanel, 'flex mt-2g gap-2g')}
+						data-pending={workspaceStore.isAnalyzing.value || undefined}
+						inert={workspaceStore.isAnalyzing.value}
+						aria-busy={workspaceStore.isAnalyzing.value}
+					>
 						<Filters />
 						<GlyphGrid class="flex-grow-1" />
 					</div>

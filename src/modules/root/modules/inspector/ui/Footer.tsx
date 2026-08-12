@@ -9,7 +9,7 @@ import { Stats } from './Stats'
 export function Footer({ class: className }: { class?: string }) {
 	const isGeneratingDelayed = useDelayedValue(generatorStore.isGenerating, {
 		delayMs: 150,
-		minHoldMs: 600,
+		minHoldMs: 500,
 	})
 
 	return (

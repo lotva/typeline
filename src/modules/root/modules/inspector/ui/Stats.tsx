@@ -28,27 +28,30 @@ export function Stats({ isGeneratingDelayed }: { isGeneratingDelayed: ReadonlySi
 		}
 	})
 
-	const frozenResultSize = useRef(generatorStore.resultSize.value)
-	const frozenSourceSize = useRef(generatorStore.sourceSize.value)
-	const currentResult = generatorStore.resultSize.value
-	const currentSource = generatorStore.sourceSize.value
+	const lastBuiltSizes = useRef<{ result: number; source: number } | null>(null)
+	const isSelectionEmpty = selectionStore.activeCodePoints.value.size === 0
 
-	if (!isGeneratingDelayed.value) {
-		frozenResultSize.current = currentResult
-		frozenSourceSize.current = currentSource
+	if (isSelectionEmpty) {
+		lastBuiltSizes.current = null
+	} else if (!isGeneratingDelayed.value && generatorStore.result.value) {
+		lastBuiltSizes.current = {
+			result: generatorStore.resultSize.value,
+			source: generatorStore.sourceSize.value,
+		}
 	}
 
 	if (!stats.value) return null
 
-	const resultSize = frozenResultSize.current
-	const sourceSize = frozenSourceSize.current
-	const size = formatFilesize(resultSize || sourceSize)
-	const source = formatFilesize(sourceSize)
+	const sourceSize = generatorStore.sourceSize.value
+	const sourceSizes = { result: sourceSize, source: sourceSize }
+	const sizes = isSelectionEmpty ? sourceSizes : (lastBuiltSizes.current ?? sourceSizes)
+	const source = formatFilesize(sizes.source)
+	const size = formatFilesize(sizes.result, source.unit)
 
 	const savingsPercent = (() => {
-		if (!resultSize) return '0'
+		if (!sizes.result || !sizes.source) return '0'
 
-		const diff = 1 - resultSize / sourceSize
+		const diff = 1 - sizes.result / sizes.source
 
 		const percent = Math.round(diff * 100)
 		const cappedPercent = Math.min(percent, 99)
@@ -66,7 +69,9 @@ export function Stats({ isGeneratingDelayed }: { isGeneratingDelayed: ReadonlySi
 
 			<span>
 				<Crossfade contentKey={size.value}>{size.value}</Crossfade>
-				{` ${size.unit} of ${source.value} ${source.unit}`}
+				{' of '}
+				<Crossfade contentKey={source.value}>{source.value}</Crossfade>
+				{` ${source.unit}`}
 				<>
 					{' ('}−<Crossfade contentKey={savingsPercent}>{savingsPercent}</Crossfade>%)
 				</>

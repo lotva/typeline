@@ -1,4 +1,6 @@
 .root {
+	--glyph-font-family: sans-serif;
+
 	display: flex;
 	flex-direction: column;
 	gap: gap(2);
@@ -78,7 +80,7 @@
 
 .char {
 	min-block-size: 1ex;
-	font-family: 'UploadedFont', sans-serif;
+	font-family: var(--glyph-font-family), sans-serif;
 }
 
 .code {

@@ -13,6 +13,13 @@
 }
 
 .tabpanel {
+	transition: opacity var(--animation__duration) var(--animation__ease);
+
+	&[data-pending] {
+		pointer-events: none;
+		opacity: var(--color__disabled-state-opacity);
+	}
+
 	& :is(button, a, input, select, summary):focus-visible {
 		scroll-margin-block: calc(var(--header-height) + var(--additional-scroll-padding))
 			calc(var(--footer-height) + var(--additional-scroll-padding));

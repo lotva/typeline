@@ -43,14 +43,13 @@ export const WorkspaceModel = createModel<WorkspaceStore>(() => {
 	})
 
 	async function processFile(file: File) {
-		batch(() => {
-			isAnalyzing.value = true
-			fontName.value = `${file.name.replace(/\.[^/.]+$/, '')}-subset.woff2`
-		})
+		isAnalyzing.value = true
 
 		try {
 			const engine = await getFontAnalyzer()
 			const buffer = await file.arrayBuffer()
+
+			const nextFontName = `${file.name.replace(/\.[^/.]+$/, '')}-subset.woff2`
 
 			const meta = await engine.getMeta(buffer)
 			const data = await engine.analyze(meta.codePoints)
@@ -61,6 +60,7 @@ export const WorkspaceModel = createModel<WorkspaceStore>(() => {
 				fontBuffer.value = buffer
 				fontData.value = data
 				fontMeta.value = meta
+				fontName.value = nextFontName
 				fontUrl.value = url
 
 				selection.reset(true)
@@ -125,13 +125,9 @@ export const WorkspaceModel = createModel<WorkspaceStore>(() => {
 
 		async processSystemFont(fontMetadata: any) {
 			try {
-				batch(() => {
-					isAnalyzing.value = true
-					fontName.value = `${fontMetadata.fullName}-subset.woff2`
-				})
-
+				isAnalyzing.value = true
 				const blob = await fontMetadata.blob()
-				await processFile(new File([blob], fontName.value, { type: 'font/woff2' }))
+				await processFile(new File([blob], fontMetadata.fullName, { type: 'font/woff2' }))
 			} catch (error) {
 				console.error('System font processing failed:', error)
 				isAnalyzing.value = false
