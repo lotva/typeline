@@ -1,7 +1,6 @@
 import type { ComponentChildren } from 'preact'
 
 import { Signal, useComputed, useSignal } from '@preact/signals'
-import { memo } from 'preact/compat'
 import { useCallback, useEffect, useRef } from 'preact/hooks'
 
 import type { LangNode, ScriptGroup } from '@/modules/corpus/types'
@@ -14,25 +13,18 @@ import { selectionStore } from '@/modules/root/model/workspace'
 import { CheckboxOption } from './CheckboxOption'
 import s from './Filters.module.css'
 
+function formatPopulation(population: number) {
+	if (population >= 1_000_000) return `${Math.round(population / 1_000_000)} M`
+	if (population >= 1_000) return `${Math.round(population / 1_000)} K`
+	if (population > 0) return `${population}`
+
+	return ''
+}
+
 function LanguageItem({ language }: { language: LangNode }) {
 	const isSelected = useComputed(() => selectionStore.selectedLanguages.value.has(language.id))
 	const onChange = () => selectionStore.toggleLanguage(language.id)
-
-	const population = useComputed(() => {
-		if (language.population >= 1_000_000) {
-			return `${Math.round(language.population / 1_000_000)} M`
-		}
-
-		if (language.population >= 1_000) {
-			return `${Math.round(language.population / 1_000)} K`
-		}
-
-		if (language.population > 0) {
-			return `${language.population}`
-		}
-
-		return ''
-	})
+	const population = formatPopulation(language.population)
 
 	return (
 		<li
@@ -44,13 +36,13 @@ function LanguageItem({ language }: { language: LangNode }) {
 				onChange={onChange}
 			>
 				{language.label}
-				{population.value && <span class={s.note}> {population.value}</span>}
+				{population && <span class={s.note}> {population}</span>}
 			</CheckboxOption>
 		</li>
 	)
 }
 
-const LanguageGroup = memo(function LanguageGroup({
+function LanguageGroup({
 	group,
 	searchQuery,
 	expandedGroups,
@@ -61,30 +53,23 @@ const LanguageGroup = memo(function LanguageGroup({
 	expandedGroups: Signal<Set<string>>
 	onToggleExpanded: (presetId: string) => void
 }) {
-	const isExpanded = useComputed(() => {
-		if (searchQuery.value.trim() !== '') return true
-		if (group.showAll) return true
+	const query = searchQuery.value.toLowerCase().trim()
+	const isExpanded = query !== '' || group.showAll || expandedGroups.value.has(group.presetId)
+	const visibleLanguages = query
+		? group.allLangs.filter((language) => language.label.toLowerCase().includes(query))
+		: isExpanded
+			? group.allLangs
+			: group.topLangs
+	const hiddenCount = group.allLangs.length - group.topLangs.length
 
-		return expandedGroups.value.has(group.presetId)
-	})
-
-	const visibleLanguages = useComputed(() => {
-		const q = searchQuery.value.toLowerCase().trim()
-		if (q) return group.allLangs.filter((l) => l.label.toLowerCase().includes(q))
-
-		return isExpanded.value ? group.allLangs : group.topLangs
-	})
-
-	const hiddenCount = useComputed(() => group.allLangs.length - group.topLangs.length)
-
-	if (visibleLanguages.value.length === 0) return null
+	if (visibleLanguages.length === 0) return null
 
 	if (group.showAll) {
 		return (
 			<fieldset class={s.details}>
 				<legend class={merge(s.summary, 'has-compensator')}>{group.presetId}</legend>
 				<ul class={merge(s.group, s._sub)}>
-					{visibleLanguages.value.map((lang) => (
+					{visibleLanguages.map((lang) => (
 						<LanguageItem
 							key={lang.id}
 							language={lang}
@@ -111,7 +96,7 @@ const LanguageGroup = memo(function LanguageGroup({
 			</summary>
 
 			<ul class={merge(s.group, s._sub)}>
-				{visibleLanguages.value.map((lang) => (
+				{visibleLanguages.map((lang) => (
 					<LanguageItem
 						key={lang.id}
 						language={lang}
@@ -119,18 +104,18 @@ const LanguageGroup = memo(function LanguageGroup({
 				))}
 			</ul>
 
-			{!searchQuery.value && hiddenCount.value > 0 && (
+			{!query && hiddenCount > 0 && (
 				<Button
 					class={merge(s.action, 'mt-1.5g')}
 					modifier="inline"
 					onClick={() => onToggleExpanded(group.presetId)}
 				>
-					{isExpanded.value ? 'Show less ↑' : `Show ${hiddenCount.value} more ↓`}
+					{isExpanded ? 'Show less ↑' : `Show ${hiddenCount} more ↓`}
 				</Button>
 			)}
 		</details>
 	)
-})
+}
 
 function SearchInput({ searchQuery }: { searchQuery: Signal<string> }) {
 	return (
