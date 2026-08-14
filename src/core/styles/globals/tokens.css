@@ -66,4 +66,9 @@
 	--color__disabled-state-opacity: 0.5;
 
 	color-scheme: light dark;
+
+	@media (prefers-color-scheme: dark) {
+		--typography__font-weight: 350;
+		--typography__font-weight--strong: 650;
+	}
 }

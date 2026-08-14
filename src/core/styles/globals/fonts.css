@@ -5,9 +5,9 @@
 
 @font-face {
 	font-family: 'Martian Mono';
-	font-weight: 400 700;
+	font-weight: 350 700;
 	font-style: normal;
 
 	font-display: swap;
-	src: url('/fonts/martian-mono.woff2') format('woff2');
+	src: url('/martian-mono.woff2') format('woff2');
 }

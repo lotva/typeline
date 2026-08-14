@@ -1,10 +1,15 @@
 .button {
 	@mixin rounded;
 
-	padding: calc(gap() + var(--typography__surface-capital-compensator)) gap(1.5) gap() gap(1.5);
+	padding: calc(gap(1.25) + var(--typography__surface-capital-compensator)) gap(1.5) gap(1.25)
+		gap(1.5);
 	color: var(--button-color-foreground);
 	word-spacing: -0.15em;
 	background-color: var(--button-color);
+
+	@media (--desktop) {
+		padding-block: calc(gap() + var(--typography__surface-capital-compensator)) gap();
+	}
 
 	&:hover,
 	&:focus-visible {

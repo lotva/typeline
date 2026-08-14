@@ -1,5 +1,3 @@
-import { merge } from '@/common/lib/merge'
-
 import { useEngineWarmup } from '../lib/useEngineWarmup'
 import { workspaceStore } from '../model/workspace'
 import { DropOverlay, DropZone, FilePicker, Intro, useDragAndDrop } from '../modules/file-uploader'
@@ -18,18 +16,18 @@ export function RootView() {
 			<DropOverlay dragAndDrop={dragAndDrop} />
 
 			{workspaceStore.fontData.value ? (
-				<section class={s.content}>
+				<section class={s.editor}>
 					<Header leading={<FilePicker dragAndDrop={dragAndDrop} />} />
 
-					<div
-						class={merge(s.tabpanel, 'flex mt-2g gap-2g')}
+					<main
+						class={s.workspace}
 						data-pending={workspaceStore.isAnalyzing.value || undefined}
 						inert={workspaceStore.isAnalyzing.value}
 						aria-busy={workspaceStore.isAnalyzing.value}
 					>
 						<Filters />
-						<GlyphGrid class="flex-grow-1" />
-					</div>
+						<GlyphGrid class={s.glyphs} />
+					</main>
 
 					<Footer class="mt-3g" />
 				</section>

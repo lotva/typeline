@@ -103,6 +103,7 @@ export function usePointerPath({ step = 10, onStart, onPoint, onEnd }: Options) 
 	const onPointerDown = useCallback(
 		(event: PointerEvent) => {
 			if (event.button !== 0) return
+			if (event.pointerType === 'touch') return
 
 			if (onStartRef.current) {
 				const shouldContinue = onStartRef.current(event)

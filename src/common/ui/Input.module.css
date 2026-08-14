@@ -1,10 +1,14 @@
 .input {
 	@mixin rounded;
 
-	padding: gap(0.5) gap();
+	padding: gap(0.75) gap();
 	background-color: var(--color__control);
 
 	text-box: auto;
+
+	@media (--desktop) {
+		padding-block: gap(0.5);
+	}
 
 	&[aria-invalid='true'] {
 		color: var(--color__destructive-foreground);

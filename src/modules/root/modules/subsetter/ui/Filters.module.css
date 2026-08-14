@@ -5,41 +5,45 @@
 	scrollbar-color: var(--color__selection) transparent;
 	scrollbar-width: none;
 
-	position: sticky;
-	inset-block-start: var(--header-height);
-
-	container-name: sidebar;
-	container-type: scroll-state;
-	overflow-block: auto;
-	overflow-inline: hidden;
-	overscroll-behavior: contain;
 	display: grid;
-	flex-shrink: 0;
 	row-gap: gap(2);
 	align-content: start;
 
 	inline-size: 100%;
-	max-inline-size: 27ch;
-	block-size: calc(100dvb - var(--header-height) - var(--footer-height));
-	margin-block: gap(-1) gap(-4);
-	margin-inline: gap(-1);
-	padding-block: gap(1) gap(4);
-	padding-inline: gap(1);
 
-	mask-image: linear-gradient(
-		to bottom,
-		var(--mask-top),
-		black gap(4),
-		black calc(100% - gap(5)),
-		var(--mask-bottom)
-	);
+	@media (--desktop) {
+		position: sticky;
+		inset-block-start: calc(var(--header-height) - gap());
 
-	&[data-scroll-top='true'] {
-		--mask-top: black;
-	}
+		container-name: sidebar;
+		container-type: scroll-state;
+		overflow-block: auto;
+		overflow-inline: hidden;
+		overscroll-behavior: contain;
+		flex-shrink: 0;
 
-	&[data-scroll-bottom='true'] {
-		--mask-bottom: black;
+		max-inline-size: 27ch;
+		block-size: calc(100dvb - var(--header-height) - var(--footer-height));
+		margin-block: gap(-1) gap(-3);
+		margin-inline: gap(-1);
+		padding-block: gap(1) gap(2);
+		padding-inline: gap(1);
+
+		mask-image: linear-gradient(
+			to bottom,
+			var(--mask-top),
+			black gap(4),
+			black calc(100% - gap(5)),
+			var(--mask-bottom)
+		);
+
+		&[data-scroll-top='true'] {
+			--mask-top: black;
+		}
+
+		&[data-scroll-bottom='true'] {
+			--mask-bottom: black;
+		}
 	}
 }
 
@@ -109,7 +113,7 @@
 
 .details {
 	& + & {
-		margin-block-start: gap(2);
+		margin-block-start: gap(2.25);
 	}
 }
 
@@ -134,7 +138,7 @@
 	user-select: none;
 
 	display: flex;
-	justify-content: space-between;
+	column-gap: gap(0.5);
 
 	padding: 0;
 
@@ -151,15 +155,17 @@
 }
 
 .chevron {
-	rotate: 90deg;
+	rotate: 0deg;
 	block-size: 0.75ch;
 
 	[open] & {
-		rotate: -90deg;
+		rotate: 90deg;
 	}
 }
 
 .action {
-	display: block;
-	inline-size: 100%;
+	--color__foreground--muted: light-dark(
+		color-mix(in srgb, var(--color__foreground) 68%, var(--color__background)),
+		color-mix(in srgb, var(--color__foreground) 52%, var(--color__background))
+	);
 }

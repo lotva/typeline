@@ -20,6 +20,11 @@ function GlyphCell({ glyph }: { glyph: DisplayGlyph }) {
 			title={`${glyph.unicode} ${glyph.subCategory ?? glyph.category ?? ''}`}
 			data-cp={glyph.codePoint}
 			aria-pressed={isActive}
+			onPointerUp={(event) => {
+				if (event.pointerType !== 'touch') return
+
+				selectionStore.toggleCodePointsBatch(new Set([glyph.codePoint]), !isActive.peek())
+			}}
 		>
 			<span class={s.char}>{glyph.char}</span>
 			<span class={s.code}>{glyph.unicode.slice(2)}</span>

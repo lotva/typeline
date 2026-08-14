@@ -68,12 +68,18 @@ export function Stats({ isGeneratingDelayed }: { isGeneratingDelayed: ReadonlySi
 			{stats.value.variable && <span>{stats.value.variable}</span>}
 
 			<span>
-				<Crossfade contentKey={size.value}>{size.value}</Crossfade>
-				{' of '}
-				<Crossfade contentKey={source.value}>{source.value}</Crossfade>
-				{` ${source.unit}`}
+				<span class="whitespace-nowrap">
+					<Crossfade contentKey={size.value}>{size.value}</Crossfade>
+					{' of '}
+					<Crossfade contentKey={source.value}>{source.value}</Crossfade>
+					{` ${source.unit}`}
+				</span>
+
 				<>
-					{' ('}−<Crossfade contentKey={savingsPercent}>{savingsPercent}</Crossfade>%)
+					{' '}
+					<span class="whitespace-nowrap">
+						(−<Crossfade contentKey={savingsPercent}>{savingsPercent}</Crossfade>%)
+					</span>
 				</>
 			</span>
 		</div>

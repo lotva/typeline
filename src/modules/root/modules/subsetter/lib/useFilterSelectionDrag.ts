@@ -9,6 +9,16 @@ type DragType = 'lang' | 'preset'
 
 const IS_DRAGGING_CLASS = '_is-dragging'
 
+const isOn = (key: string, type: DragType): boolean =>
+	type === 'lang'
+		? selectionStore.selectedLanguages.value.has(key)
+		: selectionStore.activePresets.value.has(key)
+
+const toggle = (key: string, type: DragType) => {
+	if (type === 'lang') selectionStore.toggleLanguage(key)
+	else selectionStore.togglePreset(key)
+}
+
 export function useFilterSelectionDrag() {
 	const rootElementRef = useRef<HTMLElement | null>(null)
 
@@ -19,16 +29,6 @@ export function useFilterSelectionDrag() {
 		touchedKeys: new Set<string>(),
 		type: null as DragType | null,
 	})
-
-	const isOn = (key: string, type: DragType): boolean =>
-		type === 'lang'
-			? selectionStore.selectedLanguages.value.has(key)
-			: selectionStore.activePresets.value.has(key)
-
-	const toggle = (key: string, type: DragType) => {
-		if (type === 'lang') selectionStore.toggleLanguage(key)
-		else selectionStore.togglePreset(key)
-	}
 
 	const applyToggle = (key: string) => {
 		const ctx = context.current
@@ -51,9 +51,9 @@ export function useFilterSelectionDrag() {
 			if (!(row instanceof HTMLElement)) return false
 
 			const key = row.getAttribute('data-drag-key')
-			const rawType = row.getAttribute('data-drag-type')
-			if (!key || (rawType !== 'lang' && rawType !== 'preset')) return false
-			const type = rawType as DragType
+			const type = row.getAttribute('data-drag-type')
+
+			if (!key || (type !== 'lang' && type !== 'preset')) return false
 
 			const container = event.currentTarget
 			if (!(container instanceof HTMLElement)) return false

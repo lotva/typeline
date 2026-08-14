@@ -22,6 +22,7 @@ export function useSelectionDrag() {
 
 	const { onPointerDown } = usePointerPath({
 		step: 20,
+
 		onStart: (event) => {
 			const target = event.target
 			if (!(target instanceof HTMLElement)) return false

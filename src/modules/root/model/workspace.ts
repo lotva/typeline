@@ -113,7 +113,7 @@ export const WorkspaceModel = createModel<WorkspaceStore>(() => {
 
 		async loadExampleFont() {
 			try {
-				const response = await fetch('/fonts/martian-mono.woff2')
+				const response = await fetch('/martian-mono.woff2')
 				if (!response.ok) throw new Error('Failed to load example font')
 
 				const blob = await response.blob()

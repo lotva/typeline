@@ -121,11 +121,11 @@ const LanguageGroup = memo(function LanguageGroup({
 
 			{!searchQuery.value && hiddenCount.value > 0 && (
 				<Button
-					class={merge(s.action, 'mt-1g')}
+					class={merge(s.action, 'mt-1.5g')}
+					modifier="inline"
 					onClick={() => onToggleExpanded(group.presetId)}
-					color="secondary"
 				>
-					{isExpanded.value ? 'Show less' : `Show ${hiddenCount.value} more`}
+					{isExpanded.value ? 'Show less ↑' : `Show ${hiddenCount.value} more ↓`}
 				</Button>
 			)}
 		</details>

@@ -39,39 +39,41 @@ export function Header({
 
 			{leading}
 
-			<div
-				class={s.control}
-				role="tablist"
-			>
-				<button
-					class={s.trigger}
-					type="button"
-					role="tab"
-					aria-selected={true}
+			<div class={s.scroller}>
+				<div
+					class={s.control}
+					role="tablist"
 				>
-					Subset
-				</button>
-				<button
-					class={s.trigger}
-					type="button"
-					role="tab"
-				>
-					Layout features
-				</button>
-				<button
-					class={s.trigger}
-					type="button"
-					role="tab"
-				>
-					Variable instances
-				</button>
-				<button
-					class={s.trigger}
-					type="button"
-					role="tab"
-				>
-					CSS
-				</button>
+					<button
+						class={s.trigger}
+						type="button"
+						role="tab"
+						aria-selected={true}
+					>
+						Subset
+					</button>
+					<button
+						class={s.trigger}
+						type="button"
+						role="tab"
+					>
+						Layout features
+					</button>
+					<button
+						class={s.trigger}
+						type="button"
+						role="tab"
+					>
+						Variable instances
+					</button>
+					<button
+						class={s.trigger}
+						type="button"
+						role="tab"
+					>
+						CSS
+					</button>
+				</div>
 			</div>
 		</header>
 	)

@@ -21,14 +21,13 @@ export function Footer({ class: className }: { class?: string }) {
 				</span>
 			</footer>
 
-			<div
+			<section
 				class={s['status-bar']}
-				role="region"
 				aria-label="Subset summary"
 			>
 				<Stats isGeneratingDelayed={isGeneratingDelayed} />
 				<DownloadAction isGeneratingDelayed={isGeneratingDelayed} />
-			</div>
+			</section>
 		</div>
 	)
 }
