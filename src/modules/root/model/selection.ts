@@ -5,15 +5,15 @@ import type { FontData } from '@/modules/corpus/types'
 import { parseUnicodeRange, serializeUnicodeRange } from '../lib/unicode-range'
 
 export interface SelectionStore {
-	selectedLanguages: ReadonlySignal<Set<string>>
-	activeCodePoints: ReadonlySignal<Set<number>>
-	activePresets: ReadonlySignal<Set<string>>
+	selectedLanguages: ReadonlySignal<ReadonlySet<string>>
+	activeCodePoints: ReadonlySignal<ReadonlySet<number>>
+	activePresets: ReadonlySignal<ReadonlySet<string>>
 	unicodeRange: ReadonlySignal<string>
 
 	togglePreset(presetId: string): void
 	toggleLanguage(languageKey: string): void
 	toggleCodePoint(codePoint: number): void
-	toggleCodePointsBatch(codePoints: Set<number>, forceInclude: boolean): void
+	toggleCodePointsBatch(codePoints: ReadonlySet<number>, forceInclude: boolean): void
 	setUnicodeRange(string: string): void
 	reset(selectAll?: boolean): void
 }
@@ -180,7 +180,7 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 				})
 			},
 
-			toggleCodePointsBatch(codePoints: Set<number>, forceInclude: boolean) {
+			toggleCodePointsBatch(codePoints: ReadonlySet<number>, forceInclude: boolean) {
 				batch(() => {
 					const includes = new Set(manualIncludes.value)
 					const excludes = new Set(manualExcludes.value)

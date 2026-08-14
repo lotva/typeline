@@ -14,7 +14,7 @@ export interface GeneratorStore {
 
 export const GeneratorModel = createModel<
 	GeneratorStore,
-	[ReadonlySignal<ArrayBuffer | null>, ReadonlySignal<Set<number>>]
+	[ReadonlySignal<ArrayBuffer | null>, ReadonlySignal<ReadonlySet<number>>]
 >((source, activeCodePoints) => {
 	const isGenerating = signal(false)
 	const result = signal<Uint8Array | null>(null)
@@ -60,6 +60,14 @@ export const GeneratorModel = createModel<
 				if (v === genVersion) isGenerating.value = false
 			}
 		})()
+
+		return () => {
+			if (v !== genVersion) return
+
+			genVersion++
+			if (isGenerating.peek()) cancelTransform()
+			isGenerating.value = false
+		}
 	})
 
 	return {
@@ -71,6 +79,7 @@ export const GeneratorModel = createModel<
 		reset() {
 			if (isGenerating.value) cancelTransform()
 
+			genVersion++
 			result.value = null
 			isGenerating.value = false
 		},

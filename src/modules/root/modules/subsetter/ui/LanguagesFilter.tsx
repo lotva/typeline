@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact'
 
-import { Signal, useComputed, useSignal } from '@preact/signals'
+import { Signal, useComputed, useSignal, type ReadonlySignal } from '@preact/signals'
 import { useCallback, useEffect, useRef } from 'preact/hooks'
 
 import type { LangNode, ScriptGroup } from '@/modules/corpus/types'
@@ -49,8 +49,8 @@ function LanguageGroup({
 	onToggleExpanded,
 }: {
 	group: ScriptGroup
-	searchQuery: Signal<string>
-	expandedGroups: Signal<Set<string>>
+	searchQuery: ReadonlySignal<string>
+	expandedGroups: ReadonlySignal<ReadonlySet<string>>
 	onToggleExpanded: (presetId: string) => void
 }) {
 	const query = searchQuery.value.toLowerCase().trim()
@@ -164,7 +164,7 @@ function LanguageList({
 	isSearching,
 	children,
 }: {
-	isSearching: Signal<boolean>
+	isSearching: ReadonlySignal<boolean>
 	children: ComponentChildren
 }) {
 	const ref = useRef<HTMLDivElement>(null)
