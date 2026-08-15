@@ -63,7 +63,7 @@ export const WorkspaceModel = createModel<WorkspaceStore>(() => {
 				fontName.value = nextFontName
 				fontUrl.value = url
 
-				selection.reset(true)
+				selection.initialize()
 				generator.reset()
 			})
 		} catch (error) {

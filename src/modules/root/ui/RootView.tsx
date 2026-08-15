@@ -1,4 +1,5 @@
 import { useEngineWarmup } from '../lib/useEngineWarmup'
+import { useSelectionSessionStorage } from '../lib/useSelectionSessionStorage'
 import { workspaceStore } from '../model/workspace'
 import { DropOverlay, DropZone, FilePicker, Intro, useDragAndDrop } from '../modules/file-uploader'
 import { Footer, Header } from '../modules/inspector'
@@ -8,6 +9,7 @@ import s from './RootView.module.css'
 
 export function RootView() {
 	useEngineWarmup()
+	useSelectionSessionStorage()
 
 	const dragAndDrop = useDragAndDrop(workspaceStore.processFile)
 

@@ -4,12 +4,23 @@ import type { FontData } from '@/modules/corpus/types'
 
 import { parseUnicodeRange, serializeUnicodeRange } from '../lib/unicode-range'
 
+export interface SelectionSettings {
+	manualExcludes: string
+	manualIncludes: string
+	selectedLanguages: readonly string[]
+	selectedPresets: readonly string[]
+	unicodeRange: string
+}
+
 export interface SelectionStore {
 	selectedLanguages: ReadonlySignal<ReadonlySet<string>>
 	activeCodePoints: ReadonlySignal<ReadonlySet<number>>
 	activePresets: ReadonlySignal<ReadonlySet<string>>
+	settings: ReadonlySignal<SelectionSettings | null>
 	unicodeRange: ReadonlySignal<string>
 
+	applySettings(settings: SelectionSettings): void
+	initialize(): void
 	togglePreset(presetId: string): void
 	toggleLanguage(languageKey: string): void
 	toggleCodePoint(codePoint: number): void
@@ -27,6 +38,7 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 		const unicodeRange = signal('')
 		const manualIncludes = signal<Set<number>>(new Set())
 		const manualExcludes = signal<Set<number>>(new Set())
+		const isInitialized = signal(false)
 
 		let unicodeRangeSet = new Set<number>()
 
@@ -83,10 +95,24 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 				if (fontCodePointsCache.has(cp)) result.add(cp)
 			}
 
-			for (const cp of manualIncludes.value) result.add(cp)
+			for (const cp of manualIncludes.value) {
+				if (fontCodePointsCache.has(cp)) result.add(cp)
+			}
 			for (const cp of manualExcludes.value) result.delete(cp)
 
 			return result
+		})
+
+		const settings = computed((): SelectionSettings | null => {
+			if (!isInitialized.value) return null
+
+			return {
+				manualExcludes: serializeUnicodeRange(manualExcludes.value),
+				manualIncludes: serializeUnicodeRange(manualIncludes.value),
+				selectedLanguages: [...selectedLanguages.value],
+				selectedPresets: [...selectedPresets.value],
+				unicodeRange: unicodeRange.value,
+			}
 		})
 
 		const activePresets = computed((): Set<string> => {
@@ -118,11 +144,49 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 			return result
 		})
 
+		function reset(selectAll = false) {
+			batch(() => {
+				const data = selectAll ? fontData.value : null
+				const covered = new Set(data?.presets.flatMap((preset) => [...preset.codePoints]))
+
+				selectedLanguages.value = new Set()
+				selectedPresets.value = new Set(data?.presets.map((preset) => preset.id))
+				manualIncludes.value = new Set(
+					data?.glyphGroups
+						.flatMap((group) => group.glyphs.map((glyph) => glyph.codePoint))
+						.filter((cp) => !covered.has(cp)),
+				)
+				manualExcludes.value = new Set()
+				unicodeRangeSet = new Set()
+				unicodeRange.value = ''
+				isInitialized.value = true
+			})
+		}
+
 		return {
 			activeCodePoints,
 			activePresets,
 			selectedLanguages,
+			settings,
 			unicodeRange,
+
+			applySettings(settings: SelectionSettings) {
+				batch(() => {
+					manualExcludes.value = parseUnicodeRange(settings.manualExcludes)
+					manualIncludes.value = parseUnicodeRange(settings.manualIncludes)
+					selectedLanguages.value = new Set(settings.selectedLanguages)
+					selectedPresets.value = new Set(settings.selectedPresets)
+					unicodeRangeSet = parseUnicodeRange(settings.unicodeRange)
+					unicodeRange.value = settings.unicodeRange
+					isInitialized.value = true
+				})
+			},
+
+			initialize() {
+				if (!isInitialized.value) reset(true)
+			},
+
+			reset,
 
 			togglePreset(presetId: string) {
 				batch(() => {
@@ -213,31 +277,12 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 
 			setUnicodeRange(string: string) {
 				batch(() => {
-					const parsed = parseUnicodeRange(string)
-					unicodeRangeSet = new Set([...parsed].filter((cp) => fontCodePointsCache.has(cp)))
+					unicodeRangeSet = parseUnicodeRange(string)
 					unicodeRange.value = string
 
 					const excludes = new Set(manualExcludes.value)
 					for (const cp of unicodeRangeSet) excludes.delete(cp)
 					manualExcludes.value = excludes
-				})
-			},
-
-			reset(selectAll = false) {
-				batch(() => {
-					const data = selectAll ? fontData.value : null
-					const covered = new Set(data?.presets.flatMap((preset) => [...preset.codePoints]))
-
-					selectedLanguages.value = new Set()
-					selectedPresets.value = new Set(data?.presets.map((preset) => preset.id))
-					manualIncludes.value = new Set(
-						data?.glyphGroups
-							.flatMap((group) => group.glyphs.map((glyph) => glyph.codePoint))
-							.filter((cp) => !covered.has(cp)),
-					)
-					manualExcludes.value = new Set()
-					unicodeRangeSet = new Set()
-					unicodeRange.value = ''
 				})
 			},
 		}
