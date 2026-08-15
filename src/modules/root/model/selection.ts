@@ -36,11 +36,10 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 		const selectedLanguages = signal<Set<string>>(new Set())
 		const selectedPresets = signal<Set<string>>(new Set())
 		const unicodeRange = signal('')
+		const unicodeRangeSet = signal<Set<number>>(new Set())
 		const manualIncludes = signal<Set<number>>(new Set())
 		const manualExcludes = signal<Set<number>>(new Set())
 		const isInitialized = signal(false)
-
-		let unicodeRangeSet = new Set<number>()
 
 		let languageCodePointsCache = new Map<string, Set<number>>()
 		let presetCodePointsCache = new Map<string, Set<number>>()
@@ -91,14 +90,14 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 				if (cps) for (const cp of cps) result.add(cp)
 			}
 
-			for (const cp of unicodeRangeSet) {
-				if (fontCodePointsCache.has(cp)) result.add(cp)
-			}
-
 			for (const cp of manualIncludes.value) {
 				if (fontCodePointsCache.has(cp)) result.add(cp)
 			}
 			for (const cp of manualExcludes.value) result.delete(cp)
+
+			for (const cp of unicodeRangeSet.value) {
+				if (fontCodePointsCache.has(cp)) result.add(cp)
+			}
 
 			return result
 		})
@@ -157,7 +156,7 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 						.filter((cp) => !covered.has(cp)),
 				)
 				manualExcludes.value = new Set()
-				unicodeRangeSet = new Set()
+				unicodeRangeSet.value = new Set()
 				unicodeRange.value = ''
 				isInitialized.value = true
 			})
@@ -176,7 +175,7 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 					manualIncludes.value = parseUnicodeRange(settings.manualIncludes)
 					selectedLanguages.value = new Set(settings.selectedLanguages)
 					selectedPresets.value = new Set(settings.selectedPresets)
-					unicodeRangeSet = parseUnicodeRange(settings.unicodeRange)
+					unicodeRangeSet.value = parseUnicodeRange(settings.unicodeRange)
 					unicodeRange.value = settings.unicodeRange
 					isInitialized.value = true
 				})
@@ -230,9 +229,11 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 						includes.delete(codePoint)
 						excludes.add(codePoint)
 
-						if (unicodeRangeSet.has(codePoint)) {
-							unicodeRangeSet.delete(codePoint)
-							unicodeRange.value = serializeUnicodeRange(unicodeRangeSet)
+						if (unicodeRangeSet.value.has(codePoint)) {
+							const nextUnicodeRange = new Set(unicodeRangeSet.value)
+							nextUnicodeRange.delete(codePoint)
+							unicodeRangeSet.value = nextUnicodeRange
+							unicodeRange.value = serializeUnicodeRange(nextUnicodeRange)
 						}
 					} else {
 						excludes.delete(codePoint)
@@ -248,6 +249,7 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 				batch(() => {
 					const includes = new Set(manualIncludes.value)
 					const excludes = new Set(manualExcludes.value)
+					const nextUnicodeRange = new Set(unicodeRangeSet.value)
 
 					let unicodeRangeChanged = false
 
@@ -259,15 +261,13 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 							includes.delete(codePoint)
 							excludes.add(codePoint)
 
-							if (unicodeRangeSet.has(codePoint)) {
-								unicodeRangeSet.delete(codePoint)
-								unicodeRangeChanged = true
-							}
+							if (nextUnicodeRange.delete(codePoint)) unicodeRangeChanged = true
 						}
 					}
 
 					if (unicodeRangeChanged) {
-						unicodeRange.value = serializeUnicodeRange(unicodeRangeSet)
+						unicodeRangeSet.value = nextUnicodeRange
+						unicodeRange.value = serializeUnicodeRange(nextUnicodeRange)
 					}
 
 					manualIncludes.value = includes
@@ -277,12 +277,8 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 
 			setUnicodeRange(string: string) {
 				batch(() => {
-					unicodeRangeSet = parseUnicodeRange(string)
+					unicodeRangeSet.value = parseUnicodeRange(string)
 					unicodeRange.value = string
-
-					const excludes = new Set(manualExcludes.value)
-					for (const cp of unicodeRangeSet) excludes.delete(cp)
-					manualExcludes.value = excludes
 				})
 			},
 		}
