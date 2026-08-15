@@ -65,8 +65,9 @@ export function Filters() {
 		return () => element.removeEventListener('scroll', update)
 	}, [])
 
-	useEffect(function loadSavedPresets() {
+	useEffect(function connectSavedPresets() {
 		savedPresetStore.load()
+		return savedPresetStore.subscribe()
 	}, [])
 
 	if (!workspaceStore.fontData.value) return null

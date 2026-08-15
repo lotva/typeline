@@ -37,6 +37,7 @@ export interface SavedPresetStore {
 	load(): void
 	remove(id: string): void
 	saveCurrentSelection(): void
+	subscribe(): () => void
 }
 
 function isStoredPreset(value: unknown): value is StoredPreset {
@@ -100,6 +101,18 @@ function addPreset(label: string, codePoints: ReadonlySet<number>) {
 	announce(`${label} preset saved`)
 }
 
+function syncFromStorage() {
+	const data = readLocalStorage(STORAGE_KEY)
+
+	presets.value = isStoredPresets(data)
+		? data.presets.map(({ id, label, range }) => ({
+				codePoints: parseUnicodeRange(range),
+				id,
+				label,
+			}))
+		: []
+}
+
 export const savedPresetStore: SavedPresetStore = {
 	announcement,
 	presets,
@@ -107,15 +120,7 @@ export const savedPresetStore: SavedPresetStore = {
 	load() {
 		if (isLoaded) return
 		isLoaded = true
-
-		const data = readLocalStorage(STORAGE_KEY)
-		if (!isStoredPresets(data)) return
-
-		presets.value = data.presets.map(({ id, label, range }) => ({
-			codePoints: parseUnicodeRange(range),
-			id,
-			label,
-		}))
+		syncFromStorage()
 	},
 
 	remove(id: string) {
@@ -143,5 +148,17 @@ export const savedPresetStore: SavedPresetStore = {
 			.join(' · ')
 
 		addPreset(label, activeCodePoints)
+	},
+
+	subscribe() {
+		const onStorage = (event: StorageEvent) => {
+			if (event.storageArea !== localStorage) return
+			if (event.key !== STORAGE_KEY && event.key !== null) return
+
+			syncFromStorage()
+		}
+
+		window.addEventListener('storage', onStorage)
+		return () => window.removeEventListener('storage', onStorage)
 	},
 }
