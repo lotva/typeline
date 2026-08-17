@@ -47,7 +47,7 @@
 		var(--color__foreground),
 		var(--color__foreground--muted)
 	);
-	--color__control-placeholder: var(--color__foreground--muted);
+	--color__control-placeholder: light-dark(oklch(59.71% 0.006 252), oklch(59.71% 0 0));
 	--color__control-border: var(--color__rule);
 	--color__control-border--focus: var(--color__outline);
 

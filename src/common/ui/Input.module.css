@@ -10,6 +10,10 @@
 		padding-block: gap(0.5);
 	}
 
+	&::placeholder {
+		color: var(--color__control-placeholder);
+	}
+
 	&[aria-invalid='true'] {
 		color: var(--color__destructive-foreground);
 		background-color: var(--color__destructive);

@@ -48,23 +48,6 @@ export function Filters() {
 
 	const rootRef = useRef<HTMLElement>(null)
 
-	useEffect(function syncScrollEdges() {
-		const element = rootRef.current
-		if (!element) return
-
-		const update = () => {
-			element.dataset.scrollTop = String(element.scrollTop <= 1)
-			element.dataset.scrollBottom = String(
-				element.scrollTop + element.clientHeight >= element.scrollHeight - 1,
-			)
-		}
-
-		update()
-
-		element.addEventListener('scroll', update, { passive: true })
-		return () => element.removeEventListener('scroll', update)
-	}, [])
-
 	useEffect(function connectSavedPresets() {
 		savedPresetStore.load()
 		return savedPresetStore.subscribe()

@@ -1,6 +1,6 @@
 .root {
-	--mask-top: transparent;
-	--mask-bottom: transparent;
+	--fade-size-top: gap(2);
+	--fade-size-bottom: gap(2);
 
 	scrollbar-color: var(--color__selection) transparent;
 	scrollbar-width: none;
@@ -15,34 +15,47 @@
 		position: sticky;
 		inset-block-start: calc(var(--header-height) - gap());
 
-		container-name: sidebar;
-		container-type: scroll-state;
 		overflow-block: auto;
 		overflow-inline: hidden;
 		overscroll-behavior: contain;
 		flex-shrink: 0;
 
 		max-inline-size: 27ch;
-		block-size: calc(100dvb - var(--header-height) - var(--footer-height));
+		block-size: calc(100dvb - var(--header-height) - var(--footer-height) + gap());
 		margin-block: gap(-1) gap(-3);
 		margin-inline: gap(-1);
-		padding-block: gap(1) gap(2);
+		padding-block: gap(1) gap(3);
 		padding-inline: gap(1);
 
 		mask-image: linear-gradient(
 			to bottom,
-			var(--mask-top),
-			black gap(4),
-			black calc(100% - gap(5)),
-			var(--mask-bottom)
+			transparent,
+			black var(--fade-size-top),
+			black calc(100% - var(--fade-size-bottom)),
+			transparent
 		);
 
-		&[data-scroll-top='true'] {
-			--mask-top: black;
-		}
+		@supports (animation-timeline: scroll(self)) {
+			--fade-size-top: gap(4);
+			--fade-size-bottom: gap(5);
+			--fade-reveal: 8px;
 
-		&[data-scroll-bottom='true'] {
-			--mask-bottom: black;
+			mask-image: linear-gradient(
+				to bottom,
+				rgba(0 0 0 / var(--fade-top-alpha)),
+				black var(--fade-size-top),
+				black calc(100% - var(--fade-size-bottom)),
+				rgba(0 0 0 / var(--fade-bottom-alpha))
+			);
+
+			animation-name: fade-top-in, fade-bottom-in;
+			animation-duration: auto, auto;
+			animation-timing-function: linear, linear;
+			animation-fill-mode: both, both;
+			animation-timeline: scroll(self y), scroll(self y);
+			animation-range:
+				0 var(--fade-reveal),
+				calc(100% - var(--fade-reveal)) 100%;
 		}
 	}
 }
@@ -168,4 +181,38 @@
 		color-mix(in srgb, var(--color__foreground) 68%, var(--color__background)),
 		color-mix(in srgb, var(--color__foreground) 52%, var(--color__background))
 	);
+
+	display: block;
+}
+
+@property --fade-top-alpha {
+	inherits: false;
+	initial-value: 1;
+	syntax: '<number>';
+}
+
+@property --fade-bottom-alpha {
+	inherits: false;
+	initial-value: 0;
+	syntax: '<number>';
+}
+
+@keyframes fade-top-in {
+	from {
+		--fade-top-alpha: 1;
+	}
+
+	to {
+		--fade-top-alpha: 0;
+	}
+}
+
+@keyframes fade-bottom-in {
+	from {
+		--fade-bottom-alpha: 0;
+	}
+
+	to {
+		--fade-bottom-alpha: 1;
+	}
 }
