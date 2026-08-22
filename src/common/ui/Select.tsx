@@ -1,12 +1,12 @@
-import type { OptionHTMLAttributes, SelectHTMLAttributes } from 'preact'
+import type { AccessibleSelectHTMLAttributes, OptionHTMLAttributes } from 'preact'
 
 import { merge } from '../lib/merge'
 import s from './Select.module.css'
 
-interface ISelectProps extends SelectHTMLAttributes {}
-interface IOptionsProps extends OptionHTMLAttributes {}
+type SelectProps = AccessibleSelectHTMLAttributes
+type OptionProps = OptionHTMLAttributes
 
-const Select = ({ children, class: className = '', ...props }: ISelectProps) => {
+const Select = ({ children, class: className = '', ...props }: SelectProps) => {
 	return (
 		<div class={merge(s.root, className)}>
 			<select
@@ -26,7 +26,7 @@ const Select = ({ children, class: className = '', ...props }: ISelectProps) => 
 	)
 }
 
-const SelectOption = ({ children, className, ...props }: IOptionsProps) => {
+const SelectOption = ({ children, className, ...props }: OptionProps) => {
 	return (
 		<option
 			class={merge(s.option, className)}

@@ -1,16 +1,16 @@
-import type { InputHTMLAttributes } from 'preact'
+import type { AccessibleInputHTMLAttributes } from 'preact'
 
 import { merge } from '../lib/merge'
 import s from './Input.module.css'
 
-interface Props extends InputHTMLAttributes {}
+type Props = AccessibleInputHTMLAttributes
 
-export function Input({ type = 'text', class: className, ...props }: Props) {
+export function Input(props: Props) {
 	return (
 		<input
-			class={merge(s.input, className)}
-			type={type}
+			type="text"
 			{...props}
+			class={merge(s.input, props.class)}
 		/>
 	)
 }

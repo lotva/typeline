@@ -1,10 +1,8 @@
-import type { InputHTMLAttributes } from 'preact'
-
-import { Checkbox } from '@/common/ui/Checkbox'
+import { Checkbox, type CheckboxProps } from '@/common/ui/Checkbox'
 
 import s from './CheckboxOption.module.css'
 
-export interface CheckboxOptionProps extends Omit<InputHTMLAttributes, 'class' | 'type'> {}
+export type CheckboxOptionProps = Omit<CheckboxProps, 'class'>
 
 export function CheckboxOption({ children, title, ...inputProps }: CheckboxOptionProps) {
 	return (

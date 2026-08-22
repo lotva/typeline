@@ -9,7 +9,8 @@
 		"astro": "astro",
 		"check:formatting": "prettier \"src/**/*.astro\" --check && oxfmt --check",
 		"check:styles": "stylelint \"src/**/*.{astro,css}\"",
-		"check:scripts": "oxlint"
+		"check:scripts": "oxlint",
+		"check:types": "tsc --noEmit"
 	},
 	"dependencies": {
 		"@astrojs/preact": "^6.0.2",
@@ -19,7 +20,7 @@
 		"comlink": "^4.4.2",
 		"lib-font": "^3.0.4",
 		"p-limit": "^7.3.1",
-		"preact": "11.0.0-beta.1",
+		"preact": "11.0.0-rc.0",
 		"woff2-encoder": "^2.0.0"
 	},
 	"devDependencies": {

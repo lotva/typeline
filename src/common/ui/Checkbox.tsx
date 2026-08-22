@@ -1,11 +1,14 @@
-import type { InputHTMLAttributes } from 'preact'
+import type { AccessibleInputHTMLAttributes, Signalish } from 'preact'
 
 import { merge } from '../lib/merge'
 import s from './Checkbox.module.css'
 
-interface Props extends Omit<InputHTMLAttributes, 'type'> {}
+export type CheckboxProps = Omit<
+	Extract<AccessibleInputHTMLAttributes, { type: Signalish<'checkbox'> }>,
+	'type'
+>
 
-export function Checkbox({ class: className, ...props }: Props) {
+export function Checkbox({ class: className, ...props }: CheckboxProps) {
 	return (
 		<input
 			class={merge(s.checkbox, className)}
