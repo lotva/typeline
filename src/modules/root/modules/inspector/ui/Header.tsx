@@ -16,6 +16,19 @@ export function Header({
 }) {
 	const meta = useComputed(() => workspaceStore.fontMeta.value)
 
+	const styleLabel = useComputed(() => {
+		const current = meta.value
+		if (!current) return null
+
+		if (current.isVariable) return 'Variable'
+
+		const parts: string[] = []
+		if (current.weight != null) parts.push(`Weight ${current.weight}`)
+		if (current.width != null && current.width !== 100) parts.push(`Width ${current.width}%`)
+
+		return parts.length > 0 ? parts.join(' · ') : null
+	})
+
 	if (!meta.value) return
 
 	return (
@@ -23,16 +36,7 @@ export function Header({
 			<div class={s.meta}>
 				<span class={s.title}>{meta.value.fullName ?? workspaceStore.fontName.value}</span>
 
-				{meta.value.isVariable ? (
-					<span>Variable</span>
-				) : (
-					<span>
-						{meta.value.weight != null && `Weight ${meta.value.weight}`}
-						{meta.value.width != null &&
-							meta.value.width !== 100 &&
-							` · Width ${meta.value.width}%`}
-					</span>
-				)}
+				{styleLabel.value && <span>{styleLabel.value}</span>}
 
 				<span>{meta.value.format}</span>
 			</div>
