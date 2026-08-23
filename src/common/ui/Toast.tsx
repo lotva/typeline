@@ -7,6 +7,7 @@ type Modifier = 'error'
 type Placement = 'bottom-center' | 'bottom-right'
 
 interface Props {
+	actionLabel?: string
 	class?: string
 	message: string | null
 	modifier?: Modifier
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export function Toast({
+	actionLabel = 'Dismiss',
 	class: className,
 	message,
 	modifier,
@@ -59,7 +61,7 @@ export function Toast({
 				type="button"
 				onClick={onDismiss}
 			>
-				Dismiss
+				{actionLabel}
 			</button>
 		</div>
 	)

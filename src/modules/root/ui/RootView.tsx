@@ -1,4 +1,5 @@
 import { Toast } from '@/common/ui/Toast'
+import { applyPwaUpdate, pwaUpdateAvailable } from '@/core/pwa'
 
 import { useEngineWarmup } from '../lib/useEngineWarmup'
 import { useSelectionSessionStorage } from '../lib/useSelectionSessionStorage'
@@ -17,6 +18,7 @@ export function RootView() {
 	const dragAndDrop = useDragAndDrop(workspaceStore.processFile)
 	const hasFont = workspaceStore.fontData.value !== null
 	const failure = workspaceStore.failure.value
+	const updateAvailable = pwaUpdateAvailable.value
 
 	return (
 		<div class={s.root}>
@@ -25,9 +27,21 @@ export function RootView() {
 			<Toast
 				message={failure ? FAILURE_DEFINITIONS[failure].message : null}
 				modifier="error"
-				placement="bottom-center"
+				placement={hasFont ? 'bottom-right' : 'bottom-center'}
 				raised={hasFont}
 				onDismiss={workspaceStore.clearFailure}
+			/>
+
+			<Toast
+				actionLabel="Reload"
+				message={
+					updateAvailable && !failure && !hasFont
+						? 'A new version is available. Reload to update.'
+						: null
+				}
+				placement={hasFont ? 'bottom-right' : 'bottom-center'}
+				raised={hasFont}
+				onDismiss={applyPwaUpdate}
 			/>
 
 			{hasFont ? (

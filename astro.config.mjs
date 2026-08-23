@@ -10,9 +10,9 @@ export default defineConfig({
 		preact(),
 		unocss(),
 		pwa({
-			registerType: 'autoUpdate',
+			registerType: 'prompt',
 			workbox: {
-				globPatterns: ['**/*.{js,json,css,html,txt,svg,png,ico,webp,woff2,wasm}'],
+				globPatterns: ['**/*.{bin,css,html,js,json,png,svg,txt,wasm,webp,woff2}'],
 			},
 		}),
 	],
