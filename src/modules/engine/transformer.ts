@@ -55,17 +55,13 @@ async function loadHarfbuzz(wasmUrl: string): Promise<HbCache> {
 	return hbCache
 }
 
-const initPromise = (async () => {
-	try {
-		return await loadHarfbuzz(URLS.HARFBUZZ_WASM)
-	} catch (err) {
-		console.error('HarfBuzz warmup failed:', err)
-		throw err
-	}
-})()
+let initPromise: Promise<HbCache> | null = null
 
-async function getHbInstance() {
-	return await initPromise
+function getHbInstance() {
+	return (initPromise ??= loadHarfbuzz(URLS.HARFBUZZ_WASM).catch((error) => {
+		initPromise = null
+		throw error
+	}))
 }
 
 export async function subsetFont(

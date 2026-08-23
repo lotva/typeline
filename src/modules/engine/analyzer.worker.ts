@@ -4,6 +4,8 @@ import { getCorpus } from '../corpus'
 import { getFontMeta } from './analyzer'
 
 const engine = {
+	async ready() {},
+
 	async getMeta(...args: Parameters<typeof getFontMeta>) {
 		return getFontMeta(...args)
 	},

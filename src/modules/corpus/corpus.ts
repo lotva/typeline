@@ -278,5 +278,11 @@ export class Corpus {
 	}
 }
 
-const initPromise = Corpus.initialize()
-export const getCorpus = () => initPromise
+let initPromise: Promise<Corpus> | null = null
+
+export function getCorpus() {
+	return (initPromise ??= Corpus.initialize().catch((error) => {
+		initPromise = null
+		throw error
+	}))
+}

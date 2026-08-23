@@ -3,6 +3,8 @@ import * as Comlink from 'comlink'
 import { subset } from './transformer'
 
 const engine = {
+	async ready() {},
+
 	async processFile(...args: Parameters<typeof subset>) {
 		const result = await subset(...args)
 
