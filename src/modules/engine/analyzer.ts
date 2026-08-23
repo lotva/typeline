@@ -1,6 +1,6 @@
 import { Font } from 'lib-font'
 
-import { convert, FONT_FORMATS } from './converter'
+import { convert, FONT_FORMATS, unsupportedFontError } from './converter'
 
 interface VariableAxis {
 	tag: string
@@ -29,27 +29,49 @@ export interface FontMeta {
 	layoutFeatures: LayoutFeature[]
 }
 
+function toStandaloneArrayBuffer(data: Uint8Array): ArrayBuffer {
+	const copy = new Uint8Array(data.byteLength)
+	copy.set(data)
+	return copy.buffer
+}
+
+async function loadFontFromBuffer(
+	font: InstanceType<typeof Font>,
+	buffer: ArrayBuffer,
+	filename: string,
+): Promise<void> {
+	await new Promise<void>((resolve, reject) => {
+		font.onload = () => resolve()
+		font.onerror = (error: Error) => reject(error)
+		void font
+			.fromDataBuffer(buffer, filename)
+			.then(() => resolve())
+			.catch(reject)
+	})
+}
+
 export async function getFontMeta(buffer: ArrayBuffer | Uint8Array): Promise<FontMeta> {
 	const originalByteLength = buffer instanceof ArrayBuffer ? buffer.byteLength : buffer.byteLength
 	const rawBuffer = await convert(buffer, FONT_FORMATS.SFNT)
+	const sfntBuffer = toStandaloneArrayBuffer(rawBuffer)
 
 	const font = new Font('temp')
-
-	await new Promise((resolve, reject) => {
-		font.onload = (event: Event) => resolve(event)
-		font.onerror = (error: Error) => reject(error)
-
-		try {
-			font.fromDataBuffer(rawBuffer.buffer, 'font.ttf')
-		} catch (error) {
-			reject(error)
-		}
-	})
+	await loadFontFromBuffer(font, sfntBuffer, 'font.ttf')
 
 	const tables = font.opentype.tables
 
+	if (!tables['OS/2']) {
+		throw unsupportedFontError('missing-os2')
+	}
+
+	const codePoints = extractCodePoints(tables.cmap)
+
+	if (codePoints.length === 0) {
+		throw unsupportedFontError('empty-cmap')
+	}
+
 	return {
-		codePoints: extractCodePoints(tables.cmap),
+		codePoints,
 		familyName: extractName(tables.name, 1),
 		fileSize: originalByteLength,
 		format: extractFormat(font, buffer),
@@ -64,6 +86,8 @@ export async function getFontMeta(buffer: ArrayBuffer | Uint8Array): Promise<Fon
 }
 
 function extractCodePoints(cmap: any): number[] {
+	if (!cmap?.encodingRecords) return []
+
 	const PREFERRED = [
 		[3, 1],
 		[0, 3],

@@ -120,4 +120,13 @@ export default defineConfig({
 		],
 		'typescript/unbound-method': 'off',
 	},
+
+	overrides: [
+		{
+			files: ['test/**/*.ts'],
+			rules: {
+				'typescript/no-floating-promises': 'off',
+			},
+		},
+	],
 })

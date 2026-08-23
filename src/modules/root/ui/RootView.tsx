@@ -1,5 +1,8 @@
+import { Toast } from '@/common/ui/Toast'
+
 import { useEngineWarmup } from '../lib/useEngineWarmup'
 import { useSelectionSessionStorage } from '../lib/useSelectionSessionStorage'
+import { FAILURE_DEFINITIONS } from '../model/failure'
 import { workspaceStore } from '../model/workspace'
 import { DropOverlay, DropZone, FilePicker, Intro, useDragAndDrop } from '../modules/file-uploader'
 import { Footer, Header } from '../modules/inspector'
@@ -12,12 +15,22 @@ export function RootView() {
 	useSelectionSessionStorage()
 
 	const dragAndDrop = useDragAndDrop(workspaceStore.processFile)
+	const hasFont = workspaceStore.fontData.value !== null
+	const failure = workspaceStore.failure.value
 
 	return (
 		<div class={s.root}>
 			<DropOverlay dragAndDrop={dragAndDrop} />
 
-			{workspaceStore.fontData.value ? (
+			<Toast
+				message={failure ? FAILURE_DEFINITIONS[failure].message : null}
+				modifier="error"
+				placement="bottom-center"
+				raised={hasFont}
+				onDismiss={workspaceStore.clearFailure}
+			/>
+
+			{hasFont ? (
 				<section class={s.editor}>
 					<Header leading={<FilePicker dragAndDrop={dragAndDrop} />} />
 

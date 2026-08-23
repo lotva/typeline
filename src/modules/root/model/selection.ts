@@ -2,7 +2,7 @@ import { batch, computed, createModel, effect, signal, type ReadonlySignal } fro
 
 import type { FontData } from '@/modules/corpus/types'
 
-import { parseUnicodeRange, serializeUnicodeRange } from '../lib/unicode-range'
+import { isValidUnicodeRange, parseUnicodeRange, serializeUnicodeRange } from '../lib/unicode-range'
 
 export interface SelectionSettings {
 	manualExcludes: string
@@ -277,8 +277,10 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 
 			setUnicodeRange(string: string) {
 				batch(() => {
-					unicodeRangeSet.value = parseUnicodeRange(string)
 					unicodeRange.value = string
+					if (isValidUnicodeRange(string)) {
+						unicodeRangeSet.value = parseUnicodeRange(string)
+					}
 				})
 			},
 		}

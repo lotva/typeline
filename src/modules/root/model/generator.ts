@@ -2,6 +2,8 @@ import { computed, createModel, effect, signal, type ReadonlySignal } from '@pre
 
 import { cancelTransform, getFontTransformer } from '@/modules/engine'
 
+import { failureCodeFromError, isWorkerTermination, type FailureReporter } from './failure'
+
 export interface GeneratorStore {
 	isGenerating: ReadonlySignal<boolean>
 	result: ReadonlySignal<Uint8Array | null>
@@ -12,10 +14,29 @@ export interface GeneratorStore {
 	reset(): void
 }
 
+export type FontTransformerPort = {
+	processFile(
+		originalFontBuffer: ArrayBuffer | Uint8Array,
+		codePoints: number[],
+	): Promise<Uint8Array>
+}
+
+export type GeneratorDeps = {
+	cancelTransform?: () => void
+	clearFailure?: () => void
+	getFontTransformer?: () => Promise<FontTransformerPort>
+	reportFailure?: FailureReporter
+}
+
 export const GeneratorModel = createModel<
 	GeneratorStore,
-	[ReadonlySignal<ArrayBuffer | null>, ReadonlySignal<ReadonlySet<number>>]
->((source, activeCodePoints) => {
+	[ReadonlySignal<ArrayBuffer | null>, ReadonlySignal<ReadonlySet<number>>, GeneratorDeps?]
+>((source, activeCodePoints, deps = {}) => {
+	const resolveTransformer = deps.getFontTransformer ?? getFontTransformer
+	const cancel = deps.cancelTransform ?? cancelTransform
+	const reportFailure = deps.reportFailure
+	const clearFailure = deps.clearFailure
+
 	const isGenerating = signal(false)
 	const result = signal<Uint8Array | null>(null)
 
@@ -29,32 +50,32 @@ export const GeneratorModel = createModel<
 		const buffer = source.value
 
 		if (!buffer || codePoints.size === 0) {
-			if (isGenerating.peek()) cancelTransform()
+			if (isGenerating.peek()) cancel()
 
 			result.value = null
 			isGenerating.value = false
 			return
 		}
 
-		if (isGenerating.peek()) cancelTransform()
+		if (isGenerating.peek()) cancel()
 
 		const v = ++genVersion
 		isGenerating.value = true
+		clearFailure?.()
 
 		void (async () => {
 			try {
-				const engine = await getFontTransformer()
+				const engine = await resolveTransformer()
 				if (v !== genVersion) return
 
 				const resultBuffer = await engine.processFile(buffer.slice(0), [...codePoints])
 				if (v !== genVersion) return
 
 				result.value = resultBuffer
-			} catch (error: any) {
-				const isTerminated = error?.message?.includes('terminated')
-
-				if (v === genVersion && !isTerminated) {
-					console.error('Subsetting error:', error)
+			} catch (error: unknown) {
+				if (v === genVersion && !isWorkerTermination(error)) {
+					result.value = null
+					reportFailure?.(failureCodeFromError(error, 'subsetting'), error)
 				}
 			} finally {
 				if (v === genVersion) isGenerating.value = false
@@ -65,7 +86,7 @@ export const GeneratorModel = createModel<
 			if (v !== genVersion) return
 
 			genVersion++
-			if (isGenerating.peek()) cancelTransform()
+			if (isGenerating.peek()) cancel()
 			isGenerating.value = false
 		}
 	})
@@ -77,7 +98,7 @@ export const GeneratorModel = createModel<
 		sourceSize,
 
 		reset() {
-			if (isGenerating.value) cancelTransform()
+			if (isGenerating.value) cancel()
 
 			genVersion++
 			result.value = null

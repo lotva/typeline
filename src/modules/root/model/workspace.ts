@@ -4,7 +4,13 @@ import type { FontData } from '@/modules/corpus'
 
 import { getFontAnalyzer, type FontMeta } from '@/modules/engine'
 
-import { GeneratorModel, type GeneratorStore } from './generator'
+import {
+	FAILURE_DEFINITIONS,
+	failureCodeFromError,
+	type FailureCode,
+	type FailureReporter,
+} from './failure'
+import { GeneratorModel, type GeneratorDeps, type GeneratorStore } from './generator'
 import { SelectionModel, type SelectionStore } from './selection'
 
 export interface WorkspaceStore {
@@ -13,6 +19,7 @@ export interface WorkspaceStore {
 	fontData: ReadonlySignal<FontData | null>
 	fontMeta: ReadonlySignal<FontMeta | null>
 	isAnalyzing: ReadonlySignal<boolean>
+	failure: ReadonlySignal<FailureCode | null>
 
 	selection: SelectionStore
 	generator: GeneratorStore
@@ -20,20 +27,56 @@ export interface WorkspaceStore {
 	processFile(file: File): Promise<void>
 	handleFileChange(event: Event): Promise<void>
 	loadExampleFont(): Promise<void>
-	processSystemFont(fontMetadata: any): Promise<void>
+	processSystemFont(fontMetadata: { blob(): Promise<Blob>; fullName: string }): Promise<void>
+	clearFailure(): void
 	download(): void
 }
 
-export const WorkspaceModel = createModel<WorkspaceStore>(() => {
+export type FontAnalyzerPort = {
+	analyze(codePoints: number[]): Promise<FontData>
+	getMeta(buffer: ArrayBuffer | Uint8Array): Promise<FontMeta>
+}
+
+export type WorkspaceDeps = {
+	fetch?: typeof fetch
+	generator?: GeneratorDeps
+	getFontAnalyzer?: () => Promise<FontAnalyzerPort>
+}
+
+export const WorkspaceModel = createModel<WorkspaceStore, [WorkspaceDeps?]>((deps = {}) => {
+	const resolveAnalyzer = deps.getFontAnalyzer ?? getFontAnalyzer
+	const fetchImpl = deps.fetch ?? fetch
+
 	const fontName = signal<string>('font.woff2')
 	const fontUrl = signal<string | null>(null)
 	const fontMeta = signal<FontMeta | null>(null)
 	const fontData = signal<FontData | null>(null)
 	const fontBuffer = signal<ArrayBuffer | null>(null)
 	const isAnalyzing = signal(false)
+	const failure = signal<FailureCode | null>(null)
+
+	const reportFailure: FailureReporter = (code, cause) => {
+		const { message, severity } = FAILURE_DEFINITIONS[code]
+		const logMessage = `[typeline:${code}] ${message}`
+
+		if (severity === 'warn') console.warn(logMessage, cause)
+		else console.error(logMessage, cause)
+
+		failure.value = code
+	}
+
+	const clearFailure = () => {
+		failure.value = null
+	}
 
 	const selection = new SelectionModel(fontData)
-	const generator = new GeneratorModel(fontBuffer, selection.activeCodePoints)
+	const generator = new GeneratorModel(fontBuffer, selection.activeCodePoints, {
+		...deps.generator,
+		clearFailure,
+		reportFailure,
+	})
+
+	let loadVersion = 0
 
 	effect(() => {
 		const url = fontUrl.value
@@ -43,16 +86,20 @@ export const WorkspaceModel = createModel<WorkspaceStore>(() => {
 	})
 
 	async function processFile(file: File) {
+		const version = ++loadVersion
+		clearFailure()
 		isAnalyzing.value = true
 
 		try {
-			const engine = await getFontAnalyzer()
+			const engine = await resolveAnalyzer()
 			const buffer = await file.arrayBuffer()
 
 			const nextFontName = `${file.name.replace(/\.[^/.]+$/, '')}-subset.woff2`
 
 			const meta = await engine.getMeta(buffer)
 			const data = await engine.analyze(meta.codePoints)
+
+			if (version !== loadVersion) return
 
 			const url = URL.createObjectURL(new Blob([buffer]))
 
@@ -67,13 +114,17 @@ export const WorkspaceModel = createModel<WorkspaceStore>(() => {
 				generator.reset()
 			})
 		} catch (error) {
-			console.error('Processing failed:', error)
+			if (version !== loadVersion) return
+
+			const fallback = fontData.peek() ? 'font-replacement' : 'font-processing'
+			reportFailure(failureCodeFromError(error, fallback), error)
 		} finally {
-			isAnalyzing.value = false
+			if (version === loadVersion) isAnalyzing.value = false
 		}
 	}
 
 	return {
+		failure,
 		fontData,
 		fontMeta,
 		fontName,
@@ -85,6 +136,8 @@ export const WorkspaceModel = createModel<WorkspaceStore>(() => {
 		selection,
 
 		processFile,
+
+		clearFailure,
 
 		download() {
 			const data = generator.result.value
@@ -112,26 +165,38 @@ export const WorkspaceModel = createModel<WorkspaceStore>(() => {
 		},
 
 		async loadExampleFont() {
+			clearFailure()
+
+			let file: File
+
 			try {
-				const response = await fetch('/martian-mono.woff2')
+				const response = await fetchImpl('/martian-mono.woff2')
 				if (!response.ok) throw new Error('Failed to load example font')
 
 				const blob = await response.blob()
-				await processFile(new File([blob], 'martian-mono.woff2', { type: 'font/woff2' }))
+				file = new File([blob], 'martian-mono.woff2', { type: 'font/woff2' })
 			} catch (error) {
-				console.error('Error loading example:', error)
+				reportFailure('example-loading', error)
+				return
 			}
+
+			await processFile(file)
 		},
 
-		async processSystemFont(fontMetadata: any) {
+		async processSystemFont(fontMetadata) {
+			clearFailure()
+
+			let file: File
+
 			try {
-				isAnalyzing.value = true
 				const blob = await fontMetadata.blob()
-				await processFile(new File([blob], fontMetadata.fullName, { type: 'font/woff2' }))
+				file = new File([blob], `${fontMetadata.fullName}.ttf`, { type: blob.type || 'font/ttf' })
 			} catch (error) {
-				console.error('System font processing failed:', error)
-				isAnalyzing.value = false
+				reportFailure('system-font', error)
+				return
 			}
+
+			await processFile(file)
 		},
 	}
 })
