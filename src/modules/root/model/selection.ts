@@ -188,17 +188,16 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 			reset,
 
 			togglePreset(presetId: string) {
-				batch(() => {
-					const data = fontData.value
-					if (!data) return
-					if (!data.presets.some((p) => p.id === presetId)) return
+				const data = fontData.value
+				if (!data?.presets.some((preset) => preset.id === presetId)) return
 
+				const selected = !selectedPresets.value.has(presetId)
+				batch(() => {
 					const next = new Set(selectedPresets.value)
-					const isEnabling = !next.has(presetId)
-					isEnabling ? next.add(presetId) : next.delete(presetId)
+					selected ? next.add(presetId) : next.delete(presetId)
 					selectedPresets.value = next
 
-					if (isEnabling) {
+					if (selected) {
 						const presetCPs = presetCodePointsCache.get(presetId)
 						if (presetCPs) {
 							const includes = new Set(manualIncludes.value)
@@ -216,7 +215,8 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 
 			toggleLanguage(languageKey: string) {
 				const next = new Set(selectedLanguages.value)
-				next.has(languageKey) ? next.delete(languageKey) : next.add(languageKey)
+				const selected = !next.has(languageKey)
+				selected ? next.add(languageKey) : next.delete(languageKey)
 				selectedLanguages.value = next
 			},
 

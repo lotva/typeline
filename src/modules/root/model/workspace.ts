@@ -2,6 +2,7 @@ import { batch, createModel, effect, signal, type ReadonlySignal } from '@preact
 
 import type { FontData } from '@/modules/corpus'
 
+import { trackEvent } from '@/common/lib/analytics'
 import { getFontAnalyzer, type FontMeta } from '@/modules/engine'
 
 import {
@@ -12,6 +13,8 @@ import {
 } from './failure'
 import { GeneratorModel, type GeneratorDeps, type GeneratorStore } from './generator'
 import { SelectionModel, type SelectionStore } from './selection'
+
+export type FontSource = 'drop' | 'example' | 'file-picker' | 'system'
 
 export interface WorkspaceStore {
 	fontName: ReadonlySignal<string>
@@ -24,7 +27,7 @@ export interface WorkspaceStore {
 	selection: SelectionStore
 	generator: GeneratorStore
 
-	processFile(file: File): Promise<void>
+	processFile(file: File, source: FontSource): Promise<void>
 	handleFileChange(event: Event): Promise<void>
 	loadExampleFont(): Promise<void>
 	processSystemFont(fontMetadata: { blob(): Promise<Blob>; fullName: string }): Promise<void>
@@ -63,6 +66,7 @@ export const WorkspaceModel = createModel<WorkspaceStore, [WorkspaceDeps?]>((dep
 		else console.error(logMessage, cause)
 
 		failure.value = code
+		trackEvent('operation-failed', { code })
 	}
 
 	const clearFailure = () => {
@@ -85,7 +89,7 @@ export const WorkspaceModel = createModel<WorkspaceStore, [WorkspaceDeps?]>((dep
 		}
 	})
 
-	async function processFile(file: File) {
+	async function processFile(file: File, source: FontSource) {
 		const version = ++loadVersion
 		clearFailure()
 		isAnalyzing.value = true
@@ -112,6 +116,13 @@ export const WorkspaceModel = createModel<WorkspaceStore, [WorkspaceDeps?]>((dep
 
 				selection.initialize()
 				generator.reset()
+			})
+
+			trackEvent('font-opened', {
+				characters: meta.codePoints.length,
+				format: meta.format,
+				source,
+				variable: meta.isVariable,
 			})
 		} catch (error) {
 			if (version !== loadVersion) return
@@ -151,6 +162,12 @@ export const WorkspaceModel = createModel<WorkspaceStore, [WorkspaceDeps?]>((dep
 				download: fontName.value,
 				href: url,
 			}).click()
+			trackEvent('subset-downloaded', {
+				characters: selection.activeCodePoints.value.size,
+				format: fontMeta.value?.format ?? 'unknown',
+				originalBytes: fontMeta.value?.fileSize ?? 0,
+				subsetBytes: data.byteLength,
+			})
 			setTimeout(() => URL.revokeObjectURL(url), 1000)
 		},
 
@@ -160,7 +177,7 @@ export const WorkspaceModel = createModel<WorkspaceStore, [WorkspaceDeps?]>((dep
 			const file = event.target.files?.[0]
 			if (!file) return
 
-			await processFile(file)
+			await processFile(file, 'file-picker')
 			event.target.value = ''
 		},
 
@@ -180,7 +197,7 @@ export const WorkspaceModel = createModel<WorkspaceStore, [WorkspaceDeps?]>((dep
 				return
 			}
 
-			await processFile(file)
+			await processFile(file, 'example')
 		},
 
 		async processSystemFont(fontMetadata) {
@@ -196,7 +213,7 @@ export const WorkspaceModel = createModel<WorkspaceStore, [WorkspaceDeps?]>((dep
 				return
 			}
 
-			await processFile(file)
+			await processFile(file, 'system')
 		},
 	}
 })

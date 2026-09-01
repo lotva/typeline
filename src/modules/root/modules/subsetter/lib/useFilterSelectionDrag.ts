@@ -1,6 +1,7 @@
 import { batch } from '@preact/signals'
 import { useRef } from 'preact/hooks'
 
+import { trackEvent } from '@/common/lib/analytics'
 import { selectionStore } from '@/modules/root/model/workspace'
 
 import { usePointerPath } from './usePointerPath'
@@ -15,8 +16,14 @@ const isOn = (key: string, type: DragType): boolean =>
 		: selectionStore.activePresets.value.has(key)
 
 const toggle = (key: string, type: DragType) => {
-	if (type === 'lang') selectionStore.toggleLanguage(key)
-	else selectionStore.togglePreset(key)
+	const selected = !isOn(key, type)
+	if (type === 'lang') {
+		selectionStore.toggleLanguage(key)
+		trackEvent('language-toggled', { language: key, selected })
+	} else {
+		selectionStore.togglePreset(key)
+		trackEvent('preset-toggled', { preset: key, selected })
+	}
 }
 
 export function useFilterSelectionDrag() {

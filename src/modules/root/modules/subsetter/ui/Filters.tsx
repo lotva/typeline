@@ -1,13 +1,14 @@
 import { useSignal, type Signal } from '@preact/signals'
 import { useEffect, useRef } from 'preact/hooks'
 
+import { trackEvent } from '@/common/lib/analytics'
 import { merge } from '@/common/lib/merge'
 import { Button } from '@/common/ui/Button'
 import { Input } from '@/common/ui/Input'
 import { savedPresetStore } from '@/modules/root/model/saved-presets'
 import { selectionStore, workspaceStore } from '@/modules/root/model/workspace'
 
-import { isValidUnicodeRange } from '../../../lib/unicode-range'
+import { isValidUnicodeRange, parseUnicodeRange } from '../../../lib/unicode-range'
 import { useFilterSelectionDrag } from '../lib/useFilterSelectionDrag'
 import s from './Filters.module.css'
 import { LanguagesFilter } from './LanguagesFilter'
@@ -23,7 +24,16 @@ function UnicodeRangeInput({ isInvalid }: { isInvalid: Signal<boolean> }) {
 
 	const onBlur = (e: FocusEvent) => {
 		if (!(e.target instanceof HTMLInputElement)) return
-		isInvalid.value = !isValidUnicodeRange(e.target.value)
+		const value = e.target.value
+		if (!value) return
+
+		const valid = isValidUnicodeRange(value)
+		isInvalid.value = !valid
+		if (valid) {
+			trackEvent('unicode-range-applied', { characters: parseUnicodeRange(value).size })
+		} else {
+			trackEvent('unicode-range-rejected')
+		}
 	}
 
 	return (
@@ -135,6 +145,7 @@ export function Filters() {
 						onClick={() => {
 							isUnicodeRangeInvalid.value = false
 							selectionStore.reset(true)
+							trackEvent('selection-reset', { mode: 'all' })
 						}}
 					>
 						Select all
@@ -146,6 +157,7 @@ export function Filters() {
 						onClick={() => {
 							isUnicodeRangeInvalid.value = false
 							selectionStore.reset()
+							trackEvent('selection-reset', { mode: 'clear' })
 						}}
 					>
 						Clear

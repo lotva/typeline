@@ -115,7 +115,7 @@ test('opens a font and prepares a subset', async () => {
 		}),
 	})
 
-	await workspace.processFile(fileFromBytes('family.ttf'))
+	await workspace.processFile(fileFromBytes('family.ttf'), 'file-picker')
 	await waitFor(() => workspace.generator.result.value !== null)
 
 	deepStrictEqual(workspace.failure.value, null)
@@ -136,7 +136,7 @@ test('rejects an unreadable first font', async () => {
 		}),
 	})
 
-	await workspace.processFile(fileFromBytes('broken.ttf'))
+	await workspace.processFile(fileFromBytes('broken.ttf'), 'file-picker')
 
 	deepStrictEqual(workspace.failure.value, 'font-processing')
 	deepStrictEqual(workspace.fontData.value, null)
@@ -156,7 +156,7 @@ test('keeps the current font when its replacement is invalid', async () => {
 		}),
 	})
 
-	await workspace.processFile(fileFromBytes('ok.ttf'))
+	await workspace.processFile(fileFromBytes('ok.ttf'), 'file-picker')
 	deepStrictEqual(workspace.failure.value, null)
 	deepStrictEqual(workspace.fontData.value !== null, true)
 	deepStrictEqual(workspace.fontName.value, 'ok-subset.woff2')
@@ -165,7 +165,7 @@ test('keeps the current font when its replacement is invalid', async () => {
 	const previousUrl = workspace.fontUrl.value
 
 	shouldFail = true
-	await workspace.processFile(fileFromBytes('bad.ttf'))
+	await workspace.processFile(fileFromBytes('bad.ttf'), 'file-picker')
 
 	deepStrictEqual(workspace.failure.value, 'font-replacement')
 	deepStrictEqual(workspace.fontData.value, previousData)
@@ -187,11 +187,11 @@ test('opens a valid font after a failed attempt', async () => {
 		}),
 	})
 
-	await workspace.processFile(fileFromBytes('bad.ttf'))
+	await workspace.processFile(fileFromBytes('bad.ttf'), 'file-picker')
 	deepStrictEqual(workspace.failure.value, 'font-processing')
 
 	shouldFail = false
-	await workspace.processFile(fileFromBytes('ok.ttf'))
+	await workspace.processFile(fileFromBytes('ok.ttf'), 'file-picker')
 
 	deepStrictEqual(workspace.failure.value, null)
 	deepStrictEqual(workspace.fontData.value !== null, true)
@@ -252,8 +252,14 @@ test('keeps the last chosen font when files finish out of order', async () => {
 		}),
 	})
 
-	const slow = workspace.processFile(fileFromBytes('slow.ttf', new Uint8Array([1, 0, 0, 0])))
-	await workspace.processFile(fileFromBytes('fast.ttf', new Uint8Array([2, 0, 0, 0])))
+	const slow = workspace.processFile(
+		fileFromBytes('slow.ttf', new Uint8Array([1, 0, 0, 0])),
+		'file-picker',
+	)
+	await workspace.processFile(
+		fileFromBytes('fast.ttf', new Uint8Array([2, 0, 0, 0])),
+		'file-picker',
+	)
 
 	deepStrictEqual(workspace.failure.value, null)
 	deepStrictEqual(workspace.fontName.value, 'fast-subset.woff2')
@@ -279,13 +285,13 @@ test('keeps the language selection when another font is opened', async () => {
 		}),
 	})
 
-	await workspace.processFile(fileFromBytes('first.ttf', new Uint8Array([0x41])))
+	await workspace.processFile(fileFromBytes('first.ttf', new Uint8Array([0x41])), 'file-picker')
 	workspace.selection.reset()
 	workspace.selection.toggleLanguage('en_Latn')
 
 	deepStrictEqual([...workspace.selection.activeCodePoints.value], [0x41])
 
-	await workspace.processFile(fileFromBytes('second.ttf', new Uint8Array([0x42])))
+	await workspace.processFile(fileFromBytes('second.ttf', new Uint8Array([0x42])), 'file-picker')
 
 	deepStrictEqual([...workspace.selection.selectedLanguages.value], ['en_Latn'])
 	deepStrictEqual([...workspace.selection.activeCodePoints.value], [0x42])

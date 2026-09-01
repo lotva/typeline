@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef } from 'preact/hooks'
 
 import type { LangNode, ScriptGroup } from '@/modules/corpus/types'
 
+import { trackEvent } from '@/common/lib/analytics'
 import { merge } from '@/common/lib/merge'
 import { Button } from '@/common/ui/Button'
 import { Input } from '@/common/ui/Input'
@@ -23,7 +24,11 @@ function formatPopulation(population: number) {
 
 function LanguageItem({ language }: { language: LangNode }) {
 	const isSelected = useComputed(() => selectionStore.selectedLanguages.value.has(language.id))
-	const onChange = () => selectionStore.toggleLanguage(language.id)
+	const onChange = () => {
+		const selected = !isSelected.value
+		selectionStore.toggleLanguage(language.id)
+		trackEvent('language-toggled', { language: language.id, selected })
+	}
 	const population = formatPopulation(language.population)
 
 	return (

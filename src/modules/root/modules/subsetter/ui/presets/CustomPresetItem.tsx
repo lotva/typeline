@@ -1,5 +1,6 @@
 import { useComputed } from '@preact/signals'
 
+import { trackEvent } from '@/common/lib/analytics'
 import { Button } from '@/common/ui/Button'
 import { savedPresetStore, type SavedPreset } from '@/modules/root/model/saved-presets'
 import { selectionStore, workspaceStore } from '@/modules/root/model/workspace'
@@ -47,9 +48,14 @@ export function CustomPresetItem({ preset }: { preset: SavedPreset }) {
 			class={s.root}
 			checked={isActive}
 			disabled={isUnavailable.value}
-			onChange={() =>
-				selectionStore.toggleCodePointsBatch(applicableCodePoints.value, !isActive.value)
-			}
+			onChange={() => {
+				const selected = !isActive.value
+				selectionStore.toggleCodePointsBatch(applicableCodePoints.value, selected)
+				trackEvent('custom-preset-toggled', {
+					characters: applicableCodePoints.value.size,
+					selected,
+				})
+			}}
 			action={
 				<Button
 					class={s.delete}

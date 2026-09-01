@@ -1,5 +1,6 @@
 import { signal, type ReadonlySignal } from '@preact/signals'
 
+import { trackEvent } from '@/common/lib/analytics'
 import { readLocalStorage, writeLocalStorage } from '@/common/lib/localStorage'
 
 import { parseUnicodeRange, serializeUnicodeRange } from '../lib/unicode-range'
@@ -99,6 +100,7 @@ function addPreset(label: string, codePoints: ReadonlySet<number>) {
 	presets.value = next
 	persist(next)
 	announce(`${label} preset saved`)
+	trackEvent('custom-preset-saved', { characters: codePoints.size })
 }
 
 function syncFromStorage() {
@@ -132,6 +134,7 @@ export const savedPresetStore: SavedPresetStore = {
 		presets.value = next
 		persist(next)
 		announce(`${removed.label} preset deleted`)
+		trackEvent('custom-preset-deleted', { characters: removed.codePoints.size })
 	},
 
 	saveCurrentSelection() {
