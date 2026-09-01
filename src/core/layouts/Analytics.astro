@@ -7,6 +7,7 @@ const websiteId = import.meta.env.PROD
 {
 	websiteId && (
 		<script
+			is:inline
 			defer
 			src="https://cloud.umami.is/script.js"
 			data-website-id={websiteId}
