@@ -8,23 +8,17 @@ on:
 jobs:
   run-lighthouse:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        node-version: [latest]
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha }}
-      - uses: actions/setup-node@v4
+
+      - uses: pnpm/setup@v3
         with:
-          node-version: ${{ matrix.node-version }}
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: ${{ matrix.pnpm-version }}
-      - run: pnpm install
+          runtime: node@26
+          cache: true
+
       - run: pnpm build
-      - run: pnpm install -g @lhci/cli@0.15.x
-      - run: lhci autorun
+      - run: pnpm dlx @lhci/cli@0.15.x autorun
         env:
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}

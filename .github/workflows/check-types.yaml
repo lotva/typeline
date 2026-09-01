@@ -8,25 +8,13 @@ on:
 jobs:
   check-types:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        node-version: [latest]
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+      - uses: pnpm/setup@v3
         with:
-          version: ${{ matrix.pnpm-version }}
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ matrix.node-version }}
-          cache: 'pnpm'
-
-      - name: Install dependencies
-        run: pnpm install
+          runtime: node@26
+          cache: true
 
       - name: Run TSC
         run: pnpm run check:types
