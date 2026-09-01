@@ -16,7 +16,7 @@ function waitFor(predicate: () => boolean) {
 	})
 }
 
-test('keeps download unavailable when subsetting fails', async () => {
+test('removes the previous download when rebuilding fails', async () => {
 	const failures: FailureCode[] = []
 	const source = signal<ArrayBuffer | null>(new ArrayBuffer(8))
 	const codePoints = signal<ReadonlySet<number>>(new Set([0x41]))
@@ -70,32 +70,45 @@ test('keeps download unavailable when subsetting fails', async () => {
 	deepStrictEqual(generator.result.value, null)
 })
 
-test('does not show an error when obsolete generation is cancelled', async () => {
+test('keeps the latest subset when selection changes during generation', async () => {
 	const failures: FailureCode[] = []
 	const source = signal<ArrayBuffer | null>(new ArrayBuffer(8))
 	const codePoints = signal<ReadonlySet<number>>(new Set([0x41]))
 
-	let rejectProcess: ((error: Error) => void) | undefined
-	const processGate = new Promise<Uint8Array>((_resolve, reject) => {
-		rejectProcess = reject
-	})
+	const pending: Array<{
+		codePoints: number[]
+		reject(error: Error): void
+		resolve(result: Uint8Array): void
+	}> = []
 
 	using generator = new GeneratorModel(source, codePoints, {
 		cancelTransform() {},
 		clearFailure() {},
 		getFontTransformer: async () => ({
-			processFile: async () => processGate,
+			processFile: async (_buffer, nextCodePoints) =>
+				await new Promise<Uint8Array>((resolve, reject) => {
+					pending.push({ codePoints: nextCodePoints, reject, resolve })
+				}),
 		}),
 		reportFailure(code) {
 			failures.push(code)
 		},
 	})
 
-	await waitFor(() => rejectProcess !== undefined)
+	await waitFor(() => pending.length === 1)
 	deepStrictEqual(generator.isGenerating.value, true)
 
-	rejectProcess?.(new Error('Worker was terminated'))
-	await waitFor(() => !generator.isGenerating.value)
+	codePoints.value = new Set([0x42])
+	await waitFor(() => pending.length === 2)
 
+	pending[0].reject(new Error('Worker was terminated'))
+	pending[1].resolve(new Uint8Array([0x42]))
+	await waitFor(() => generator.result.value !== null)
+
+	deepStrictEqual(
+		pending.map((process) => process.codePoints),
+		[[0x41], [0x42]],
+	)
+	deepStrictEqual([...generator.result.value!], [0x42])
 	deepStrictEqual(failures, [])
 })

@@ -54,7 +54,78 @@ function fileFromBytes(name: string, bytes = new Uint8Array([0, 1, 0, 0])) {
 	return new File([bytes], name, { type: 'font/ttf' })
 }
 
-test('shows an error when a font cannot be opened', async () => {
+function waitFor(predicate: () => boolean) {
+	return new Promise<void>((resolve) => {
+		const tick = () => {
+			if (predicate()) resolve()
+			else queueMicrotask(tick)
+		}
+		tick()
+	})
+}
+
+function fontDataFor(codePoint: number): FontData {
+	const char = String.fromCodePoint(codePoint)
+
+	return {
+		glyphGroups: [
+			{
+				glyphs: [
+					{
+						category: 'Letter',
+						char,
+						codePoint,
+						script: 'latin',
+						subCategory: null,
+						unicode: `U+${codePoint.toString(16).toUpperCase()}`,
+					},
+				],
+				label: 'Latin',
+			},
+		],
+		presets: [],
+		scriptGroups: [
+			{
+				allLangs: [
+					{
+						id: 'en_Latn',
+						isTop: true,
+						label: 'English',
+						population: 0,
+						subsetCPs: new Set([codePoint]),
+						supported: true,
+						topPreset: 'Latin',
+					},
+				],
+				presetId: 'Latin',
+				showAll: true,
+				topLangs: [],
+				totalSupported: 1,
+			},
+		],
+	}
+}
+
+test('opens a font and prepares a subset', async () => {
+	using workspace = new WorkspaceModel({
+		generator: idleTransformer(),
+		getFontAnalyzer: async () => ({
+			analyze: async () => fontDataFixture,
+			getMeta: async () => fontMetaFixture,
+		}),
+	})
+
+	await workspace.processFile(fileFromBytes('family.ttf'))
+	await waitFor(() => workspace.generator.result.value !== null)
+
+	deepStrictEqual(workspace.failure.value, null)
+	deepStrictEqual(workspace.fontMeta.value, fontMetaFixture)
+	deepStrictEqual(workspace.fontName.value, 'family-subset.woff2')
+	deepStrictEqual([...workspace.selection.activeCodePoints.value], [0x41])
+	deepStrictEqual([...workspace.generator.result.value!], [1, 2, 3])
+})
+
+test('rejects an unreadable first font', async () => {
 	using workspace = new WorkspaceModel({
 		generator: idleTransformer(),
 		getFontAnalyzer: async () => ({
@@ -102,7 +173,7 @@ test('keeps the current font when its replacement is invalid', async () => {
 	deepStrictEqual(workspace.fontName.value, 'ok-subset.woff2')
 })
 
-test('clears the previous error after opening a valid font', async () => {
+test('opens a valid font after a failed attempt', async () => {
 	let shouldFail = true
 
 	using workspace = new WorkspaceModel({
@@ -126,7 +197,7 @@ test('clears the previous error after opening a valid font', async () => {
 	deepStrictEqual(workspace.fontData.value !== null, true)
 })
 
-test('shows an error when the example font cannot be fetched', async () => {
+test('shows an error when the example font is unavailable', async () => {
 	using workspace = new WorkspaceModel({
 		fetch: async () => new Response(null, { status: 404 }),
 		generator: idleTransformer(),
@@ -141,7 +212,7 @@ test('shows an error when the example font cannot be fetched', async () => {
 	deepStrictEqual(workspace.failure.value, 'example-loading')
 })
 
-test('shows an error when a system font blob cannot be read', async () => {
+test('shows an error when the browser cannot read a system font', async () => {
 	using workspace = new WorkspaceModel({
 		generator: idleTransformer(),
 		getFontAnalyzer: async () => ({
@@ -160,7 +231,7 @@ test('shows an error when a system font blob cannot be read', async () => {
 	deepStrictEqual(workspace.failure.value, 'system-font')
 })
 
-test('ignores a stale failed load after a newer successful one', async () => {
+test('keeps the last chosen font when files finish out of order', async () => {
 	let releaseSlow: (() => void) | undefined
 	const slowGate = new Promise<void>((resolve) => {
 		releaseSlow = resolve
@@ -194,4 +265,29 @@ test('ignores a stale failed load after a newer successful one', async () => {
 	deepStrictEqual(workspace.failure.value, null)
 	deepStrictEqual(workspace.fontName.value, 'fast-subset.woff2')
 	deepStrictEqual(workspace.isAnalyzing.value, false)
+})
+
+test('keeps the language selection when another font is opened', async () => {
+	using workspace = new WorkspaceModel({
+		generator: idleTransformer(),
+		getFontAnalyzer: async () => ({
+			analyze: async ([codePoint]) => fontDataFor(codePoint),
+			getMeta: async (buffer) => {
+				const codePoint = new Uint8Array(buffer)[0]
+				return { ...fontMetaFixture, codePoints: [codePoint] }
+			},
+		}),
+	})
+
+	await workspace.processFile(fileFromBytes('first.ttf', new Uint8Array([0x41])))
+	workspace.selection.reset()
+	workspace.selection.toggleLanguage('en_Latn')
+
+	deepStrictEqual([...workspace.selection.activeCodePoints.value], [0x41])
+
+	await workspace.processFile(fileFromBytes('second.ttf', new Uint8Array([0x42])))
+
+	deepStrictEqual([...workspace.selection.selectedLanguages.value], ['en_Latn'])
+	deepStrictEqual([...workspace.selection.activeCodePoints.value], [0x42])
+	deepStrictEqual(workspace.fontName.value, 'second-subset.woff2')
 })

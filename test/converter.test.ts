@@ -8,7 +8,7 @@ import {
 	UnsupportedFontError,
 } from '../src/modules/engine/converter'
 
-test('rejects macOS true flavor as unsupported-font', async () => {
+test('rejects legacy Mac TrueType fonts', async () => {
 	// 'true', legacy Mac TrueType signature
 	const bytes = new Uint8Array([0x74, 0x72, 0x75, 0x65, 0, 0, 0, 0])
 
@@ -23,7 +23,7 @@ test('rejects macOS true flavor as unsupported-font', async () => {
 	)
 })
 
-test('rejects font collections as unsupported-font', async () => {
+test('rejects font collections', async () => {
 	// 'ttcf', TrueType/OpenType font collection
 	const bytes = new Uint8Array([0x74, 0x74, 0x63, 0x66, 0, 0, 0, 0])
 

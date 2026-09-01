@@ -1,7 +1,7 @@
 import { effect } from '@preact/signals'
 import { useEffect } from 'preact/hooks'
 
-import type { SelectionSettings } from '../model/selection'
+import type { SelectionSettings, SelectionStore } from '../model/selection'
 
 import { selectionStore } from '../model/workspace'
 
@@ -25,9 +25,11 @@ function isSelectionSettings(value: unknown): value is SelectionSettings {
 	)
 }
 
-function readSettings() {
+type SelectionStorage = Pick<Storage, 'getItem' | 'setItem'>
+
+function readSettings(storage: SelectionStorage) {
 	try {
-		const value = sessionStorage.getItem(STORAGE_KEY)
+		const value = storage.getItem(STORAGE_KEY)
 		if (value === null) return null
 
 		const settings: unknown = JSON.parse(value)
@@ -38,22 +40,24 @@ function readSettings() {
 	}
 }
 
-function writeSettings(settings: SelectionSettings) {
+function writeSettings(storage: SelectionStorage, settings: SelectionSettings) {
 	try {
-		sessionStorage.setItem(STORAGE_KEY, JSON.stringify(settings))
+		storage.setItem(STORAGE_KEY, JSON.stringify(settings))
 	} catch (error) {
 		console.error(`Failed to write sessionStorage key "${STORAGE_KEY}":`, error)
 	}
 }
 
-export function useSelectionSessionStorage() {
-	useEffect(() => {
-		const settings = readSettings()
-		if (settings) selectionStore.applySettings(settings)
+export function syncSelectionSessionStorage(selection: SelectionStore, storage: SelectionStorage) {
+	const settings = readSettings(storage)
+	if (settings) selection.applySettings(settings)
 
-		return effect(() => {
-			const settings = selectionStore.settings.value
-			if (settings) writeSettings(settings)
-		})
-	}, [])
+	return effect(() => {
+		const settings = selection.settings.value
+		if (settings) writeSettings(storage, settings)
+	})
+}
+
+export function useSelectionSessionStorage() {
+	useEffect(() => syncSelectionSessionStorage(selectionStore, sessionStorage), [])
 }
