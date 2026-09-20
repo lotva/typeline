@@ -2,8 +2,9 @@
 
 import pLimit from 'p-limit'
 
-import { URLS } from '../corpus/config'
-import { convert, FONT_FORMATS } from './converter'
+import { URLS } from '@/common/config'
+
+import { toSfnt, toWoff2, type FontFormat } from './converter'
 
 type VariationAxisRange = {
 	min: number
@@ -14,7 +15,7 @@ type VariationAxisRange = {
 type VariationAxes = Record<string, number | VariationAxisRange>
 
 export interface SubsetOptions {
-	targetFormat?: 'sfnt' | 'woff' | 'woff2' | 'truetype'
+	targetFormat?: FontFormat
 	preserveNameIds?: number[]
 	variationAxes?: VariationAxes
 	noLayoutClosure?: boolean
@@ -70,7 +71,7 @@ export async function subsetFont(
 	options: SubsetOptions = {},
 ): Promise<Uint8Array> {
 	const {
-		targetFormat = FONT_FORMATS.WOFF2,
+		targetFormat = 'woff2',
 		preserveNameIds = [],
 		variationAxes = {},
 		noLayoutClosure = false,
@@ -82,7 +83,7 @@ export async function subsetFont(
 
 	const { exports: hb, heapu8 } = await getHbInstance()
 
-	const fontData = await convert(originalFontBuffer, FONT_FORMATS.SFNT)
+	const fontData = await toSfnt(originalFontBuffer)
 
 	const input = hb.hb_subset_input_create_or_fail()
 	if (input === 0) throw new Error('HarfBuzz: Failed to create input')
@@ -157,7 +158,7 @@ export async function subsetFont(
 			hb.hb_blob_destroy(resultBlob)
 			hb.hb_face_destroy(subsetFace)
 
-			return await convert(subsetResult, targetFormat)
+			return targetFormat === 'woff2' ? await toWoff2(subsetResult) : subsetResult
 		} catch (e) {
 			if (subsetFace !== 0) hb.hb_face_destroy(subsetFace)
 			throw e

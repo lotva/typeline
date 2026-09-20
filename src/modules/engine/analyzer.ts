@@ -1,6 +1,6 @@
 import { Font } from 'lib-font'
 
-import { convert, FONT_FORMATS, unsupportedFontError } from './converter'
+import { toSfnt, unsupportedFontError } from './converter'
 
 interface VariableAxis {
 	tag: string
@@ -52,7 +52,7 @@ async function loadFontFromBuffer(
 
 export async function getFontMeta(buffer: ArrayBuffer | Uint8Array): Promise<FontMeta> {
 	const originalByteLength = buffer instanceof ArrayBuffer ? buffer.byteLength : buffer.byteLength
-	const rawBuffer = await convert(buffer, FONT_FORMATS.SFNT)
+	const rawBuffer = await toSfnt(buffer)
 	const sfntBuffer = toStandaloneArrayBuffer(rawBuffer)
 
 	const font = new Font('temp')

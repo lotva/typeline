@@ -129,4 +129,6 @@ export default defineConfig({
 			},
 		},
 	],
+
+	ignorePatterns: ['public/', 'src/modules/engine/woff2-adapter.min.js'],
 })

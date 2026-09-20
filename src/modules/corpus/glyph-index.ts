@@ -1,4 +1,4 @@
-import { URLS } from './config'
+import { URLS } from '@/common/config'
 
 export interface GlyphMeta {
 	codePoint: number

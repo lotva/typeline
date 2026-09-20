@@ -1,7 +1,7 @@
 {
 	"extends": "astro/tsconfigs/strict",
 	"include": [".astro/types.d.ts", "**/*"],
-	"exclude": ["dist"],
+	"exclude": ["dist", "public", "src/modules/engine/woff2-adapter.min.js"],
 	"compilerOptions": {
 		"jsx": "react-jsx",
 		"jsxImportSource": "preact",

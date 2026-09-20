@@ -20,5 +20,5 @@ export default defineConfig({
 		],
 	},
 
-	ignorePatterns: ['pnpm-lock.yaml', 'public/'],
+	ignorePatterns: ['pnpm-lock.yaml', 'public/', 'src/modules/engine/woff2-adapter.min.js'],
 })

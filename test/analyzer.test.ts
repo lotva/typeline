@@ -10,9 +10,30 @@ async function readPublicAsset(name: string) {
 	return new Uint8Array(await readFile(new URL(name, PUBLIC_DIR)))
 }
 
+async function withPublicFetch<T>(run: () => Promise<T>): Promise<T> {
+	const originalFetch = globalThis.fetch
+
+	globalThis.fetch = async (input) => {
+		const url =
+			typeof input === 'string'
+				? input
+				: input instanceof URL
+					? input.pathname
+					: new URL(input.url).pathname
+		const path = url.replace(/^\//, '')
+		return new Response(await readPublicAsset(path))
+	}
+
+	try {
+		return await run()
+	} finally {
+		globalThis.fetch = originalFetch
+	}
+}
+
 test('reads the characters and metadata from a WOFF2 font', async () => {
 	const buffer = await readPublicAsset('martian-mono.woff2')
-	const meta = await getFontMeta(buffer)
+	const meta = await withPublicFetch(() => getFontMeta(buffer))
 
 	deepStrictEqual(meta.format, 'WOFF2')
 	deepStrictEqual(meta.familyName, 'Martian Mono SemiExpanded')

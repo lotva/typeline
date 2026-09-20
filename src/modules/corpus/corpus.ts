@@ -1,7 +1,7 @@
 import type { GlyphDataIndex, LanguageMeta } from './output/glyph-tables'
 import type { FontData, GlyphGroup, LangNode, PresetNode, ScriptGroup } from './types'
 
-import { URLS } from './config'
+import { URLS } from '@/common/config'
 import { GlyphIndex } from './glyph-index'
 
 const CATEGORY_ORDER = [

@@ -2,9 +2,8 @@ import { deepStrictEqual, rejects } from 'node:assert/strict'
 import { test } from 'node:test'
 
 import {
-	convert,
-	FONT_FORMATS,
 	isUnsupportedFontError,
+	toSfnt,
 	UnsupportedFontError,
 } from '../src/modules/engine/converter'
 
@@ -13,7 +12,7 @@ test('rejects legacy Mac TrueType fonts', async () => {
 	const bytes = new Uint8Array([0x74, 0x72, 0x75, 0x65, 0, 0, 0, 0])
 
 	await rejects(
-		() => convert(bytes, FONT_FORMATS.SFNT),
+		() => toSfnt(bytes),
 		(error: unknown) => {
 			deepStrictEqual(isUnsupportedFontError(error), true)
 			if (!(error instanceof UnsupportedFontError)) return false
@@ -28,7 +27,7 @@ test('rejects font collections', async () => {
 	const bytes = new Uint8Array([0x74, 0x74, 0x63, 0x66, 0, 0, 0, 0])
 
 	await rejects(
-		() => convert(bytes, FONT_FORMATS.SFNT),
+		() => toSfnt(bytes),
 		(error: unknown) => {
 			deepStrictEqual(isUnsupportedFontError(error), true)
 			if (!(error instanceof UnsupportedFontError)) return false
