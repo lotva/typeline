@@ -1,0 +1,20 @@
+name: Size Limit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check-size:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/setup@v3
+        with:
+          runtime: node@26
+          cache: true
+
+      - name: Check Size Limit
+        run: pnpm run size

@@ -11,6 +11,7 @@
 		"check:styles": "stylelint \"src/**/*.{astro,css}\"",
 		"check:scripts": "oxlint",
 		"check:types": "astro check",
+		"size": "pnpm build && size-limit",
 		"test": "tsx --test **/*.test.ts"
 	},
 	"dependencies": {
@@ -22,14 +23,14 @@
 		"comlink": "^4.4.2",
 		"lib-font": "^3.0.4",
 		"p-limit": "^7.3.1",
-		"preact": "11.0.0-rc.0",
-		"woff2-encoder": "^2.0.0"
+		"preact": "11.0.0-rc.0"
 	},
 	"devDependencies": {
 		"@commitlint/cli": "^21.2.1",
 		"@commitlint/config-conventional": "^21.2.0",
 		"@commitlint/types": "^21.2.0",
 		"@csstools/postcss-global-data": "^4.0.0",
+		"@size-limit/file": "^14.0.0",
 		"@unocss/astro": "^66.7.5",
 		"@vite-pwa/astro": "^1.2.0",
 		"harfbuzzjs": "^1.6.0",
@@ -42,6 +43,7 @@
 		"postcss-mixins": "^12.1.2",
 		"prettier": "^3.9.6",
 		"prettier-plugin-astro": "^0.14.1",
+		"size-limit": "^14.0.0",
 		"stylelint": "^17.14.1",
 		"stylelint-config-astro": "^2.0.0",
 		"stylelint-config-clean-order": "^10.0.0",
@@ -53,6 +55,28 @@
 		"vite-plugin-pwa": "^1.3.0",
 		"workbox-window": "^7.4.1"
 	},
+	"size-limit": [
+		{
+			"name": "JS",
+			"path": "dist/_astro/*.js",
+			"limit": "80 kB"
+		},
+		{
+			"name": "CSS",
+			"path": "dist/_astro/*.css",
+			"limit": "8 kB"
+		},
+		{
+			"name": "script-meta",
+			"path": "dist/script-meta.json",
+			"limit": "110 kB"
+		},
+		{
+			"name": "glyph-index",
+			"path": "dist/glyph-index.bin",
+			"limit": "80 kB"
+		}
+	],
 	"engines": {
 		"node": ">=26"
 	},
