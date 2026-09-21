@@ -1,12 +1,10 @@
 import { URLS } from '@/common/config'
 
-import createWoff2Module from './woff2-adapter.min.js'
+import { getWoff2 } from './woff2'
 
 export type FontInput = ArrayBuffer | Uint8Array
 
 export type FontFormat = 'sfnt' | 'woff2'
-
-type Woff2Module = Awaited<ReturnType<typeof createWoff2Module>>
 
 export const UNSUPPORTED_FONT_REASONS = [
 	'mac-truetype',
@@ -74,44 +72,22 @@ function detectFontFormat(data: Uint8Array): FontFormat {
 	throw new Error('Unrecognized font signature')
 }
 
-let woff2Cache: Woff2Module | null = null
-let woff2Promise: Promise<Woff2Module> | null = null
-
-async function loadWoff2(wasmUrl: string): Promise<Woff2Module> {
-	if (woff2Cache) return woff2Cache
-
-	const response = await fetch(wasmUrl)
-	if (!response.ok) throw new Error(`Failed to fetch WASM from ${wasmUrl}`)
-
-	const wasmBinary = await response.arrayBuffer()
-	const module = await createWoff2Module({ wasmBinary })
-	woff2Cache = module
-	return module
-}
-
-function getWoff2() {
-	return (woff2Promise ??= loadWoff2(URLS.WOFF2_WASM).catch((error) => {
-		woff2Promise = null
-		throw error
-	}))
-}
-
 /** WOFF2 or SFNT → SFNT. */
 export async function toSfnt(input: FontInput): Promise<Uint8Array> {
 	const buffer = asUint8Array(input)
 	const format = detectFontFormat(buffer)
 	if (format === 'sfnt') return buffer
 
-	const woff2 = await getWoff2()
+	const woff2 = await getWoff2(URLS.WOFF2_WASM)
 	const result = woff2.decompress(buffer)
 	if (!result) throw new Error('Failed to decompress the font data.')
-	return Uint8Array.from(result)
+	return result
 }
 
 /** SFNT → WOFF2. */
 export async function toWoff2(sfnt: Uint8Array): Promise<Uint8Array> {
-	const woff2 = await getWoff2()
+	const woff2 = await getWoff2(URLS.WOFF2_WASM)
 	const result = woff2.compress(sfnt)
 	if (!result) throw new Error('Failed to compress the font data.')
-	return Uint8Array.from(result)
+	return result
 }

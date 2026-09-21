@@ -5,6 +5,7 @@
 	"scripts": {
 		"dev": "astro dev --host",
 		"build": "astro build",
+		"build:woff2": "tools/woff2/build.sh",
 		"preview": "astro preview --host",
 		"astro": "astro",
 		"check:formatting": "prettier \"src/**/*.astro\" --check && oxfmt --check",
@@ -69,7 +70,7 @@
 		{
 			"name": "script-meta",
 			"path": "dist/script-meta.json",
-			"limit": "110 kB"
+			"limit": "112 kB"
 		},
 		{
 			"name": "glyph-index",

@@ -1,11 +1,43 @@
 import { deepStrictEqual, rejects } from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 
 import {
 	isUnsupportedFontError,
 	toSfnt,
+	toWoff2,
 	UnsupportedFontError,
 } from '../src/modules/engine/converter'
+
+const PUBLIC_DIR = new URL('../public/', import.meta.url)
+
+async function readPublicAsset(name: string) {
+	return new Uint8Array(await readFile(new URL(name, PUBLIC_DIR)))
+}
+
+async function withWoff2Fetch<T>(run: () => Promise<T>): Promise<T> {
+	const originalFetch = globalThis.fetch
+	globalThis.fetch = async () =>
+		new Response(await readPublicAsset('woff2.wasm'), {
+			headers: { 'Content-Type': 'application/wasm' },
+		})
+
+	try {
+		return await run()
+	} finally {
+		globalThis.fetch = originalFetch
+	}
+}
+
+test('round-trips WOFF2 through the standalone WASM codec', async () => {
+	const woff2 = await readPublicAsset('martian-mono.woff2')
+	const sfnt = await withWoff2Fetch(() => toSfnt(woff2))
+	const rebuiltWoff2 = await toWoff2(sfnt)
+	const rebuiltSfnt = await toSfnt(rebuiltWoff2)
+
+	deepStrictEqual(new TextDecoder().decode(rebuiltWoff2.subarray(0, 4)), 'wOF2')
+	deepStrictEqual(rebuiltSfnt, sfnt)
+})
 
 test('rejects legacy Mac TrueType fonts', async () => {
 	// 'true', legacy Mac TrueType signature
