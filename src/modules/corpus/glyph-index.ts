@@ -85,21 +85,21 @@ export class GlyphIndex {
 	}
 
 	lookup(cp: number): GlyphMeta | null {
-		const off = this._bsearch(cp)
+		const off = this.binarySearch(cp)
 		if (off < 0) return null
-		return this._readRecord(cp, off)
+		return this.readRecord(cp, off)
 	}
 
 	lookupMany(cps: number[]): Map<number, GlyphMeta> {
 		const result = new Map<number, GlyphMeta>()
 		for (const cp of cps) {
-			const off = this._bsearch(cp)
-			if (off >= 0) result.set(cp, this._readRecord(cp, off))
+			const off = this.binarySearch(cp)
+			if (off >= 0) result.set(cp, this.readRecord(cp, off))
 		}
 		return result
 	}
 
-	private _bsearch(cp: number): number {
+	private binarySearch(cp: number): number {
 		const { buf, dataStart, recordCount } = this
 
 		let lo = 0,
@@ -117,7 +117,7 @@ export class GlyphIndex {
 		return -1
 	}
 
-	private _readRecord(codePoint: number, off: number): GlyphMeta {
+	private readRecord(codePoint: number, off: number): GlyphMeta {
 		const { buf, scriptNames, categoryNames, subCatNames } = this
 
 		const scriptId = buf[off + 3]
@@ -127,7 +127,7 @@ export class GlyphIndex {
 		return {
 			category: catId === NO_VALUE ? null : categoryNames[catId],
 			char: String.fromCodePoint(codePoint),
-			codePoint: codePoint,
+			codePoint,
 			script: scriptId === NO_VALUE ? null : scriptNames[scriptId],
 			subCategory: subCatId === NO_VALUE ? null : subCatNames[subCatId],
 			unicode: `U+${codePoint.toString(16).toUpperCase().padStart(4, '0')}`,

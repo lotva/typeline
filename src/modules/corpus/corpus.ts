@@ -1,6 +1,6 @@
 import { URLS } from '@/common/config'
 
-import type { GlyphDataIndex, LanguageMeta } from './output/glyph-tables'
+import type { GlyphDataIndex, LanguageMeta } from './glyph-tables.gen'
 import type { FontData, GlyphGroup, LangNode, PresetNode, ScriptGroup } from './types'
 
 import { GlyphIndex } from './glyph-index'
@@ -47,9 +47,9 @@ export class Corpus {
 
 	analyze(codePoints: Set<number>): FontData {
 		return {
-			glyphGroups: this._buildGlyphGroups(codePoints),
-			presets: this._buildPresets(codePoints),
-			scriptGroups: this._buildScriptGroups(codePoints),
+			glyphGroups: this.buildGlyphGroups(codePoints),
+			presets: this.buildPresets(codePoints),
+			scriptGroups: this.buildScriptGroups(codePoints),
 		}
 	}
 
@@ -57,12 +57,12 @@ export class Corpus {
 	private static readonly PRESET_MIN_MATCH_COUNT = 30
 	private static readonly FUNCTIONAL_PRESETS = new Set(['Math', 'Symbols', 'Punctuation'])
 
-	private _buildPresets(fontCPs: Set<number>): PresetNode[] {
+	private buildPresets(fontCPs: Set<number>): PresetNode[] {
 		const { punctuation } = this.meta
 		const result: PresetNode[] = []
 
 		for (const [presetId, preset] of Object.entries(this.meta.presets)) {
-			const presetCPs = [...preset.codePoints].map((c) => c.codePointAt(0)!)
+			const presetCPs = Array.from(preset.codePoints, (c) => c.codePointAt(0)!)
 			const inFont = presetCPs.filter((cp) => fontCPs.has(cp))
 
 			if (inFont.length === 0) continue
@@ -80,7 +80,7 @@ export class Corpus {
 				? presetCPs
 				: [
 						...presetCPs,
-						...[...(punctuation.perScript[preset.group] ?? '')].map((c) => c.codePointAt(0)!),
+						...Array.from(punctuation.perScript[preset.group] ?? '', (c) => c.codePointAt(0)!),
 					].filter((cp) => fontCPs.has(cp))
 
 			result.push({
@@ -96,12 +96,12 @@ export class Corpus {
 		return result
 	}
 
-	private _buildScriptGroups(fontCPs: Set<number>): ScriptGroup[] {
+	private buildScriptGroups(fontCPs: Set<number>): ScriptGroup[] {
 		const { languages } = this.meta
 		const byPreset = new Map<string, LangNode[]>()
 
 		for (const [langId, lang] of Object.entries(languages)) {
-			for (const node of this._buildLangNodes(langId, lang, fontCPs)) {
+			for (const node of this.buildLangNodes(langId, lang, fontCPs)) {
 				if (!byPreset.has(node.topPreset)) byPreset.set(node.topPreset, [])
 				byPreset.get(node.topPreset)!.push(node)
 			}
@@ -131,17 +131,17 @@ export class Corpus {
 		return result.toSorted((a, b) => b.totalSupported - a.totalSupported)
 	}
 
-	private static readonly MEANINGFUL_AUX_THRESHOLD = 4
-
-	private _buildLangNodes(langId: string, lang: LanguageMeta, fontCPs: Set<number>): LangNode[] {
+	private buildLangNodes(langId: string, lang: LanguageMeta, fontCPs: Set<number>): LangNode[] {
 		const nodes: LangNode[] = []
 
-		const baseCPs = [...lang.base].map((c) => c.codePointAt(0)!)
-		const baseSupported = baseCPs.every((cp) => fontCPs.has(cp))
+		const baseCPs = Array.from(lang.base, (c) => c.codePointAt(0)!)
+		const markCPs = Array.from(lang.marks ?? '', (c) => c.codePointAt(0)!)
+		const requiredCPs = [...baseCPs, ...markCPs]
+		const baseSupported = requiredCPs.every((cp) => fontCPs.has(cp))
 
 		if (!baseSupported) return nodes
 
-		const baseCPSet = new Set(baseCPs)
+		const baseCPSet = new Set(requiredCPs)
 
 		const auxNewCPs: number[] = []
 		if (lang.auxiliary) {
@@ -168,11 +168,14 @@ export class Corpus {
 		}
 
 		const auxInFont = auxNewCPs.filter((cp) => fontCPs.has(cp))
-		const isMeaningfulAux = auxInFont.length >= Corpus.MEANINGFUL_AUX_THRESHOLD
+		const punctCPs = this.punctuationCPs(langId, lang.topPreset, fontCPs)
+		const optionalCPs = lang.optional
+			? Array.from(lang.optional, (c) => c.codePointAt(0)!).filter(
+					(cp) => fontCPs.has(cp) && !baseCPSet.has(cp),
+				)
+			: []
 
-		const baseSubsetCPs = new Set(
-			[...baseCPs, ...(isMeaningfulAux ? [] : auxInFont)].filter((cp) => fontCPs.has(cp)),
-		)
+		const baseSubsetCPs = new Set([...requiredCPs, ...punctCPs, ...optionalCPs])
 
 		nodes.push({
 			id: langId,
@@ -184,13 +187,13 @@ export class Corpus {
 			topPreset: lang.topPreset,
 		})
 
-		if (isMeaningfulAux) {
+		if (auxInFont.length > 0) {
 			nodes.push({
 				id: `${langId}__aux`,
 				isTop: false,
 				label: `${lang.label} Auxiliary`,
 				population: lang.population,
-				subsetCPs: new Set(auxInFont.filter((cp) => fontCPs.has(cp))),
+				subsetCPs: new Set(auxInFont),
 				supported: auxInFont.length === auxNewCPs.length,
 				topPreset: lang.topPreset,
 			})
@@ -199,7 +202,23 @@ export class Corpus {
 		return nodes
 	}
 
-	private _buildGlyphGroups(codePoints: Set<number>): GlyphGroup[] {
+	private punctuationCPs(langId: string, topPreset: string, fontCPs: Set<number>): number[] {
+		const { punctuation, presets } = this.meta
+		const group = presets[topPreset]?.group
+		const chars = (punctuation.perScript[group] ?? '') + (punctuation.perLanguage[langId] ?? '')
+
+		const cps: number[] = []
+		const seen = new Set<number>()
+		for (const ch of chars) {
+			const cp = ch.codePointAt(0)!
+			if (seen.has(cp) || !fontCPs.has(cp)) continue
+			seen.add(cp)
+			cps.push(cp)
+		}
+		return cps
+	}
+
+	private buildGlyphGroups(codePoints: Set<number>): GlyphGroup[] {
 		const sorted = [...codePoints].toSorted((a, b) => a - b)
 		const metaMap = this.index.lookupMany(sorted)
 		const groups = new Map<string, GlyphGroup>()
@@ -214,7 +233,7 @@ export class Corpus {
 			if (!groups.has(key)) {
 				const label =
 					isLetter && script
-						? (this.meta.presets[this._scriptToPreset(script)]?.label ?? script)
+						? (this.meta.presets[this.scriptToPreset(script)]?.label ?? script)
 						: category
 				groups.set(key, { glyphs: [], label })
 			}
@@ -245,11 +264,18 @@ export class Corpus {
 		})
 	}
 
-	private _scriptToPreset(script: string): string {
+	private scriptToPreset(script: string): string {
 		const map: Record<string, string> = {
+			adlam: 'Adlam',
 			arabic: 'Arabic',
 			armenian: 'Armenian',
+			balinese: 'Balinese',
+			bamum: 'Bamum',
+			batak: 'Batak',
 			bengali: 'Bengali',
+			buginese: 'Buginese',
+			chakma: 'Chakma',
+			cherokee: 'Cherokee',
 			cyrillic: 'Cyrillic',
 			devanagari: 'Devanagari',
 			ethiopic: 'Ethiopic',
@@ -259,21 +285,36 @@ export class Corpus {
 			gurmukhi: 'Gurmukhi',
 			han: 'Han',
 			hangul: 'Hangul',
+			hanunoo: 'Hanunoo',
 			hebrew: 'Hebrew',
+			javanese: 'Javanese',
 			kana: 'Kana',
 			kannada: 'Kannada',
 			khmer: 'Khmer',
 			lao: 'Lao',
 			latin: 'Latin',
 			malayalam: 'Malayalam',
+			mongolian: 'Mongolian',
 			myanmar: 'Myanmar',
+			nandinagari: 'Nandinagari',
+			nko: 'Nko',
+			ol_chiki: 'Ol Chiki',
 			oriya: 'Oriya',
 			sinhala: 'Sinhala',
+			sundanese: 'Sundanese',
+			sunuwar: 'Sunuwar',
+			syriac: 'Syriac',
+			tai_tham: 'Tai Tham',
 			tamil: 'Tamil',
+			tangsa: 'Tangsa',
 			telugu: 'Telugu',
+			thaana: 'Thaana',
 			thai: 'Thai',
 			tibetan: 'Tibetan',
 			tifinagh: 'Tifinagh',
+			toto: 'Toto',
+			vai: 'Vai',
+			yi: 'Yi',
 		}
 		return map[script] ?? script
 	}

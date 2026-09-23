@@ -123,7 +123,7 @@ export default defineConfig({
 
 	overrides: [
 		{
-			files: ['test/**/*.ts'],
+			files: ['**/*.test.ts'],
 			rules: {
 				'typescript/no-floating-promises': 'off',
 			},

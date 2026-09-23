@@ -1,0 +1,2 @@
+gflanguages==0.7.11
+unicodedata2==18.0.0

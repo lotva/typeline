@@ -5,6 +5,7 @@
 	"scripts": {
 		"dev": "astro dev --host",
 		"build": "astro build",
+		"build:glyph-data": "node tools/glyph-data/build.mjs",
 		"build:woff2": "tools/woff2/build.sh",
 		"preview": "astro preview --host",
 		"astro": "astro",
@@ -13,7 +14,7 @@
 		"check:scripts": "oxlint",
 		"check:types": "astro check",
 		"size": "pnpm build && size-limit",
-		"test": "tsx --test **/*.test.ts"
+		"test": "tsx --test test/*.test.ts tools/**/*.test.ts"
 	},
 	"dependencies": {
 		"@astrojs/check": "^0.9.10",
