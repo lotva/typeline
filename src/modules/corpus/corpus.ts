@@ -1,6 +1,6 @@
 import { URLS } from '@/common/config'
 
-import type { GlyphDataIndex, LanguageMeta } from './glyph-tables.gen'
+import type { GlyphDataIndex, LanguageMeta, PresetMeta } from './glyph-tables.gen'
 import type { FontData, GlyphGroup, LangNode, PresetNode, ScriptGroup } from './types'
 
 import { GlyphIndex } from './glyph-index'
@@ -14,6 +14,16 @@ const CATEGORY_ORDER = [
 	'Other',
 	'Uncategorised',
 ]
+
+function expandRanges(ranges: PresetMeta['ranges'], available?: ReadonlySet<number>): number[] {
+	const codePoints = []
+	for (const [start, end] of ranges) {
+		for (let codePoint = start; codePoint <= end; codePoint++) {
+			if (!available || available.has(codePoint)) codePoints.push(codePoint)
+		}
+	}
+	return codePoints
+}
 
 function isGlyphDataIndex(value: unknown): value is GlyphDataIndex {
 	return typeof value === 'object' && value !== null && 'presets' in value && 'languages' in value
@@ -62,24 +72,23 @@ export class Corpus {
 		const result: PresetNode[] = []
 
 		for (const [presetId, preset] of Object.entries(this.meta.presets)) {
-			const presetCPs = Array.from(preset.codePoints, (c) => c.codePointAt(0)!)
-			const inFont = presetCPs.filter((cp) => fontCPs.has(cp))
+			const inFont = expandRanges(preset.ranges, fontCPs)
 
 			if (inFont.length === 0) continue
 
 			const isFunctional = Corpus.FUNCTIONAL_PRESETS.has(presetId)
 
 			if (!isFunctional) {
-				const coverage = inFont.length / presetCPs.length
+				const coverage = inFont.length / preset.codePointCount
 				const meetsCoverage = coverage >= Corpus.PRESET_COVERAGE_THRESHOLD
 				const meetsMinCount = inFont.length >= Corpus.PRESET_MIN_MATCH_COUNT
 				if (!meetsCoverage && !meetsMinCount) continue
 			}
 
 			const codePointsToAdd = isFunctional
-				? presetCPs
+				? expandRanges(preset.ranges)
 				: [
-						...presetCPs,
+						...inFont,
 						...Array.from(punctuation.perScript[preset.group] ?? '', (c) => c.codePointAt(0)!),
 					].filter((cp) => fontCPs.has(cp))
 

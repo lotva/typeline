@@ -42,17 +42,32 @@ function buildSignificantCPs(allCPs, recordsByCp) {
 	})
 }
 
+function codePointsToRanges(codePoints) {
+	const ranges = []
+	for (const codePoint of codePoints) {
+		const last = ranges.at(-1)
+		if (last && codePoint === last[1] + 1) last[1] = codePoint
+		else ranges.push([codePoint, codePoint])
+	}
+	return ranges
+}
+
+function presetMeta(name, codePoints) {
+	return {
+		codePointCount: codePoints.length,
+		description: PRESET_DESCRIPTIONS[name] ?? null,
+		group: PRESET_GROUP[name],
+		label: name,
+		ranges: codePointsToRanges(codePoints),
+	}
+}
+
 function buildPresets(records, recordsByCp) {
 	const presets = {}
 	for (const [name, unicodeRange] of Object.entries(PRESETS_UNICODE)) {
 		const allCPs = parseUnicodeRange(unicodeRange)
 		const sigCPs = buildSignificantCPs([...allCPs], recordsByCp)
-		presets[name] = {
-			codePoints: sigCPs.map((cp) => String.fromCodePoint(cp)).join(''),
-			description: PRESET_DESCRIPTIONS[name] ?? null,
-			group: PRESET_GROUP[name],
-			label: name,
-		}
+		presets[name] = presetMeta(name, sigCPs)
 	}
 	const codePointsByScript = new Map()
 	for (const [cp, script] of records) {
@@ -64,22 +79,16 @@ function buildPresets(records, recordsByCp) {
 		const cps = buildSignificantCPs(codePointsByScript.get(group) ?? [], recordsByCp)
 		if (cps.length === 0) throw new Error(`No Unicode codepoints found for ${name}`)
 		presets[name] = {
-			codePoints: cps.map((cp) => String.fromCodePoint(cp)).join(''),
+			...presetMeta(name, cps),
 			description: `${name} script`,
 			group,
-			label: name,
 		}
 	}
 
 	const punctCommonCPs = [...new Set(Array.from(PUNCTUATION.common, (c) => c.codePointAt(0)))]
 		.filter((cp) => cp >= 0x0020)
 		.toSorted((a, b) => a - b)
-	presets.Punctuation = {
-		codePoints: punctCommonCPs.map((cp) => String.fromCodePoint(cp)).join(''),
-		description: 'Common punctuation, dashes, quotes, and spaces',
-		group: 'punctuation',
-		label: 'Punctuation',
-	}
+	presets.Punctuation = presetMeta('Punctuation', punctCommonCPs)
 
 	return presets
 }

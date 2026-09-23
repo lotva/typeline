@@ -95,8 +95,9 @@ export interface PresetMeta {
 	group: string
 	/** Short description for the UI tooltip. */
 	description: string | null
-	/** Significant codepoints used to calculate preset coverage. */
-	codePoints: string
+	/** Inclusive codepoint ranges used for coverage and subsetting. */
+	ranges: Array<[start: number, end: number]>
+	codePointCount: number
 }
 
 export interface LanguageMeta {

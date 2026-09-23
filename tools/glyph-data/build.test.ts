@@ -12,6 +12,11 @@ async function readPublicAsset(name: string) {
 	return new Uint8Array(await readFile(new URL(name, PUBLIC_DIR)))
 }
 
+function presetIncludes(preset: { ranges: number[][] }, char: string) {
+	const codePoint = char.codePointAt(0)!
+	return preset.ranges.some(([start, end]) => codePoint >= start && codePoint <= end)
+}
+
 test('keeps Cyrillic currencies on the language, not the whole script', () => {
 	deepStrictEqual(meta.punctuation.perScript.cyrillic?.includes('₽') ?? false, false)
 	ok(meta.punctuation.perLanguage.ru_Cyrl.includes('₽'))
@@ -65,32 +70,53 @@ test('includes every gflanguages script with a base exemplar', () => {
 
 test('uses Unicode 18 for generated presets and the glyph index', async () => {
 	deepStrictEqual(meta.unicodeVersion, '18.0.0')
-	ok(meta.presets['Cyrillic Extended'].codePoints.includes('\u1C89'))
-	ok(meta.presets['Cyrillic Extended'].codePoints.includes('\u1C8A'))
+	ok(presetIncludes(meta.presets['Cyrillic Extended'], '\u1C89'))
+	ok(presetIncludes(meta.presets['Cyrillic Extended'], '\u1C8A'))
+
+	const indexBytes = await readPublicAsset('glyph-index.bin')
+	deepStrictEqual(new TextDecoder().decode(indexBytes.subarray(0, 4)), 'TGLI')
+	ok(indexBytes.byteLength < 30_000)
 
 	const { GlyphIndex } = await import('../../src/modules/corpus/glyph-index')
 	const originalFetch = globalThis.fetch
-	globalThis.fetch = async () => new Response(await readPublicAsset('glyph-index.bin'))
+	globalThis.fetch = async () => new Response(indexBytes)
 	try {
 		const index = await GlyphIndex.initialize()
 		deepStrictEqual(index.lookup(0x1c89)?.script, 'cyrillic')
 		deepStrictEqual(index.lookup(0x11bc0)?.script, 'sunuwar')
+		deepStrictEqual(index.lookup(0x4e00)?.script, 'han')
+		deepStrictEqual(index.lookup(0x9fff)?.script, 'han')
+		deepStrictEqual(index.lookup(0x0378), null)
 	} finally {
 		globalThis.fetch = originalFetch
 	}
 })
 
 test('does not overlap Vietnamese unique letters with Latin Extended', () => {
-	const latinExt = new Set(meta.presets['Latin Extended'].codePoints)
+	const latinExt = meta.presets['Latin Extended']
 	for (let cp = 0x1ea0; cp <= 0x1ef9; cp++) {
-		deepStrictEqual(latinExt.has(String.fromCodePoint(cp)), false)
+		deepStrictEqual(presetIncludes(latinExt, String.fromCodePoint(cp)), false)
 	}
-	ok(meta.presets.Vietnamese.codePoints.includes('\u1EA0'))
+	ok(presetIncludes(meta.presets.Vietnamese, '\u1EA0'))
+})
+
+test('stores every preset as sorted non-overlapping ranges', () => {
+	for (const [id, preset] of Object.entries(meta.presets)) {
+		let previousEnd = -1
+		let count = 0
+		for (const [start, end] of preset.ranges) {
+			ok(start > previousEnd, id)
+			ok(end >= start, id)
+			count += end - start + 1
+			previousEnd = end
+		}
+		deepStrictEqual(count, preset.codePointCount, id)
+	}
 })
 
 test('keeps Latin letters after the Vietnamese block in Latin Extended', () => {
-	ok(meta.presets['Latin Extended'].codePoints.includes('\u1EFA'))
-	ok(meta.presets['Latin Extended'].codePoints.includes('\u1EFF'))
+	ok(presetIncludes(meta.presets['Latin Extended'], '\u1EFA'))
+	ok(presetIncludes(meta.presets['Latin Extended'], '\u1EFF'))
 })
 
 test('pairs distant Cherokee case counterparts', () => {
@@ -101,8 +127,8 @@ test('pairs distant Cherokee case counterparts', () => {
 })
 
 test('keeps Armenian ligatures in the Armenian block, not Latin', () => {
-	ok(!meta.presets.Armenian.codePoints.includes('\uFB00'))
-	ok(meta.presets.Armenian.codePoints.includes('\uFB13'))
+	ok(!presetIncludes(meta.presets.Armenian, '\uFB00'))
+	ok(presetIncludes(meta.presets.Armenian, '\uFB13'))
 })
 
 test('groups Japanese with Han and ships a Vietnamese preset', () => {
@@ -166,7 +192,7 @@ test('maps not_required letters to optional without adding them back through cas
 
 test('keeps plus in shared punctuation and the number sign with Russian', () => {
 	ok(meta.punctuation.common.includes('+'))
-	ok(meta.presets.Punctuation.codePoints.includes('+'))
+	ok(presetIncludes(meta.presets.Punctuation, '+'))
 	ok(Object.values(meta.punctuation.perLanguage).every((chars) => !chars.includes('+')))
 	ok(meta.punctuation.perLanguage.ru_Cyrl.includes('№'))
 })
@@ -176,7 +202,7 @@ test('keeps the full shared typographic set in Punctuation', () => {
 		'•·≠≤≥±×÷←↑→↓↔↕↖↗↘↙\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A'
 	for (const char of expected) {
 		ok(meta.punctuation.common.includes(char), `missing U+${char.codePointAt(0)!.toString(16)}`)
-		ok(meta.presets.Punctuation.codePoints.includes(char))
+		ok(presetIncludes(meta.presets.Punctuation, char))
 	}
 })
 
@@ -194,10 +220,10 @@ test('does not repeat shared punctuation in script or language extras', () => {
 })
 
 test('keeps ordinary spaces in presets and shared punctuation', () => {
-	ok(meta.presets.Latin.codePoints.includes(' '))
-	ok(meta.presets['Latin Supplement'].codePoints.includes('\u00A0'))
-	ok(meta.presets.Han.codePoints.includes('\u3000'))
-	ok(meta.presets.Punctuation.codePoints.includes(' '))
+	ok(presetIncludes(meta.presets.Latin, ' '))
+	ok(presetIncludes(meta.presets['Latin Supplement'], '\u00A0'))
+	ok(presetIncludes(meta.presets.Han, '\u3000'))
+	ok(presetIncludes(meta.presets.Punctuation, ' '))
 	ok(meta.punctuation.common.includes(' '))
 })
 
@@ -221,7 +247,7 @@ test('does not require Mtavruli for Georgian', () => {
 test('keeps Arabic punctuation specific to its script', () => {
 	ok(meta.punctuation.perScript.arabic.includes('\u060C'))
 	ok(meta.punctuation.perScript.arabic.includes('\u061F'))
-	ok(meta.presets.Punctuation.codePoints.includes(','))
+	ok(presetIncludes(meta.presets.Punctuation, ','))
 })
 
 test('uses locale-sensitive case pairs for Turkish', () => {
@@ -233,10 +259,10 @@ test('uses locale-sensitive case pairs for Turkish', () => {
 })
 
 test('keeps ZWNJ and ZWJ in script extras, outside preset coverage', () => {
-	ok(!meta.presets.Hebrew.codePoints.includes('\u200C'))
-	ok(!meta.presets.Hebrew.codePoints.includes('\u200D'))
-	ok(!meta.presets.Arabic.codePoints.includes('\u200C'))
-	ok(!meta.presets.Devanagari.codePoints.includes('\u200C'))
+	ok(!presetIncludes(meta.presets.Hebrew, '\u200C'))
+	ok(!presetIncludes(meta.presets.Hebrew, '\u200D'))
+	ok(!presetIncludes(meta.presets.Arabic, '\u200C'))
+	ok(!presetIncludes(meta.presets.Devanagari, '\u200C'))
 	ok(meta.punctuation.perScript.hebrew.includes('\u200C'))
 	ok(meta.punctuation.perScript.arabic.includes('\u200D'))
 	ok(meta.punctuation.perScript.devanagari.includes('\u200C'))

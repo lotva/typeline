@@ -11,7 +11,7 @@ import { buildPresets } from './presets.mjs'
 import { clonePunctuation } from './punctuation.mjs'
 import { buildUnicodeRecords, loadLanguages } from './source-data.mjs'
 
-const DATA_VERSION = 5
+const DATA_VERSION = 6
 const UNICODE_VERSION = '18.0.0'
 const OUT_META = fileURLToPath(new URL('../../public/script-meta.json', import.meta.url))
 const OUT_BIN = fileURLToPath(new URL('../../public/glyph-index.bin', import.meta.url))
@@ -69,11 +69,11 @@ function writeMetadata(meta) {
 }
 
 function writeIndex(records) {
-	const { bin, sL, cL, scL } = buildBin(records)
+	const { bin, rangeCount, sL, cL, scL } = buildBin(records)
 	writeFile(OUT_BIN, bin)
 	writeFile(OUT_TS, genTS(sL, cL, scL))
 	console.log(
-		`✅  glyph-index.bin    ${(bin.byteLength / 1024).toFixed(1)} KB  (${records.length} codepoints)`,
+		`✅  glyph-index.bin    ${(bin.byteLength / 1024).toFixed(1)} KB  (${rangeCount} ranges, ${records.length} codepoints)`,
 	)
 	console.log('✅  glyph-tables.gen.ts')
 }

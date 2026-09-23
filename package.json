@@ -71,12 +71,12 @@
 		{
 			"name": "script-meta",
 			"path": "dist/script-meta.json",
-			"limit": "112 kB"
+			"limit": "80 kB"
 		},
 		{
 			"name": "glyph-index",
 			"path": "dist/glyph-index.bin",
-			"limit": "80 kB"
+			"limit": "10 kB"
 		}
 	],
 	"engines": {

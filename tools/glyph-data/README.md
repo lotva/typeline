@@ -18,10 +18,10 @@ Set `PYTHON` to the interpreter containing those packages if it differs from `py
 ## Files
 
 - `preset-config.mjs`, `language-config.mjs`, and `punctuation.mjs` hold curated ranges, script mappings, and punctuation rules.
-- `presets.mjs` and `languages.mjs` turn those sources into the public metadata.
+- `presets.mjs` stores preset coverage as inclusive codepoint ranges; `languages.mjs` builds the language metadata.
 - `gfl_export.py` reads the pinned `gflanguages` release.
 - `unicode_index.py` reads `Scripts-18.0.0.txt` and the pinned `unicodedata2` release.
-- `glyph-index.mjs` writes the binary index; `glyph-tables.mjs` writes its TypeScript names and types.
+- `glyph-index.mjs` groups adjacent codepoints with identical properties into binary ranges; `glyph-tables.mjs` writes the matching TypeScript names and types.
 - `build.mjs` is the command entry point and writes `public/script-meta.json`, `public/glyph-index.bin`, and `src/modules/corpus/glyph-tables.gen.ts`.
 
 The generator intentionally preserves the order of languages, presets, and index tables. Changes to generated output should be reviewed together with source changes.
