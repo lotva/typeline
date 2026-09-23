@@ -46,7 +46,8 @@ export function Stats({ isGeneratingDelayed }: { isGeneratingDelayed: ReadonlySi
 	const sourceSizes = { result: sourceSize, source: sourceSize }
 	const sizes = isSelectionEmpty ? sourceSizes : (lastBuiltSizes.current ?? sourceSizes)
 	const source = formatFilesize(sizes.source)
-	const size = formatFilesize(sizes.result, source.unit)
+	const result = formatFilesize(sizes.result)
+	const hasSharedUnit = source.unit === result.unit
 
 	const savingsPercent = (() => {
 		if (!sizes.result || !sizes.source) return '0'
@@ -69,10 +70,11 @@ export function Stats({ isGeneratingDelayed }: { isGeneratingDelayed: ReadonlySi
 
 			<span>
 				<span class="whitespace-nowrap">
-					<Crossfade contentKey={size.value}>{size.value}</Crossfade>
-					{' of '}
-					<Crossfade contentKey={source.value}>{source.value}</Crossfade>
-					{` ${source.unit}`}
+					<Crossfade contentKey={`${source.value}-${source.unit}`}>{source.value}</Crossfade>
+					{!hasSharedUnit && ` ${source.unit}`}
+					{' → '}
+					<Crossfade contentKey={`${result.value}-${result.unit}`}>{result.value}</Crossfade>
+					{` ${result.unit}`}
 				</span>
 
 				<>
