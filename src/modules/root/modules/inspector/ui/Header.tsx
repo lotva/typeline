@@ -1,18 +1,23 @@
-import type { ComponentChildren } from 'preact'
+import type { ComponentChildren, TargetedKeyboardEvent } from 'preact'
 
 import { useComputed } from '@preact/signals'
 
 import { merge } from '@/common/lib/merge'
 import { workspaceStore } from '@/modules/root/model/workspace'
 
+import { EDITOR_TABS, editorTabId, editorTabPanelId, type EditorTabId } from '../config/tabs'
 import s from './Header.module.css'
 
 export function Header({
+	activeTab,
 	class: className,
 	leading,
+	onTabChange,
 }: {
+	activeTab: EditorTabId
 	class?: string
 	leading?: ComponentChildren
+	onTabChange: (tab: EditorTabId) => void
 }) {
 	const meta = useComputed(() => workspaceStore.fontMeta.value)
 
@@ -31,6 +36,32 @@ export function Header({
 
 	if (!meta.value) return
 
+	const onTabKeyDown = (event: TargetedKeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
+		let nextIndex: number | undefined
+
+		switch (event.key) {
+			case 'ArrowLeft':
+				nextIndex = (currentIndex - 1 + EDITOR_TABS.length) % EDITOR_TABS.length
+				break
+			case 'ArrowRight':
+				nextIndex = (currentIndex + 1) % EDITOR_TABS.length
+				break
+			case 'End':
+				nextIndex = EDITOR_TABS.length - 1
+				break
+			case 'Home':
+				nextIndex = 0
+				break
+		}
+
+		if (nextIndex == null) return
+		event.preventDefault()
+		onTabChange(EDITOR_TABS[nextIndex].id)
+
+		const nextTab = event.currentTarget.parentElement?.children.item(nextIndex)
+		if (nextTab instanceof HTMLButtonElement) nextTab.focus()
+	}
+
 	return (
 		<header class={merge(s.header, className)}>
 			<div class={s.meta}>
@@ -45,38 +76,30 @@ export function Header({
 
 			<div class={s.scroller}>
 				<div
-					class={s.control}
+					class={s.tablist}
 					role="tablist"
+					aria-label="Font editor"
 				>
-					<button
-						class={s.trigger}
-						type="button"
-						role="tab"
-						aria-selected={true}
-					>
-						Subset
-					</button>
-					<button
-						class={s.trigger}
-						type="button"
-						role="tab"
-					>
-						Layout features
-					</button>
-					<button
-						class={s.trigger}
-						type="button"
-						role="tab"
-					>
-						Variable instances
-					</button>
-					<button
-						class={s.trigger}
-						type="button"
-						role="tab"
-					>
-						CSS
-					</button>
+					{EDITOR_TABS.map((tab, index) => {
+						const selected = tab.id === activeTab
+
+						return (
+							<button
+								key={tab.id}
+								id={editorTabId(tab.id)}
+								class={s.trigger}
+								type="button"
+								role="tab"
+								aria-controls={editorTabPanelId(tab.id)}
+								aria-selected={selected}
+								tabIndex={selected ? 0 : -1}
+								onClick={() => onTabChange(tab.id)}
+								onKeyDown={(event) => onTabKeyDown(event, index)}
+							>
+								{tab.label}
+							</button>
+						)
+					})}
 				</div>
 			</div>
 		</header>

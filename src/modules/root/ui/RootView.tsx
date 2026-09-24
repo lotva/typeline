@@ -1,3 +1,8 @@
+import type { ComponentChildren } from 'preact'
+
+import { useSignal } from '@preact/signals'
+
+import { merge } from '@/common/lib/merge'
 import { Toast } from '@/common/ui/Toast'
 import { applyPwaUpdate, pwaUpdateAvailable } from '@/core/pwa'
 
@@ -6,20 +11,55 @@ import { useSelectionSessionStorage } from '../lib/useSelectionSessionStorage'
 import { FAILURE_DEFINITIONS } from '../model/failure'
 import { workspaceStore } from '../model/workspace'
 import { DropOverlay, DropZone, FilePicker, Intro, useDragAndDrop } from '../modules/file-uploader'
-import { Footer, Header } from '../modules/inspector'
+import {
+	EDITOR_TABS,
+	Footer,
+	Header,
+	editorTabId,
+	editorTabPanelId,
+	type EditorTabId,
+} from '../modules/inspector'
 import { GlyphGrid } from '../modules/subsetter'
 import { Filters } from '../modules/subsetter/ui/Filters'
 import s from './RootView.module.css'
 
 const processDroppedFile = (file: File) => workspaceStore.processFile(file, 'drop')
 
+function TabPanel({
+	activeTab,
+	children,
+	class: className,
+	tab,
+}: {
+	activeTab: EditorTabId
+	children?: ComponentChildren
+	class?: string
+	tab: EditorTabId
+}) {
+	return (
+		<section
+			id={editorTabPanelId(tab)}
+			class={merge(s.panel, className)}
+			role="tabpanel"
+			tabIndex={0}
+			aria-labelledby={editorTabId(tab)}
+			hidden={activeTab !== tab}
+		>
+			{children}
+		</section>
+	)
+}
+
 export function RootView() {
+	const activeTab = useSignal<EditorTabId>('subset')
+
 	useEngineWarmup()
 	useSelectionSessionStorage()
 
 	const dragAndDrop = useDragAndDrop(processDroppedFile)
 	const hasFont = workspaceStore.fontData.value !== null
 	const failure = workspaceStore.failure.value
+
 	const updateAvailable = pwaUpdateAvailable.value
 
 	return (
@@ -48,16 +88,38 @@ export function RootView() {
 
 			{hasFont ? (
 				<section class={s.editor}>
-					<Header leading={<FilePicker dragAndDrop={dragAndDrop} />} />
+					<Header
+						activeTab={activeTab.value}
+						leading={<FilePicker dragAndDrop={dragAndDrop} />}
+						onTabChange={(tab) => {
+							activeTab.value = tab
+						}}
+					/>
 
 					<main
-						class={s.workspace}
+						class={s.main}
 						data-pending={workspaceStore.isAnalyzing.value || undefined}
 						inert={workspaceStore.isAnalyzing.value}
 						aria-busy={workspaceStore.isAnalyzing.value}
 					>
-						<Filters />
-						<GlyphGrid class={s.glyphs} />
+						<TabPanel
+							activeTab={activeTab.value}
+							class={s.workspace}
+							tab="subset"
+						>
+							<Filters />
+							<GlyphGrid class={s.glyphs} />
+						</TabPanel>
+
+						{EDITOR_TABS.filter((tab) => tab.id !== 'subset').map((tab) => (
+							<TabPanel
+								key={tab.id}
+								activeTab={activeTab.value}
+								tab={tab.id}
+							>
+								{tab.id === 'export' ? 'Export settings.' : null}
+							</TabPanel>
+						))}
 					</main>
 
 					<Footer class="mt-3g" />

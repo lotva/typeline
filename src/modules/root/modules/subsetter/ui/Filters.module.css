@@ -21,10 +21,10 @@
 		flex-shrink: 0;
 
 		max-inline-size: 27ch;
-		block-size: calc(100dvb - var(--header-height) - var(--footer-height) + gap());
+		block-size: calc(100dvb - var(--header-height) - var(--footer-height));
 		margin-block: gap(-1) gap(-3);
 		margin-inline: gap(-1);
-		padding-block: gap(1) gap(3);
+		padding-block: gap(1) gap(2);
 		padding-inline: gap(1);
 
 		mask-image: linear-gradient(
