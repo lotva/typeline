@@ -100,6 +100,20 @@ test('does not overlap Vietnamese unique letters with Latin Extended', () => {
 	ok(presetIncludes(meta.presets.Vietnamese, '\u1EA0'))
 })
 
+test('keeps script-specific currencies out of Latin Extended', () => {
+	const latinExtended = meta.presets['Latin Extended']
+	for (const currency of ['₫', '₪', '₴']) {
+		deepStrictEqual(presetIncludes(latinExtended, currency), false, currency)
+	}
+})
+
+test('keeps Korean tone marks in Hangul, not Han', () => {
+	for (const toneMark of ['〮', '〯']) {
+		ok(presetIncludes(meta.presets.Hangul, toneMark))
+		deepStrictEqual(presetIncludes(meta.presets.Han, toneMark), false)
+	}
+})
+
 test('stores every preset as sorted non-overlapping ranges', () => {
 	for (const [id, preset] of Object.entries(meta.presets)) {
 		let previousEnd = -1
@@ -190,20 +204,36 @@ test('maps not_required letters to optional without adding them back through cas
 	ok(german.optional?.includes('ẞ'))
 })
 
-test('keeps plus in shared punctuation and the number sign with Russian', () => {
+test('keeps plus in shared typography and the number sign with Russian', () => {
 	ok(meta.punctuation.common.includes('+'))
-	ok(presetIncludes(meta.presets.Punctuation, '+'))
+	ok(presetIncludes(meta.presets.Essentials, '+'))
 	ok(Object.values(meta.punctuation.perLanguage).every((chars) => !chars.includes('+')))
 	ok(meta.punctuation.perLanguage.ru_Cyrl.includes('№'))
 })
 
-test('keeps the full shared typographic set in Punctuation', () => {
+test('keeps the full shared typographic set in Essentials', () => {
+	deepStrictEqual(Object.keys(meta.presets)[0], 'Essentials')
 	const expected =
 		'•·≠≤≥±×÷←↑→↓↔↕↖↗↘↙\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A'
 	for (const char of expected) {
 		ok(meta.punctuation.common.includes(char), `missing U+${char.codePointAt(0)!.toString(16)}`)
-		ok(presetIncludes(meta.presets.Punctuation, char))
+		ok(presetIncludes(meta.presets.Essentials, char))
 	}
+})
+
+test('includes shared typography in the Latin core preset', () => {
+	for (const character of meta.punctuation.common) {
+		ok(
+			presetIncludes(meta.presets.Latin, character),
+			`missing U+${character.codePointAt(0)!.toString(16)}`,
+		)
+	}
+})
+
+test('keeps Greek ano teleia out of shared typography', () => {
+	deepStrictEqual(meta.punctuation.common.includes('·'), false)
+	deepStrictEqual(presetIncludes(meta.presets.Essentials, '·'), false)
+	ok(presetIncludes(meta.presets.Greek, '·'))
 })
 
 test('does not repeat shared punctuation in script or language extras', () => {
@@ -223,7 +253,7 @@ test('keeps ordinary spaces in presets and shared punctuation', () => {
 	ok(presetIncludes(meta.presets.Latin, ' '))
 	ok(presetIncludes(meta.presets['Latin Supplement'], '\u00A0'))
 	ok(presetIncludes(meta.presets.Han, '\u3000'))
-	ok(presetIncludes(meta.presets.Punctuation, ' '))
+	ok(presetIncludes(meta.presets.Essentials, ' '))
 	ok(meta.punctuation.common.includes(' '))
 })
 
@@ -247,7 +277,7 @@ test('does not require Mtavruli for Georgian', () => {
 test('keeps Arabic punctuation specific to its script', () => {
 	ok(meta.punctuation.perScript.arabic.includes('\u060C'))
 	ok(meta.punctuation.perScript.arabic.includes('\u061F'))
-	ok(presetIncludes(meta.presets.Punctuation, ','))
+	ok(presetIncludes(meta.presets.Essentials, ','))
 })
 
 test('uses locale-sensitive case pairs for Turkish', () => {

@@ -11,6 +11,14 @@ function codePoints(text: string): Set<number> {
 	return new Set(Array.from(text, (character) => character.codePointAt(0)!))
 }
 
+function presetCodePoints(preset: { ranges: number[][] }): Set<number> {
+	const result = new Set<number>()
+	for (const [start, end] of preset.ranges) {
+		for (let codePoint = start; codePoint <= end; codePoint++) result.add(codePoint)
+	}
+	return result
+}
+
 async function readPublicAsset(name: string) {
 	return new Uint8Array(await readFile(new URL(name, PUBLIC_DIR)))
 }
@@ -140,6 +148,26 @@ test('adds per-script punctuation to a language subset, not common punctuation',
 	deepStrictEqual(ar.subsetCPs.has(','.codePointAt(0)!), false)
 	deepStrictEqual(ar.subsetCPs.has('\u060C'.codePointAt(0)!), true)
 	deepStrictEqual(ar.subsetCPs.has('\u061F'.codePointAt(0)!), true)
+})
+
+test('adds script punctuation only to the base script preset', () => {
+	const fontCodePoints = presetCodePoints(meta.presets['Latin Extended'])
+	for (const codePoint of presetCodePoints(meta.presets.Latin)) fontCodePoints.add(codePoint)
+	for (const character of meta.punctuation.perScript.latin) {
+		fontCodePoints.add(character.codePointAt(0)!)
+	}
+
+	const presets = corpus.analyze(fontCodePoints).presets
+	const latin = presets.find((preset) => preset.id === 'Latin')
+	const latinExtended = presets.find((preset) => preset.id === 'Latin Extended')
+	ok(latin)
+	ok(latinExtended)
+
+	for (const character of meta.punctuation.perScript.latin) {
+		const codePoint = character.codePointAt(0)!
+		deepStrictEqual(latin.codePoints.has(codePoint), true, character)
+		deepStrictEqual(latinExtended.codePoints.has(codePoint), false, character)
+	}
 })
 
 test('adds per-language extras only to that language subset', () => {

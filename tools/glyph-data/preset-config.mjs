@@ -4,7 +4,7 @@ const PRESETS_UNICODE = {
 	'Latin Supplement': 'U+00A0-00FF',
 	// Vietnamese owns U+1EA0-1EF9; do not overlap that range here.
 	'Latin Extended':
-		'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EFA-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF',
+		'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EFA-1EFF, U+2020, U+2113, U+2C60-2C7F, U+A720-A7FF',
 	// Standard Cyrillic includes Ukrainian Ghe with upturn (U+0490–0491).
 	Cyrillic: 'U+0301, U+02BC, U+0400-045F, U+0490-0491, U+2116',
 	// Modern extended Cyrillic covers Russia and Central Asia.
@@ -32,7 +32,7 @@ const PRESETS_UNICODE = {
 	Hangul: 'U+1100-11FF, U+302E-302F, U+3131-318F, U+A960-A97F, U+AC00-D7FF',
 	Ethiopic: 'U+1200-137F, U+1380-139F, U+2D80-2DDF, U+AB01-AB2F',
 	Armenian: 'U+0530-058F, U+FB13-FB17',
-	Han: 'U+2E80-2EFF, U+2F00-2FDF, U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F',
+	Han: 'U+2E80-2EFF, U+2F00-2FDF, U+3000-302D, U+3030-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F',
 	Kana: 'U+3041-309F, U+30A0-30FF, U+31F0-31FF, U+FF65-FF9F',
 	Khmer: 'U+1780-17FF, U+19E0-19FF',
 	Tifinagh: 'U+2D30-2D7F',
@@ -70,7 +70,7 @@ const PRESETS_BY_SCRIPT = {
 	Vai: 'vai',
 }
 
-// buildPresets derives Punctuation from PUNCTUATION.common.
+// buildPresets derives Essentials from PUNCTUATION.common.
 const PRESET_DESCRIPTIONS = {
 	Arabic: 'Arabic letters and diacritics',
 	Armenian: 'Armenian script',
@@ -92,14 +92,14 @@ const PRESET_DESCRIPTIONS = {
 	Kannada: 'Kannada script',
 	Khmer: 'Khmer script',
 	Lao: 'Lao script',
-	Latin: 'Basic letters, numbers, and punctuation',
+	Latin: 'Basic Latin letters with shared typography used across languages',
 	'Latin Extended': 'Central and Eastern European diacritics, plus phonetic symbols',
 	'Latin Supplement': 'Currency, typographic symbols, and Western European accented letters',
 	Malayalam: 'Malayalam script',
 	Math: 'Mathematical operators and symbols',
 	Myanmar: 'Myanmar (Burmese) script',
 	Oriya: 'Odia script',
-	Punctuation: 'Common punctuation, dashes, quotes, and spaces',
+	Essentials: 'Common punctuation, numbers, operators, arrows, and spaces',
 	Sinhala: 'Sinhala script',
 	Symbols: 'Miscellaneous symbols and dingbats',
 	Tamil: 'Tamil script',
@@ -144,7 +144,7 @@ const PRESET_GROUP = {
 	Math: 'math',
 	Myanmar: 'myanmar',
 	Oriya: 'oriya',
-	Punctuation: 'punctuation',
+	Essentials: 'essentials',
 	Sinhala: 'sinhala',
 	Symbols: 'symbols',
 	Tamil: 'tamil',

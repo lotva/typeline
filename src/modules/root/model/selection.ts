@@ -29,7 +29,7 @@ export interface SelectionStore {
 	reset(selectAll?: boolean): void
 }
 
-const FUNCTIONAL_PRESETS = new Set(['Math', 'Symbols', 'Punctuation'])
+const FUNCTIONAL_PRESETS = new Set(['Math', 'Symbols', 'Essentials'])
 
 export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontData | null>]>(
 	(fontData) => {

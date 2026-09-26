@@ -1,6 +1,6 @@
 import {
-	PRESETS_UNICODE,
 	PRESETS_BY_SCRIPT,
+	PRESETS_UNICODE,
 	PRESET_DESCRIPTIONS,
 	PRESET_GROUP,
 } from './preset-config.mjs'
@@ -63,7 +63,10 @@ function presetMeta(name, codePoints) {
 }
 
 function buildPresets(records, recordsByCp) {
-	const presets = {}
+	const sharedCPs = [...new Set(Array.from(PUNCTUATION.common, (c) => c.codePointAt(0)))]
+		.filter((cp) => cp >= 0x0020)
+		.toSorted((a, b) => a - b)
+	const presets = { Essentials: presetMeta('Essentials', sharedCPs) }
 	for (const [name, unicodeRange] of Object.entries(PRESETS_UNICODE)) {
 		const allCPs = parseUnicodeRange(unicodeRange)
 		const sigCPs = buildSignificantCPs([...allCPs], recordsByCp)
@@ -85,10 +88,16 @@ function buildPresets(records, recordsByCp) {
 		}
 	}
 
-	const punctCommonCPs = [...new Set(Array.from(PUNCTUATION.common, (c) => c.codePointAt(0)))]
-		.filter((cp) => cp >= 0x0020)
-		.toSorted((a, b) => a - b)
-	presets.Punctuation = presetMeta('Punctuation', punctCommonCPs)
+	const latinCPs = new Set(
+		presets.Latin.ranges.flatMap(([start, end]) =>
+			Array.from({ length: end - start + 1 }, (_, index) => start + index),
+		),
+	)
+	for (const codePoint of sharedCPs) latinCPs.add(codePoint)
+	presets.Latin = presetMeta(
+		'Latin',
+		[...latinCPs].toSorted((a, b) => a - b),
+	)
 
 	return presets
 }

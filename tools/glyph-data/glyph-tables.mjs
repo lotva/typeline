@@ -46,7 +46,7 @@ export interface LanguageMeta {
 }
 
 export interface PunctuationConfig {
-	/** Punctuation preset; excluded from language subsets. */
+	/** Shared essentials preset; excluded from language subsets. */
 	common: string
 	/** Added to every language in the script. */
 	perScript: Record<string, string>

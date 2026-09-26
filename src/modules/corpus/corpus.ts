@@ -65,7 +65,7 @@ export class Corpus {
 
 	private static readonly PRESET_COVERAGE_THRESHOLD = 0.5
 	private static readonly PRESET_MIN_MATCH_COUNT = 30
-	private static readonly FUNCTIONAL_PRESETS = new Set(['Math', 'Symbols', 'Punctuation'])
+	private static readonly FUNCTIONAL_PRESETS = new Set(['Math', 'Symbols', 'Essentials'])
 
 	private buildPresets(fontCPs: Set<number>): PresetNode[] {
 		const { punctuation } = this.meta
@@ -85,11 +85,16 @@ export class Corpus {
 				if (!meetsCoverage && !meetsMinCount) continue
 			}
 
+			const ownsScriptPunctuation = presetId.toLowerCase().replaceAll(' ', '_') === preset.group
+
 			const codePointsToAdd = isFunctional
 				? expandRanges(preset.ranges)
 				: [
 						...inFont,
-						...Array.from(punctuation.perScript[preset.group] ?? '', (c) => c.codePointAt(0)!),
+						...Array.from(
+							ownsScriptPunctuation ? (punctuation.perScript[preset.group] ?? '') : '',
+							(c) => c.codePointAt(0)!,
+						),
 					].filter((cp) => fontCPs.has(cp))
 
 			result.push({

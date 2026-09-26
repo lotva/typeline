@@ -96,6 +96,17 @@ test('keeps the previous selection while Unicode input is incomplete', () => {
 	deepStrictEqual([...selection.activeCodePoints.value], [A])
 })
 
+test('selects every glyph and Essentials when the first font opens', () => {
+	const data = fontData({ codePoints: [A, B, C] })
+	data.presets = [preset('Essentials', [A]), preset('Latin', [A, B])]
+	using selection = new SelectionModel(signal<FontData | null>(data))
+
+	selection.initialize()
+
+	deepStrictEqual(selection.settings.value?.selectedPresets, ['Essentials', 'Latin'])
+	deepStrictEqual([...selection.activeCodePoints.value], [A, B, C])
+})
+
 test('restores applicable selection after reopening the app in the same session', () => {
 	const values = new Map<string, string>()
 	const storage = {
