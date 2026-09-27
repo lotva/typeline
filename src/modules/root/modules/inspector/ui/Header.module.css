@@ -120,6 +120,6 @@
 
 	&[aria-selected='true'] {
 		color: var(--color__foreground);
-		background-color: var(--color__control);
+		background-color: var(--color__surface);
 	}
 }

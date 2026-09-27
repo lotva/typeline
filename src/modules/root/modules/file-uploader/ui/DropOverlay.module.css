@@ -11,7 +11,7 @@
 
 	visibility: hidden;
 	opacity: 0;
-	background-color: color-mix(in srgb, var(--color__surface) 50%, transparent);
+	background-color: color-mix(in srgb, var(--color__control) 50%, transparent);
 
 	transition:
 		opacity var(--animation__duration) var(--animation__ease-out),

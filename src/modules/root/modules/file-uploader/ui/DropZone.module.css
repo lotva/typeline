@@ -49,7 +49,7 @@
 
 	&._drag-over {
 		border-color: var(--color__foreground);
-		background-color: var(--color__surface);
+		background-color: var(--color__control);
 	}
 }
 

@@ -3,6 +3,7 @@
 	--typography__font-weight--strong: 700;
 
 	--typography__leading: var(--leading);
+	--typography__leading--loose: calc(var(--leading) + 0.3);
 
 	--typography__outline-thickness: 0.125rem;
 
@@ -10,9 +11,9 @@
 	--typography__surface-capital-compensator: calc((1cap - 1ex) / 2);
 	--typography__space-width: 0.27em;
 
-	--radius--sm: 0.125em;
+	--radius--sm: calc(var(--radius) * 0.5);
 	--radius: 0.25em;
-	--radius--lg: 0.75em;
+	--radius--lg: calc(var(--radius) * 2.5);
 
 	--decoration__line: underline;
 	--decoration__thickness: 0.05em;
@@ -24,41 +25,41 @@
 	--animation__ease-out: cubic-bezier(0, 0, 0.2, 1);
 	--animation__ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
 
-	--color__background: light-dark(oklch(94.82% 0.006 300), oklch(19.04% 0 0));
-	--color__surface: light-dark(oklch(91.21% 0.006 300), oklch(30.22% 0 0));
+	--color__background: light-dark(oklch(96.21% 0.006 300), oklch(18.04% 0.011 300));
+	--color__surface: light-dark(oklch(100% 0.006 300), oklch(28.22% 0.011 300));
 
-	--color__foreground--muted: light-dark(oklch(51.71% 0.006 252), oklch(72.66% 0 0));
-	--color__foreground: light-dark(oklch(30.22% 0.006 252), oklch(91.21% 0 0));
+	--color__foreground--muted: light-dark(oklch(51.71% 0.006 252), oklch(72.66% 0.011 300));
+	--color__foreground: light-dark(oklch(30.22% 0.006 252), oklch(91.21% 0.011 300));
 	--color__foreground--strong: var(--color__foreground);
 	--color__foreground--subtitle: var(--color__foreground--muted);
 	--color__foreground--title: var(--color__foreground);
 
-	--color__primary: light-dark(oklch(30.22% 0.006 252), oklch(88.77% 0 0));
+	--color__primary: light-dark(oklch(30.22% 0.006 252), oklch(88.77% 0.011 300));
 	--color__primary-foreground: var(--color__background);
-	--color__primary--hover: light-dark(oklch(19.04% 0.043 100), oklch(93.6% 0 0));
-	--color__primary--active: light-dark(oklch(0 0 0), oklch(96.41% 0 0));
-	--color__primary--disabled: light-dark(oklch(88.77% 0.006 300), oklch(51.71% 0 0));
+	--color__primary--hover: light-dark(oklch(19.04% 0.043 100), oklch(93.6% 0.011 300));
+	--color__primary--active: light-dark(oklch(0 0.006 252), oklch(96.41% 0.011 300));
+	--color__primary--disabled: light-dark(oklch(88.77% 0.006 300), oklch(51.71% 0.011 300));
 
-	--color__control: light-dark(oklch(91.21% 0.006 300), oklch(30.22% 0 0));
-	--color__control--hover: light-dark(oklch(88.77% 0.006 300), oklch(33.98% 0 0));
-	--color__control--active: light-dark(oklch(100% 0.006 300), oklch(45.75% 0 0));
-	--color__control--active-hover: light-dark(oklch(97.36% 0.006 300), oklch(40.86% 0 0));
+	--color__control: light-dark(oklch(91.21% 0.006 300), oklch(28.22% 0.011 300));
+	--color__control--hover: light-dark(oklch(88.77% 0.006 300), oklch(33.98% 0.011 300));
+	--color__control--active: light-dark(oklch(100% 0.006 300), oklch(45.75% 0.011 300));
+	--color__control--active-hover: light-dark(oklch(97.36% 0.006 300), oklch(40.86% 0.011 300));
 	--color__control-foreground: light-dark(
 		var(--color__foreground),
 		var(--color__foreground--muted)
 	);
-	--color__control-placeholder: light-dark(oklch(59.71% 0.006 252), oklch(59.71% 0 0));
+	--color__control-placeholder: light-dark(oklch(59.71% 0.006 252), oklch(59.71% 0.011 300));
 	--color__control-border: var(--color__rule);
 	--color__control-border--focus: var(--color__outline);
 
 	--color__link: inherit;
 	--color__link--hover: var(--color__foreground--strong);
-	--color__link-border: light-dark(oklch(70.65% 0.006 300), oklch(45.75% 0 0));
+	--color__link-border: light-dark(oklch(70.65% 0.006 300), oklch(45.75% 0.011 300));
 	--color__link-border--hover: var(--color__primary--hover);
 
-	--color__outline: light-dark(oklch(30.22% 0.006 300 / 0.5), oklch(81.54% 0 0 / 0.5));
-	--color__selection: light-dark(oklch(30.22% 0.006 300 / 0.15), oklch(81.54% 0 0 / 0.15));
-	--color__rule: light-dark(oklch(81.77% 0.006 300), oklch(33.98% 0 0));
+	--color__outline: light-dark(oklch(30.22% 0.006 300 / 0.5), oklch(81.54% 0.011 300 / 0.5));
+	--color__selection: light-dark(oklch(30.22% 0.006 300 / 0.07), oklch(81.54% 0.011 300 / 0.15));
+	--color__rule: oklch(from var(--color__foreground) l c h / 0.18);
 
 	--color__destructive: light-dark(oklch(91.21% 0.031 27), oklch(30.22% 0.038 27));
 	--color__destructive-foreground: light-dark(oklch(0.4942 0.2014 27), oklch(75.29% 0.1406 27));
