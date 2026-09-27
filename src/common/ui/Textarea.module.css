@@ -1,0 +1,12 @@
+.textarea {
+	resize: block;
+
+	overflow-block: auto;
+	overflow-inline: hidden;
+
+	field-sizing: content;
+	inline-size: 100%;
+	max-block-size: calc(6lh + 2 * var(--control-padding-block));
+
+	overflow-wrap: break-word;
+}

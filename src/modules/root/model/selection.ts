@@ -5,19 +5,22 @@ import type { FontData } from '@/modules/corpus/types'
 import { isValidUnicodeRange, parseUnicodeRange, serializeUnicodeRange } from '../lib/unicode-range'
 
 export interface SelectionSettings {
+	excludeUnicodeRange: string
+	includeUnicodeRange: string
 	manualExcludes: string
 	manualIncludes: string
 	selectedLanguages: readonly string[]
 	selectedPresets: readonly string[]
-	unicodeRange: string
 }
 
 export interface SelectionStore {
 	selectedLanguages: ReadonlySignal<ReadonlySet<string>>
 	activeCodePoints: ReadonlySignal<ReadonlySet<number>>
 	activePresets: ReadonlySignal<ReadonlySet<string>>
+	excludedCodePoints: ReadonlySignal<ReadonlySet<number>>
+	excludeUnicodeRange: ReadonlySignal<string>
+	includeUnicodeRange: ReadonlySignal<string>
 	settings: ReadonlySignal<SelectionSettings | null>
-	unicodeRange: ReadonlySignal<string>
 
 	applySettings(settings: SelectionSettings): void
 	initialize(): void
@@ -25,7 +28,8 @@ export interface SelectionStore {
 	toggleLanguage(languageKey: string): void
 	toggleCodePoint(codePoint: number): void
 	toggleCodePointsBatch(codePoints: ReadonlySet<number>, forceInclude: boolean): void
-	setUnicodeRange(string: string): void
+	setExcludeUnicodeRange(string: string): void
+	setIncludeUnicodeRange(string: string): void
 	reset(selectAll?: boolean): void
 }
 
@@ -35,8 +39,10 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 	(fontData) => {
 		const selectedLanguages = signal<Set<string>>(new Set())
 		const selectedPresets = signal<Set<string>>(new Set())
-		const unicodeRange = signal('')
-		const unicodeRangeSet = signal<Set<number>>(new Set())
+		const includeUnicodeRange = signal('')
+		const includeUnicodeRangeSet = signal<Set<number>>(new Set())
+		const excludeUnicodeRange = signal('')
+		const excludeUnicodeRangeSet = signal<Set<number>>(new Set())
 		const manualIncludes = signal<Set<number>>(new Set())
 		const manualExcludes = signal<Set<number>>(new Set())
 		const isInitialized = signal(false)
@@ -95,9 +101,10 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 			}
 			for (const cp of manualExcludes.value) result.delete(cp)
 
-			for (const cp of unicodeRangeSet.value) {
+			for (const cp of includeUnicodeRangeSet.value) {
 				if (fontCodePointsCache.has(cp)) result.add(cp)
 			}
+			for (const cp of excludeUnicodeRangeSet.value) result.delete(cp)
 
 			return result
 		})
@@ -106,11 +113,12 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 			if (!isInitialized.value) return null
 
 			return {
+				excludeUnicodeRange: excludeUnicodeRange.value,
+				includeUnicodeRange: includeUnicodeRange.value,
 				manualExcludes: serializeUnicodeRange(manualExcludes.value),
 				manualIncludes: serializeUnicodeRange(manualIncludes.value),
 				selectedLanguages: [...selectedLanguages.value],
 				selectedPresets: [...selectedPresets.value],
-				unicodeRange: unicodeRange.value,
 			}
 		})
 
@@ -156,8 +164,10 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 						.filter((cp) => !covered.has(cp)),
 				)
 				manualExcludes.value = new Set()
-				unicodeRangeSet.value = new Set()
-				unicodeRange.value = ''
+				includeUnicodeRangeSet.value = new Set()
+				includeUnicodeRange.value = ''
+				excludeUnicodeRangeSet.value = new Set()
+				excludeUnicodeRange.value = ''
 				isInitialized.value = true
 			})
 		}
@@ -165,18 +175,22 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 		return {
 			activeCodePoints,
 			activePresets,
+			excludeUnicodeRange,
+			excludedCodePoints: excludeUnicodeRangeSet,
+			includeUnicodeRange,
 			selectedLanguages,
 			settings,
-			unicodeRange,
 
 			applySettings(settings: SelectionSettings) {
 				batch(() => {
+					excludeUnicodeRangeSet.value = parseUnicodeRange(settings.excludeUnicodeRange)
+					excludeUnicodeRange.value = settings.excludeUnicodeRange
+					includeUnicodeRangeSet.value = parseUnicodeRange(settings.includeUnicodeRange)
+					includeUnicodeRange.value = settings.includeUnicodeRange
 					manualExcludes.value = parseUnicodeRange(settings.manualExcludes)
 					manualIncludes.value = parseUnicodeRange(settings.manualIncludes)
 					selectedLanguages.value = new Set(settings.selectedLanguages)
 					selectedPresets.value = new Set(settings.selectedPresets)
-					unicodeRangeSet.value = parseUnicodeRange(settings.unicodeRange)
-					unicodeRange.value = settings.unicodeRange
 					isInitialized.value = true
 				})
 			},
@@ -224,16 +238,27 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 				batch(() => {
 					const includes = new Set(manualIncludes.value)
 					const excludes = new Set(manualExcludes.value)
+					const excludedUnicode = new Set(excludeUnicodeRangeSet.value)
+
+					if (excludedUnicode.delete(codePoint)) {
+						excludes.delete(codePoint)
+						includes.add(codePoint)
+						excludeUnicodeRangeSet.value = excludedUnicode
+						excludeUnicodeRange.value = serializeUnicodeRange(excludedUnicode)
+						manualIncludes.value = includes
+						manualExcludes.value = excludes
+						return
+					}
 
 					if (activeCodePoints.value.has(codePoint)) {
 						includes.delete(codePoint)
 						excludes.add(codePoint)
 
-						if (unicodeRangeSet.value.has(codePoint)) {
-							const nextUnicodeRange = new Set(unicodeRangeSet.value)
+						if (includeUnicodeRangeSet.value.has(codePoint)) {
+							const nextUnicodeRange = new Set(includeUnicodeRangeSet.value)
 							nextUnicodeRange.delete(codePoint)
-							unicodeRangeSet.value = nextUnicodeRange
-							unicodeRange.value = serializeUnicodeRange(nextUnicodeRange)
+							includeUnicodeRangeSet.value = nextUnicodeRange
+							includeUnicodeRange.value = serializeUnicodeRange(nextUnicodeRange)
 						}
 					} else {
 						excludes.delete(codePoint)
@@ -249,25 +274,37 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 				batch(() => {
 					const includes = new Set(manualIncludes.value)
 					const excludes = new Set(manualExcludes.value)
-					const nextUnicodeRange = new Set(unicodeRangeSet.value)
+					const nextIncludeUnicodeRange = new Set(includeUnicodeRangeSet.value)
+					const nextExcludeUnicodeRange = new Set(excludeUnicodeRangeSet.value)
 
-					let unicodeRangeChanged = false
+					let includeUnicodeRangeChanged = false
+					let excludeUnicodeRangeChanged = false
 
 					for (const codePoint of codePoints) {
 						if (forceInclude) {
 							excludes.delete(codePoint)
 							includes.add(codePoint)
+							if (nextExcludeUnicodeRange.delete(codePoint)) {
+								excludeUnicodeRangeChanged = true
+							}
 						} else {
 							includes.delete(codePoint)
 							excludes.add(codePoint)
 
-							if (nextUnicodeRange.delete(codePoint)) unicodeRangeChanged = true
+							if (nextIncludeUnicodeRange.delete(codePoint)) {
+								includeUnicodeRangeChanged = true
+							}
 						}
 					}
 
-					if (unicodeRangeChanged) {
-						unicodeRangeSet.value = nextUnicodeRange
-						unicodeRange.value = serializeUnicodeRange(nextUnicodeRange)
+					if (includeUnicodeRangeChanged) {
+						includeUnicodeRangeSet.value = nextIncludeUnicodeRange
+						includeUnicodeRange.value = serializeUnicodeRange(nextIncludeUnicodeRange)
+					}
+
+					if (excludeUnicodeRangeChanged) {
+						excludeUnicodeRangeSet.value = nextExcludeUnicodeRange
+						excludeUnicodeRange.value = serializeUnicodeRange(nextExcludeUnicodeRange)
 					}
 
 					manualIncludes.value = includes
@@ -275,11 +312,22 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 				})
 			},
 
-			setUnicodeRange(string: string) {
+			setExcludeUnicodeRange(string: string) {
+				const normalized = string.replace(/[\n\r\t]+/g, ' ')
 				batch(() => {
-					unicodeRange.value = string
-					if (isValidUnicodeRange(string)) {
-						unicodeRangeSet.value = parseUnicodeRange(string)
+					excludeUnicodeRange.value = normalized
+					if (isValidUnicodeRange(normalized)) {
+						excludeUnicodeRangeSet.value = parseUnicodeRange(normalized)
+					}
+				})
+			},
+
+			setIncludeUnicodeRange(string: string) {
+				const normalized = string.replace(/[\n\r\t]+/g, ' ')
+				batch(() => {
+					includeUnicodeRange.value = normalized
+					if (isValidUnicodeRange(normalized)) {
+						includeUnicodeRangeSet.value = parseUnicodeRange(normalized)
 					}
 				})
 			},

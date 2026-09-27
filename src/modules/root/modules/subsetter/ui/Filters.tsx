@@ -1,10 +1,10 @@
-import { useSignal, type Signal } from '@preact/signals'
+import { useSignal, type ReadonlySignal, type Signal } from '@preact/signals'
 import { useEffect, useRef } from 'preact/hooks'
 
 import { trackEvent } from '@/common/lib/analytics'
 import { merge } from '@/common/lib/merge'
 import { Button } from '@/common/ui/Button'
-import { Input } from '@/common/ui/Input'
+import { Textarea } from '@/common/ui/Textarea'
 import { savedPresetStore } from '@/modules/root/model/saved-presets'
 import { selectionStore, workspaceStore } from '@/modules/root/model/workspace'
 
@@ -15,15 +15,31 @@ import { LanguagesFilter } from './LanguagesFilter'
 import { CorpusPresetItem } from './presets/CorpusPresetItem'
 import { CustomPresetItem } from './presets/CustomPresetItem'
 
-function UnicodeRangeInput({ isInvalid }: { isInvalid: Signal<boolean> }) {
+function UnicodeRangeInput({
+	description,
+	isInvalid,
+	label,
+	onChange,
+	value,
+}: {
+	description?: string
+	isInvalid: Signal<boolean>
+	label: string
+	onChange(value: string): void
+	value: ReadonlySignal<string>
+}) {
+	const descriptionId = description
+		? `${label.toLowerCase().replaceAll(' ', '-')}-description`
+		: undefined
+
 	const onInput = (e: Event) => {
-		if (!(e.target instanceof HTMLInputElement)) return
+		if (!(e.target instanceof HTMLTextAreaElement)) return
 		isInvalid.value = false
-		selectionStore.setUnicodeRange(e.target.value)
+		onChange(e.target.value)
 	}
 
 	const onBlur = (e: FocusEvent) => {
-		if (!(e.target instanceof HTMLInputElement)) return
+		if (!(e.target instanceof HTMLTextAreaElement)) return
 		const value = e.target.value
 		if (!value) return
 
@@ -38,15 +54,29 @@ function UnicodeRangeInput({ isInvalid }: { isInvalid: Signal<boolean> }) {
 
 	return (
 		<fieldset class={s.fieldset}>
-			<legend class={merge(s.legend, 'has-compensator')}>Unicodes</legend>
+			<legend class={merge(s.legend, 'has-compensator')}>{label}</legend>
 
-			<Input
+			{description && (
+				<span
+					id={descriptionId}
+					class="visually-hidden"
+				>
+					{description}
+				</span>
+			)}
+
+			<Textarea
 				class="mt-1g"
 				placeholder="U+410-451, abc"
-				value={selectionStore.unicodeRange}
+				title={description}
+				aria-describedby={descriptionId}
+				value={value}
 				aria-invalid={isInvalid.value || undefined}
 				onInput={onInput}
 				onBlur={onBlur}
+				onKeyDown={(e) => {
+					if (e.key === 'Enter') e.preventDefault()
+				}}
 			/>
 		</fieldset>
 	)
@@ -54,7 +84,8 @@ function UnicodeRangeInput({ isInvalid }: { isInvalid: Signal<boolean> }) {
 
 export function Filters() {
 	const { onPointerDown } = useFilterSelectionDrag()
-	const isUnicodeRangeInvalid = useSignal(false)
+	const isExcludeUnicodeRangeInvalid = useSignal(false)
+	const isIncludeUnicodeRangeInvalid = useSignal(false)
 
 	const rootRef = useRef<HTMLElement>(null)
 
@@ -143,7 +174,9 @@ export function Filters() {
 							workspaceStore.fontMeta.value?.codePoints.length
 						}
 						onClick={() => {
-							isUnicodeRangeInvalid.value = false
+							isExcludeUnicodeRangeInvalid.value = false
+							isIncludeUnicodeRangeInvalid.value = false
+
 							selectionStore.reset(true)
 							trackEvent('selection-reset', { mode: 'all' })
 						}}
@@ -155,7 +188,9 @@ export function Filters() {
 						color="secondary"
 						disabled={selectionStore.activeCodePoints.value.size === 0}
 						onClick={() => {
-							isUnicodeRangeInvalid.value = false
+							isExcludeUnicodeRangeInvalid.value = false
+							isIncludeUnicodeRangeInvalid.value = false
+
 							selectionStore.reset()
 							trackEvent('selection-reset', { mode: 'clear' })
 						}}
@@ -165,9 +200,24 @@ export function Filters() {
 				</div>
 			</fieldset>
 
-			<UnicodeRangeInput isInvalid={isUnicodeRangeInvalid} />
-
 			<LanguagesFilter groups={workspaceStore.fontData.value.scriptGroups} />
+
+			<div class={s.unicodes}>
+				<UnicodeRangeInput
+					label="Include unicodes"
+					isInvalid={isIncludeUnicodeRangeInvalid}
+					value={selectionStore.includeUnicodeRange}
+					onChange={selectionStore.setIncludeUnicodeRange}
+				/>
+
+				<UnicodeRangeInput
+					description="Remove characters already covered by another font file."
+					label="Exclude unicodes"
+					isInvalid={isExcludeUnicodeRangeInvalid}
+					value={selectionStore.excludeUnicodeRange}
+					onChange={selectionStore.setExcludeUnicodeRange}
+				/>
+			</div>
 		</search>
 	)
 }

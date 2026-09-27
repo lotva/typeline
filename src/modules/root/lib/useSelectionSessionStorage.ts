@@ -17,11 +17,12 @@ function isSelectionSettings(value: unknown): value is SelectionSettings {
 	const settings = value as Partial<SelectionSettings>
 
 	return (
+		typeof settings.excludeUnicodeRange === 'string' &&
+		typeof settings.includeUnicodeRange === 'string' &&
 		typeof settings.manualExcludes === 'string' &&
 		typeof settings.manualIncludes === 'string' &&
 		isStringArray(settings.selectedLanguages) &&
-		isStringArray(settings.selectedPresets) &&
-		typeof settings.unicodeRange === 'string'
+		isStringArray(settings.selectedPresets)
 	)
 }
 

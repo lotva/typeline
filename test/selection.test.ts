@@ -78,10 +78,10 @@ test('returns to manual exclusions after temporary Unicode input is cleared', ()
 	selection.togglePreset('Latin')
 	selection.toggleCodePointsBatch(new Set([A, B, C]), false)
 
-	selection.setUnicodeRange('ABC')
+	selection.setIncludeUnicodeRange('ABC')
 	deepStrictEqual([...selection.activeCodePoints.value], [D, A, B, C])
 
-	selection.setUnicodeRange('')
+	selection.setIncludeUnicodeRange('')
 	deepStrictEqual([...selection.activeCodePoints.value], [D])
 })
 
@@ -89,11 +89,32 @@ test('keeps the previous selection while Unicode input is incomplete', () => {
 	using selection = new SelectionModel(signal<FontData | null>(fontData({ codePoints: [A] })))
 
 	selection.reset()
-	selection.setUnicodeRange('U+41')
-	selection.setUnicodeRange('U+ZZ')
+	selection.setIncludeUnicodeRange('U+41')
+	selection.setIncludeUnicodeRange('U+ZZ')
 
-	deepStrictEqual(selection.unicodeRange.value, 'U+ZZ')
+	deepStrictEqual(selection.includeUnicodeRange.value, 'U+ZZ')
 	deepStrictEqual([...selection.activeCodePoints.value], [A])
+})
+
+test('subtracts excluded unicodes from the selection', () => {
+	using selection = new SelectionModel(signal<FontData | null>(fontData({ codePoints: [A, B, C] })))
+
+	selection.reset(true)
+	selection.setExcludeUnicodeRange('U+42-43')
+
+	deepStrictEqual([...selection.activeCodePoints.value], [A])
+	deepStrictEqual([...selection.excludedCodePoints.value], [B, C])
+})
+
+test('removes a clicked glyph from Exclude unicodes and includes it', () => {
+	using selection = new SelectionModel(signal<FontData | null>(fontData({ codePoints: [A, B, C] })))
+
+	selection.reset(true)
+	selection.setExcludeUnicodeRange('U+42-43')
+	selection.toggleCodePoint(B)
+
+	deepStrictEqual([...selection.activeCodePoints.value], [A, B])
+	deepStrictEqual(selection.excludeUnicodeRange.value, 'U+43')
 })
 
 test('selects every glyph and Essentials when the first font opens', () => {

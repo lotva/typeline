@@ -1,7 +1,10 @@
 const toHex = (codePoint: number) => codePoint.toString(16).toUpperCase()
 
 function cleanUnicodeRangeInput(s: string): string {
-	return s.replace(/^=?"?|"?$/g, '').trim()
+	return s
+		.replace(/^=?"?|"?$/g, '')
+		.replace(/[\n\r\t]+/g, ' ')
+		.trim()
 }
 
 export function isValidUnicodeRange(s: string): boolean {

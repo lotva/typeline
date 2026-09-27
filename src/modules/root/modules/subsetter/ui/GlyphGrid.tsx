@@ -11,13 +11,17 @@ import s from './GlyphGrid.module.css'
 
 function GlyphCell({ glyph }: { glyph: DisplayGlyph }) {
 	const isActive = useComputed(() => selectionStore.activeCodePoints.value.has(glyph.codePoint))
-	const className = useComputed(() => merge(s.cell, isActive.value && '_highlighted'))
+	const isExcluded = useComputed(() => selectionStore.excludedCodePoints.value.has(glyph.codePoint))
+
+	const className = useComputed(() =>
+		merge(s.cell, isActive.value && '_highlighted', isExcluded.value && '_excluded'),
+	)
 
 	return (
 		<button
 			type="button"
 			class={className}
-			title={`${glyph.unicode} ${glyph.subCategory ?? glyph.category ?? ''}`}
+			title={`${glyph.unicode} ${glyph.subCategory ?? glyph.category ?? ''}${isExcluded.value ? ', excluded via Exclude unicodes' : ''}`}
 			data-cp={glyph.codePoint}
 			aria-pressed={isActive}
 			onPointerUp={(event) => {

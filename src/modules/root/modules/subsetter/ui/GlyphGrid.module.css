@@ -47,7 +47,7 @@
 	contain: content;
 	display: flex;
 	flex-direction: column;
-	gap: gap(0.75);
+	gap: gap(0.8);
 
 	block-size: gap(5);
 	padding-block-start: gap(1);
@@ -67,6 +67,16 @@
 		&:hover {
 			background-color: var(--color__control--active-hover);
 		}
+	}
+
+	&[class*='_excluded'] {
+		background-image: repeating-linear-gradient(
+			-45deg,
+			transparent 0,
+			transparent 0.25rem,
+			color-mix(in srgb, var(--color__foreground--muted) 12%, transparent) 0.25rem,
+			color-mix(in srgb, var(--color__foreground--muted) 12%, transparent) 0.375rem
+		);
 	}
 
 	.root[class*='_is-dragging'] & {

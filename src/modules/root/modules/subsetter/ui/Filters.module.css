@@ -64,6 +64,12 @@
 	display: grid;
 }
 
+.unicodes {
+	display: grid;
+	row-gap: gap(2);
+	margin-block-start: gap();
+}
+
 .legend {
 	font-size: var(--fs-s);
 	color: var(--color__foreground--muted);
