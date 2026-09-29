@@ -1,4 +1,4 @@
-import { batch, createModel, effect, signal, type ReadonlySignal } from '@preact/signals'
+import { batch, computed, createModel, effect, signal, type ReadonlySignal } from '@preact/signals'
 
 import type { FontData } from '@/modules/corpus'
 
@@ -18,6 +18,7 @@ export type FontSource = 'drop' | 'example' | 'file-picker' | 'system'
 
 export interface WorkspaceStore {
 	fontName: ReadonlySignal<string>
+	sourceName: ReadonlySignal<string>
 	fontUrl: ReadonlySignal<string | null>
 	fontData: ReadonlySignal<FontData | null>
 	fontMeta: ReadonlySignal<FontMeta | null>
@@ -46,15 +47,22 @@ export type WorkspaceDeps = {
 	getFontAnalyzer?: () => Promise<FontAnalyzerPort>
 }
 
+function subsetFileName(source: string) {
+	return `${source.replace(/\.[^/.]+$/, '')}-subset.woff2`
+}
+
 export const WorkspaceModel = createModel<WorkspaceStore, [WorkspaceDeps?]>((deps = {}) => {
 	const resolveAnalyzer = deps.getFontAnalyzer ?? getFontAnalyzer
 	const fetchImpl = deps.fetch ?? fetch
 
-	const fontName = signal<string>('font.woff2')
+	const sourceName = signal<string>('font.woff2')
+	const fontName = computed(() => subsetFileName(sourceName.value))
 	const fontUrl = signal<string | null>(null)
+
 	const fontMeta = signal<FontMeta | null>(null)
 	const fontData = signal<FontData | null>(null)
 	const fontBuffer = signal<ArrayBuffer | null>(null)
+
 	const isAnalyzing = signal(false)
 	const failure = signal<FailureCode | null>(null)
 
@@ -98,8 +106,6 @@ export const WorkspaceModel = createModel<WorkspaceStore, [WorkspaceDeps?]>((dep
 			const engine = await resolveAnalyzer()
 			const buffer = await file.arrayBuffer()
 
-			const nextFontName = `${file.name.replace(/\.[^/.]+$/, '')}-subset.woff2`
-
 			const meta = await engine.getMeta(buffer)
 			const data = await engine.analyze(meta.codePoints)
 
@@ -111,7 +117,7 @@ export const WorkspaceModel = createModel<WorkspaceStore, [WorkspaceDeps?]>((dep
 				fontBuffer.value = buffer
 				fontData.value = data
 				fontMeta.value = meta
-				fontName.value = nextFontName
+				sourceName.value = file.name
 				fontUrl.value = url
 
 				selection.initialize()
@@ -140,6 +146,7 @@ export const WorkspaceModel = createModel<WorkspaceStore, [WorkspaceDeps?]>((dep
 		fontMeta,
 		fontName,
 		fontUrl,
+		sourceName,
 
 		isAnalyzing,
 

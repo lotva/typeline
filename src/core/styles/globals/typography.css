@@ -107,3 +107,14 @@ fieldset {
 legend {
 	padding: 0;
 }
+
+pre {
+	scrollbar-width: thin;
+	overflow-block: hidden;
+}
+
+code {
+	overflow-wrap: anywhere;
+	tab-size: 2;
+	white-space: pre-wrap;
+}

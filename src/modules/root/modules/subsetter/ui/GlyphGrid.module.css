@@ -47,7 +47,7 @@
 	contain: content;
 	display: flex;
 	flex-direction: column;
-	gap: gap(0.8);
+	gap: gap(0.9);
 
 	block-size: gap(5);
 	padding-block-start: gap(1);
@@ -83,7 +83,7 @@
 		transition: none;
 	}
 
-	:global(search:hover) ~ div & {
+	:global([data-editor-sidebar]:hover) ~ :global([data-editor-content]) & {
 		transition: none;
 	}
 }

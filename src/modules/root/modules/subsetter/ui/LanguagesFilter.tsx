@@ -69,22 +69,6 @@ function LanguageGroup({
 
 	if (visibleLanguages.length === 0) return null
 
-	if (group.showAll) {
-		return (
-			<fieldset class={s.details}>
-				<legend class={merge(s.summary, 'has-compensator')}>{group.presetId}</legend>
-				<ul class={merge(s.group, s._sub)}>
-					{visibleLanguages.map((lang) => (
-						<LanguageItem
-							key={lang.id}
-							language={lang}
-						/>
-					))}
-				</ul>
-			</fieldset>
-		)
-	}
-
 	return (
 		<details
 			class={s.details}
@@ -109,7 +93,7 @@ function LanguageGroup({
 				))}
 			</ul>
 
-			{!query && hiddenCount > 0 && (
+			{!query && !group.showAll && hiddenCount > 0 && (
 				<Button
 					class={merge(s.action, 'mt-1.5g')}
 					modifier="inline"

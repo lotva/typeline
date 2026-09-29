@@ -1,7 +1,9 @@
 import type { ComponentChildren } from 'preact'
 
 import { useSignal } from '@preact/signals'
+import { useEffect } from 'preact/hooks'
 
+import { trackEvent } from '@/common/lib/analytics'
 import { merge } from '@/common/lib/merge'
 import { Toast } from '@/common/ui/Toast'
 import { applyPwaUpdate, pwaUpdateAvailable } from '@/core/pwa'
@@ -10,17 +12,18 @@ import { useEngineWarmup } from '../lib/useEngineWarmup'
 import { useSelectionSessionStorage } from '../lib/useSelectionSessionStorage'
 import { FAILURE_DEFINITIONS } from '../model/failure'
 import { workspaceStore } from '../model/workspace'
+import { ExportView } from '../modules/exporter'
 import { DropOverlay, DropZone, FilePicker, Intro, useDragAndDrop } from '../modules/file-uploader'
 import {
-	EDITOR_TABS,
-	Footer,
-	Header,
 	editorTabId,
 	editorTabPanelId,
+	editorTabsForFont,
+	EditorWorkspace,
+	Footer,
+	Header,
 	type EditorTabId,
 } from '../modules/inspector'
-import { GlyphGrid } from '../modules/subsetter'
-import { Filters } from '../modules/subsetter/ui/Filters'
+import { Filters, focusExcludeUnicodesInput, GlyphGrid } from '../modules/subsetter'
 import s from './RootView.module.css'
 
 const processDroppedFile = (file: File) => workspaceStore.processFile(file, 'drop')
@@ -52,9 +55,29 @@ function TabPanel({
 
 export function RootView() {
 	const activeTab = useSignal<EditorTabId>('subset')
+	const selectTab = (tab: EditorTabId) => {
+		if (tab === activeTab.peek()) return
+		activeTab.value = tab
+		trackEvent('editor-tab-opened', { tab })
+	}
+
+	const openExcludeUnicodes = () => {
+		trackEvent('export-exclude-unicodes-opened')
+		selectTab('subset')
+		focusExcludeUnicodesInput()
+	}
 
 	useEngineWarmup()
 	useSelectionSessionStorage()
+
+	const isVariable = workspaceStore.fontMeta.value?.isVariable ?? false
+
+	useEffect(
+		function leaveVariableTabOnStaticFont() {
+			if (!isVariable && activeTab.value === 'variable-instances') activeTab.value = 'subset'
+		},
+		[activeTab, activeTab.value, isVariable],
+	)
 
 	const dragAndDrop = useDragAndDrop(processDroppedFile)
 	const hasFont = workspaceStore.fontData.value !== null
@@ -91,9 +114,7 @@ export function RootView() {
 					<Header
 						activeTab={activeTab.value}
 						leading={<FilePicker dragAndDrop={dragAndDrop} />}
-						onTabChange={(tab) => {
-							activeTab.value = tab
-						}}
+						onTabChange={selectTab}
 					/>
 
 					<main
@@ -104,22 +125,40 @@ export function RootView() {
 					>
 						<TabPanel
 							activeTab={activeTab.value}
-							class={s.workspace}
 							tab="subset"
 						>
-							<Filters />
-							<GlyphGrid class={s.glyphs} />
+							<EditorWorkspace>
+								<EditorWorkspace.Sidebar>
+									<Filters />
+								</EditorWorkspace.Sidebar>
+
+								<EditorWorkspace.Content>
+									<GlyphGrid />
+								</EditorWorkspace.Content>
+							</EditorWorkspace>
 						</TabPanel>
 
-						{EDITOR_TABS.filter((tab) => tab.id !== 'subset').map((tab) => (
-							<TabPanel
-								key={tab.id}
-								activeTab={activeTab.value}
-								tab={tab.id}
-							>
-								{tab.id === 'export' ? 'Export settings.' : null}
-							</TabPanel>
-						))}
+						{editorTabsForFont(isVariable)
+							.filter((tab) => tab.id !== 'subset' && tab.id !== 'export')
+							.map((tab) => (
+								<TabPanel
+									key={tab.id}
+									activeTab={activeTab.value}
+									tab={tab.id}
+								/>
+							))}
+
+						<TabPanel
+							activeTab={activeTab.value}
+							tab="export"
+						>
+							{activeTab.value === 'export' && (
+								<ExportView
+									onOpenExcludeUnicodes={openExcludeUnicodes}
+									onTabChange={selectTab}
+								/>
+							)}
+						</TabPanel>
 					</main>
 
 					<Footer class="mt-3g" />

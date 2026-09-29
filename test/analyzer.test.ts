@@ -37,6 +37,7 @@ test('reads the characters and metadata from a WOFF2 font', async () => {
 
 	deepStrictEqual(meta.format, 'WOFF2')
 	deepStrictEqual(meta.familyName, 'Martian Mono SemiExpanded')
+	deepStrictEqual(meta.style, 'normal')
 	deepStrictEqual(meta.codePoints.length > 0, true)
 	deepStrictEqual(meta.codePoints.includes('A'.codePointAt(0)!), true)
 	deepStrictEqual(meta.codePoints.includes('a'.codePointAt(0)!), true)

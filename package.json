@@ -24,6 +24,7 @@
 		"clsx": "^2.1.1",
 		"comlink": "^4.4.2",
 		"lib-font": "^3.0.4",
+		"microlighter": "2.2.0",
 		"p-limit": "^7.3.1",
 		"preact": "11.0.0-rc.0"
 	},
@@ -32,6 +33,7 @@
 		"@commitlint/config-conventional": "^21.2.0",
 		"@commitlint/types": "^21.2.0",
 		"@csstools/postcss-global-data": "^4.0.0",
+		"@iconify-json/ph": "^1.2.2",
 		"@size-limit/file": "^14.0.0",
 		"@unocss/astro": "^66.7.5",
 		"@vite-pwa/astro": "^1.2.0",
@@ -66,7 +68,7 @@
 		{
 			"name": "CSS",
 			"path": "dist/_astro/*.css",
-			"limit": "8 kB"
+			"limit": "10 kB"
 		},
 		{
 			"name": "script-meta",

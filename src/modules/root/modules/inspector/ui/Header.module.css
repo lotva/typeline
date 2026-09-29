@@ -65,7 +65,7 @@
 		grid-column: 1 / -1;
 
 		inline-size: calc(100% + var(--page-padding-inline) * 2);
-		padding-block: gap(0.35) gap(0.5);
+		padding-block: gap(0.55) gap(0.7);
 		padding-inline: var(--page-padding-inline);
 		border-block: 1px solid var(--color__rule);
 	}
@@ -94,6 +94,12 @@
 	word-spacing: -0.15em;
 
 	transition-property: color;
+
+	@media (--mobile) {
+		&:first-child {
+			margin-inline-start: gap(-1);
+		}
+	}
 
 	&:last-child {
 		margin-inline-end: gap(-1);

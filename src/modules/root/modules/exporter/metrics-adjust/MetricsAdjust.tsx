@@ -1,0 +1,118 @@
+import { useComputed, useSignal, type Signal } from '@preact/signals'
+import { useEffect, useId } from 'preact/hooks'
+
+import type { FontMeta } from '@/modules/engine'
+
+import { trackEvent } from '@/common/lib/analytics'
+import { merge } from '@/common/lib/merge'
+
+import { CodeBlock } from '../ui/CodeBlock'
+import {
+	createMetricsAdjustCss,
+	measureFontMetrics,
+	type FontMetric,
+	type FontMetrics,
+} from './font-metrics'
+import s from './MetricsAdjust.module.css'
+
+const METRIC_OPTIONS = [
+	{ id: 'exHeight', label: 'ex-height' },
+	{ id: 'capHeight', label: 'cap-height' },
+	{ id: 'chWidth', label: 'ch-width' },
+] as const
+
+type Measurement =
+	| { status: 'loading' }
+	| { status: 'ready'; metrics: FontMetrics }
+	| { status: 'failed' }
+
+function MetricOption({
+	metric,
+	name,
+	option,
+}: {
+	metric: Signal<FontMetric>
+	name: string
+	option: (typeof METRIC_OPTIONS)[number]
+}) {
+	const checked = useComputed(() => metric.value === option.id)
+
+	return (
+		<label class={s.option}>
+			<input
+				class={merge(s.input, 'visually-hidden')}
+				type="radio"
+				name={name}
+				value={option.id}
+				checked={checked}
+				onChange={() => {
+					metric.value = option.id
+					trackEvent('font-metric-selected', { metric: option.id })
+				}}
+			/>
+			<span>{option.label}</span>
+		</label>
+	)
+}
+
+function MetricPicker({ metric }: { metric: Signal<FontMetric> }) {
+	const name = useId()
+
+	return (
+		<fieldset class={s.options}>
+			<legend class="visually-hidden">Metric for font-size-adjust</legend>
+			{METRIC_OPTIONS.map((option) => (
+				<MetricOption
+					key={option.id}
+					metric={metric}
+					name={name}
+					option={option}
+				/>
+			))}
+		</fieldset>
+	)
+}
+
+export function MetricsAdjust({ fontUrl, meta }: { fontUrl: string; meta: FontMeta }) {
+	const metric = useSignal<FontMetric>('exHeight')
+	const measurement = useSignal<Measurement>({ status: 'loading' })
+	const output = useComputed(() => {
+		if (measurement.value.status === 'failed') {
+			return 'Metrics unavailable for this font.'
+		}
+		if (measurement.value.status === 'loading') return 'Calculating…'
+		return createMetricsAdjustCss(measurement.value.metrics, metric.value)
+	})
+
+	useEffect(() => {
+		let canceled = false
+		measurement.value = { status: 'loading' }
+
+		void measureFontMetrics(fontUrl, meta)
+			.then((nextMetrics) => {
+				if (!canceled) {
+					measurement.value = { metrics: nextMetrics, status: 'ready' }
+				}
+			})
+			.catch((error) => {
+				if (canceled) return
+				console.error('Font metrics measurement failed:', error)
+				measurement.value = { status: 'failed' }
+			})
+
+		return () => {
+			canceled = true
+		}
+	}, [fontUrl, measurement, meta])
+
+	return (
+		<CodeBlock
+			footer={<MetricPicker metric={metric} />}
+			language="css"
+			snippet="font-metrics"
+			title="Reduce layout shift with fallback metrics"
+		>
+			{output.value}
+		</CodeBlock>
+	)
+}

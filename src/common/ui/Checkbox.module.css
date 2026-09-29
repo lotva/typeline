@@ -29,6 +29,11 @@
 		background-color: light-dark(var(--color__control--active-hover), var(--color__control--hover));
 	}
 
+	&:focus-visible {
+		outline: var(--typography__outline-thickness) solid var(--color__outline);
+		outline-offset: 2px;
+	}
+
 	&:checked {
 		background-color: var(--color__primary);
 		outline-color: var(--color__primary);
@@ -41,10 +46,5 @@
 
 	&:checked:hover {
 		background-color: var(--color__primary--active);
-	}
-
-	&:focus-visible {
-		outline: var(--typography__outline-thickness) solid var(--color__outline);
-		outline-offset: 2px;
 	}
 }

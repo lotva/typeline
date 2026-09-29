@@ -35,6 +35,7 @@ const fontMetaFixture: FontMeta = {
 	fullName: 'Fixture Regular',
 	isVariable: false,
 	layoutFeatures: [],
+	style: 'normal',
 	subfamilyName: 'Regular',
 	variableAxes: [],
 	weight: 400,
@@ -121,6 +122,7 @@ test('opens a font and prepares a subset', async () => {
 	deepStrictEqual(workspace.failure.value, null)
 	deepStrictEqual(workspace.fontMeta.value, fontMetaFixture)
 	deepStrictEqual(workspace.fontName.value, 'family-subset.woff2')
+	deepStrictEqual(workspace.sourceName.value, 'family.ttf')
 	deepStrictEqual([...workspace.selection.activeCodePoints.value], [0x41])
 	deepStrictEqual([...workspace.generator.result.value!], [1, 2, 3])
 })

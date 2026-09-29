@@ -23,6 +23,7 @@ export interface FontMeta {
 	format: string
 	fileSize: number
 	isVariable: boolean
+	style: 'italic' | 'normal' | 'oblique'
 	variableAxes: VariableAxis[]
 	weight: number | null
 	width: number | null
@@ -78,11 +79,21 @@ export async function getFontMeta(buffer: ArrayBuffer | Uint8Array): Promise<Fon
 		fullName: extractName(tables.name, 4),
 		isVariable: tables.fvar != null,
 		layoutFeatures: extractLayoutFeatures(tables.GSUB, tables.GPOS),
+		style: extractStyle(tables['OS/2'], tables.post),
 		subfamilyName: extractName(tables.name, 2),
 		variableAxes: extractVariableAxes(tables.fvar, tables.name),
 		weight: tables['OS/2']?.usWeightClass ?? null,
 		width: extractWidth(tables['OS/2']?.usWidthClass),
 	}
+}
+
+function extractStyle(os2: any, post: any): FontMeta['style'] {
+	if ((os2?.fsSelection & 0x0200) !== 0) return 'oblique'
+	if ((os2?.fsSelection & 0x0001) !== 0 || (post?.italicAngle != null && post.italicAngle !== 0)) {
+		return 'italic'
+	}
+
+	return 'normal'
 }
 
 function extractCodePoints(cmap: any): number[] {

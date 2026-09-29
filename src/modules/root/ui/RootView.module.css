@@ -6,8 +6,11 @@
 
 .editor {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	grid-template-rows: auto minmax(0, 1fr) auto;
+
 	min-block-size: 100dvb;
+
 	animation: appear 500ms ease both;
 }
 
@@ -46,20 +49,6 @@
 		outline: var(--typography__outline-thickness) solid var(--color__outline);
 		outline-offset: var(--typography__outline-thickness);
 	}
-}
-
-.workspace {
-	display: flex;
-	flex-direction: column;
-	gap: gap(4) gap(2);
-
-	@media (--desktop) {
-		flex-direction: row;
-	}
-}
-
-.glyphs {
-	flex-grow: 1;
 }
 
 @keyframes appear {

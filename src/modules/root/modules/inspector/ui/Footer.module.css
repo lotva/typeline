@@ -41,10 +41,13 @@
 .copy {
 	display: flex;
 	column-gap: gap(1.5);
+	justify-content: space-between;
 	order: 2;
+
 	word-spacing: -0.15em;
 
 	@media (--desktop) {
+		justify-content: initial;
 		order: initial;
 	}
 }

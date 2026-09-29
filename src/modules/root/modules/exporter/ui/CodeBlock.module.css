@@ -1,0 +1,77 @@
+.root {
+	--syntax-background: var(--color__surface);
+	--syntax-foreground: var(--color__foreground);
+
+	@mixin rounded var(--radius--lg);
+
+	overflow: clip;
+	display: grid;
+	align-content: start;
+
+	min-inline-size: 0;
+
+	color: var(--syntax-foreground);
+
+	background-color: var(--syntax-background);
+}
+
+.header {
+	display: flex;
+	column-gap: gap();
+	align-items: baseline;
+	justify-content: space-between;
+
+	margin-inline: gap(1.5);
+	padding-block: calc(gap(1.5) + var(--typography__surface-capital-compensator)) gap(1.5);
+	border-block-end: 1px solid var(--color__rule);
+
+	font-size: var(--fs-s);
+}
+
+.title {
+	margin: 0;
+	font-size: inherit;
+	font-weight: inherit;
+}
+
+.pre {
+	min-inline-size: 0;
+	padding: gap(1.5) gap(1.5) gap(2.25);
+	line-height: var(--typography__leading--loose);
+	background-color: var(--color__surface);
+
+	&:has(+ .footer) {
+		padding-block-end: gap(3);
+	}
+}
+
+.footer {
+	min-inline-size: 0;
+	padding: 0 gap(1.5) gap(1.5);
+}
+
+.copy {
+	@mixin rounded;
+
+	position: relative;
+
+	flex-shrink: 0;
+
+	margin-block: gap(-0.5);
+	margin-inline-end: gap(-0.5);
+	padding: gap(0.5);
+
+	color: var(--color__foreground--muted);
+	word-spacing: -0.25em;
+
+	&::before {
+		content: '';
+		position: absolute;
+		inset: gap(-1.5);
+	}
+
+	&:hover,
+	&:focus-visible {
+		color: var(--color__foreground);
+	}
+}

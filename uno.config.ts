@@ -1,7 +1,17 @@
-import { defineConfig, presetWind4 } from 'unocss'
+import { defineConfig, presetIcons, presetWind4 } from 'unocss'
 
 export default defineConfig({
 	presets: [
+		presetIcons({
+			extraProperties: {
+				display: 'inline-block',
+				height: '1.45cap',
+				position: 'relative',
+				top: '-1px',
+				'vertical-align': 'middle',
+				width: '1.45cap',
+			},
+		}),
 		presetWind4({
 			preflight: 'on-demand',
 			preflights: {

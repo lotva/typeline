@@ -9,22 +9,29 @@ import { savedPresetStore } from '@/modules/root/model/saved-presets'
 import { selectionStore, workspaceStore } from '@/modules/root/model/workspace'
 
 import { isValidUnicodeRange, parseUnicodeRange } from '../../../lib/unicode-range'
+import { EXCLUDE_UNICODES_INPUT_ID } from '../lib/exclude-unicodes'
 import { useFilterSelectionDrag } from '../lib/useFilterSelectionDrag'
 import s from './Filters.module.css'
 import { LanguagesFilter } from './LanguagesFilter'
 import { CorpusPresetItem } from './presets/CorpusPresetItem'
 import { CustomPresetItem } from './presets/CustomPresetItem'
 
+export { EXCLUDE_UNICODES_INPUT_ID } from '../lib/exclude-unicodes'
+
 function UnicodeRangeInput({
 	description,
+	id,
 	isInvalid,
 	label,
+	mode,
 	onChange,
 	value,
 }: {
 	description?: string
+	id?: string
 	isInvalid: Signal<boolean>
 	label: string
+	mode: 'exclude' | 'include'
 	onChange(value: string): void
 	value: ReadonlySignal<string>
 }) {
@@ -40,15 +47,20 @@ function UnicodeRangeInput({
 
 	const onBlur = (e: FocusEvent) => {
 		if (!(e.target instanceof HTMLTextAreaElement)) return
+
 		const value = e.target.value
 		if (!value) return
 
 		const valid = isValidUnicodeRange(value)
 		isInvalid.value = !valid
+
 		if (valid) {
-			trackEvent('unicode-range-applied', { characters: parseUnicodeRange(value).size })
+			trackEvent('unicode-range-applied', {
+				characters: parseUnicodeRange(value).size,
+				mode,
+			})
 		} else {
-			trackEvent('unicode-range-rejected')
+			trackEvent('unicode-range-rejected', { mode })
 		}
 	}
 
@@ -66,6 +78,7 @@ function UnicodeRangeInput({
 			)}
 
 			<Textarea
+				id={id}
 				class="mt-1g"
 				placeholder="U+410-451, abc"
 				title={description}
@@ -99,15 +112,15 @@ export function Filters() {
 	return (
 		<search
 			class={s.root}
-			aria-labelledby="subset-controls"
+			aria-labelledby="character-controls"
 			ref={rootRef}
 			onPointerDown={onPointerDown}
 		>
 			<h2
-				id="subset-controls"
+				id="character-controls"
 				class="visually-hidden"
 			>
-				Subset controls
+				Character controls
 			</h2>
 
 			<fieldset class={s.fieldset}>
@@ -206,14 +219,17 @@ export function Filters() {
 				<UnicodeRangeInput
 					label="Include unicodes"
 					isInvalid={isIncludeUnicodeRangeInvalid}
+					mode="include"
 					value={selectionStore.includeUnicodeRange}
 					onChange={selectionStore.setIncludeUnicodeRange}
 				/>
 
 				<UnicodeRangeInput
 					description="Remove characters already covered by another font file."
+					id={EXCLUDE_UNICODES_INPUT_ID}
 					label="Exclude unicodes"
 					isInvalid={isExcludeUnicodeRangeInvalid}
+					mode="exclude"
 					value={selectionStore.excludeUnicodeRange}
 					onChange={selectionStore.setExcludeUnicodeRange}
 				/>

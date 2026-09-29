@@ -5,7 +5,7 @@ import { useComputed } from '@preact/signals'
 import { merge } from '@/common/lib/merge'
 import { workspaceStore } from '@/modules/root/model/workspace'
 
-import { EDITOR_TABS, editorTabId, editorTabPanelId, type EditorTabId } from '../config/tabs'
+import { getTabId, getTabPanelId, getTabsForFont, type EditorTabId } from '../config/tabs'
 import s from './Header.module.css'
 
 export function Header({
@@ -36,18 +36,20 @@ export function Header({
 
 	if (!meta.value) return
 
+	const tabs = getTabsForFont(meta.value.isVariable)
+
 	const onTabKeyDown = (event: TargetedKeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
 		let nextIndex: number | undefined
 
 		switch (event.key) {
 			case 'ArrowLeft':
-				nextIndex = (currentIndex - 1 + EDITOR_TABS.length) % EDITOR_TABS.length
+				nextIndex = (currentIndex - 1 + tabs.length) % tabs.length
 				break
 			case 'ArrowRight':
-				nextIndex = (currentIndex + 1) % EDITOR_TABS.length
+				nextIndex = (currentIndex + 1) % tabs.length
 				break
 			case 'End':
-				nextIndex = EDITOR_TABS.length - 1
+				nextIndex = tabs.length - 1
 				break
 			case 'Home':
 				nextIndex = 0
@@ -56,7 +58,7 @@ export function Header({
 
 		if (nextIndex == null) return
 		event.preventDefault()
-		onTabChange(EDITOR_TABS[nextIndex].id)
+		onTabChange(tabs[nextIndex].id)
 
 		const nextTab = event.currentTarget.parentElement?.children.item(nextIndex)
 		if (nextTab instanceof HTMLButtonElement) nextTab.focus()
@@ -80,17 +82,17 @@ export function Header({
 					role="tablist"
 					aria-label="Font editor"
 				>
-					{EDITOR_TABS.map((tab, index) => {
+					{tabs.map((tab, index) => {
 						const selected = tab.id === activeTab
 
 						return (
 							<button
 								key={tab.id}
-								id={editorTabId(tab.id)}
+								id={getTabId(tab.id)}
 								class={s.trigger}
 								type="button"
 								role="tab"
-								aria-controls={editorTabPanelId(tab.id)}
+								aria-controls={getTabPanelId(tab.id)}
 								aria-selected={selected}
 								tabIndex={selected ? 0 : -1}
 								onClick={() => onTabChange(tab.id)}

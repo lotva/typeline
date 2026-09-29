@@ -1,73 +1,17 @@
 .root {
-	--fade-size-top: gap(2);
-	--fade-size-bottom: gap(2);
-
-	scrollbar-color: var(--color__selection) transparent;
-	scrollbar-width: none;
-
 	display: grid;
 	row-gap: gap(2);
 	align-content: start;
-
-	inline-size: 100%;
-
-	@media (--desktop) {
-		position: sticky;
-		inset-block-start: calc(var(--header-height) - gap());
-
-		overflow-block: auto;
-		overflow-inline: hidden;
-		overscroll-behavior: contain;
-		flex-shrink: 0;
-
-		max-inline-size: 27ch;
-		block-size: calc(100dvb - var(--header-height) - var(--footer-height));
-		margin-block: gap(-1) gap(-3);
-		margin-inline: gap(-1);
-		padding-block: gap(1) gap(2);
-		padding-inline: gap(1);
-
-		mask-image: linear-gradient(
-			to bottom,
-			transparent,
-			black var(--fade-size-top),
-			black calc(100% - var(--fade-size-bottom)),
-			transparent
-		);
-
-		@supports (animation-timeline: scroll(self)) {
-			--fade-size-top: gap(4);
-			--fade-size-bottom: gap(5);
-			--fade-reveal: 8px;
-
-			mask-image: linear-gradient(
-				to bottom,
-				rgba(0 0 0 / var(--fade-top-alpha)),
-				black var(--fade-size-top),
-				black calc(100% - var(--fade-size-bottom)),
-				rgba(0 0 0 / var(--fade-bottom-alpha))
-			);
-
-			animation-name: fade-top-in, fade-bottom-in;
-			animation-duration: auto, auto;
-			animation-timing-function: linear, linear;
-			animation-fill-mode: both, both;
-			animation-timeline: scroll(self y), scroll(self y);
-			animation-range:
-				0 var(--fade-reveal),
-				calc(100% - var(--fade-reveal)) 100%;
-		}
-	}
-}
-
-.fieldset {
-	display: grid;
 }
 
 .unicodes {
 	display: grid;
 	row-gap: gap(2);
 	margin-block-start: gap();
+}
+
+.fieldset {
+	display: grid;
 }
 
 .legend {
@@ -189,36 +133,4 @@
 	);
 
 	display: block;
-}
-
-@property --fade-top-alpha {
-	inherits: false;
-	initial-value: 1;
-	syntax: '<number>';
-}
-
-@property --fade-bottom-alpha {
-	inherits: false;
-	initial-value: 0;
-	syntax: '<number>';
-}
-
-@keyframes fade-top-in {
-	from {
-		--fade-top-alpha: 1;
-	}
-
-	to {
-		--fade-top-alpha: 0;
-	}
-}
-
-@keyframes fade-bottom-in {
-	from {
-		--fade-bottom-alpha: 0;
-	}
-
-	to {
-		--fade-bottom-alpha: 1;
-	}
 }

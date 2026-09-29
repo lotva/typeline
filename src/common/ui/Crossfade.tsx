@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact'
 
-import { useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { useSignal } from '@preact/signals'
+import { useLayoutEffect, useRef } from 'preact/hooks'
 
 const DURATION = 400
 const EASE = 'cubic-bezier(0.19, 1, 0.22, 1)'
@@ -20,10 +21,12 @@ export function Crossfade({
 	const containerRef = useRef<HTMLSpanElement>(null)
 	const isInitial = useRef(true)
 
-	const [items, setItems] = useState([{ key: contentKey, node: children }])
+	const items = useSignal([{ key: contentKey, node: children }])
+	let visibleItems = items.value
 
-	if (items[items.length - 1].key !== contentKey) {
-		setItems((prev) => [...prev, { key: contentKey, node: children }].slice(-2))
+	if (visibleItems[visibleItems.length - 1].key !== contentKey) {
+		visibleItems = [...visibleItems, { key: contentKey, node: children }].slice(-2)
+		items.value = visibleItems
 	}
 
 	useLayoutEffect(() => {
@@ -33,7 +36,7 @@ export function Crossfade({
 		}
 
 		const container = containerRef.current
-		if (!container || items.length === 1) return
+		if (!container || visibleItems.length === 1) return
 
 		let isCancelled = false
 
@@ -48,7 +51,7 @@ export function Crossfade({
 			return
 		}
 
-		const oldKey = items[0].key
+		const oldKey = visibleItems[0].key
 
 		newChild.style.position = ''
 		newChild.style.top = ''
@@ -67,8 +70,8 @@ export function Crossfade({
 
 		container.animate(
 			[
-				{ width: `${oldRect.width}px`, height: `${oldRect.height}px` },
-				{ width: `${newRect.width}px`, height: `${newRect.height}px` },
+				{ height: `${oldRect.height}px`, width: `${oldRect.width}px` },
+				{ height: `${newRect.height}px`, width: `${newRect.width}px` },
 			],
 			{ duration: DURATION, easing: EASE },
 		)
@@ -87,7 +90,7 @@ export function Crossfade({
 
 		exitOpacity.onfinish = () => {
 			if (!isCancelled) {
-				setItems((prev) => prev.filter((i) => i.key !== oldKey))
+				items.value = items.peek().filter((item) => item.key !== oldKey)
 			}
 		}
 
@@ -98,8 +101,8 @@ export function Crossfade({
 		})
 
 		newChild.animate([{ opacity: 0 }, { opacity: 1 }], {
-			duration: getFadeDuration(0.5),
 			delay: getFadeDuration(0.25),
+			duration: getFadeDuration(0.5),
 			easing: 'linear',
 			fill: 'both',
 		})
@@ -107,14 +110,14 @@ export function Crossfade({
 		return () => {
 			isCancelled = true
 		}
-	}, [items, contentKey])
+	}, [visibleItems, contentKey, items])
 
 	return (
 		<span
 			ref={containerRef}
 			class="relative inline-block align-baseline will-change-[width,height]"
 		>
-			{items.map((item) => (
+			{visibleItems.map((item) => (
 				<span
 					key={String(item.key)}
 					class="inline-block align-baseline whitespace-nowrap origin-center will-change-[opacity,transform]"

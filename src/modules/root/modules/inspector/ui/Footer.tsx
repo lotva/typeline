@@ -23,7 +23,7 @@ export function Footer({ class: className }: { class?: string }) {
 
 			<section
 				class={s['status-bar']}
-				aria-label="Subset summary"
+				aria-label="Character selection summary"
 			>
 				<Stats isGeneratingDelayed={isGeneratingDelayed} />
 				<DownloadAction isGeneratingDelayed={isGeneratingDelayed} />
