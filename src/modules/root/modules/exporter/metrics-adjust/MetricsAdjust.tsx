@@ -77,10 +77,14 @@ export function MetricsAdjust({ fontUrl, meta }: { fontUrl: string; meta: FontMe
 	const metric = useSignal<FontMetric>('exHeight')
 	const measurement = useSignal<Measurement>({ status: 'loading' })
 	const output = useComputed(() => {
-		if (measurement.value.status === 'failed') {
-			return 'Metrics unavailable for this font.'
+		if (measurement.value.status !== 'ready') {
+			const message =
+				measurement.value.status === 'loading'
+					? 'Calculating font metrics…'
+					: 'Font metrics unavailable.'
+			return `html {\n\t/* ${message} */\n}`
 		}
-		if (measurement.value.status === 'loading') return 'Calculating…'
+
 		return createMetricsAdjustCss(measurement.value.metrics, metric.value)
 	})
 

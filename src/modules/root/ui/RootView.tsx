@@ -1,8 +1,5 @@
 import type { ComponentChildren } from 'preact'
 
-import { useSignal } from '@preact/signals'
-import { useEffect } from 'preact/hooks'
-
 import { trackEvent } from '@/common/lib/analytics'
 import { merge } from '@/common/lib/merge'
 import { Toast } from '@/common/ui/Toast'
@@ -21,6 +18,7 @@ import {
 	EditorWorkspace,
 	Footer,
 	Header,
+	useEditorTabs,
 	type EditorTabId,
 } from '../modules/inspector'
 import { Filters, focusExcludeUnicodesInput, GlyphGrid } from '../modules/subsetter'
@@ -54,36 +52,23 @@ function TabPanel({
 }
 
 export function RootView() {
-	const activeTab = useSignal<EditorTabId>('subset')
-	const selectTab = (tab: EditorTabId) => {
-		if (tab === activeTab.peek()) return
-		activeTab.value = tab
-		trackEvent('editor-tab-opened', { tab })
-	}
-
-	const openExcludeUnicodes = () => {
-		trackEvent('export-exclude-unicodes-opened')
-		selectTab('subset')
-		focusExcludeUnicodesInput()
-	}
-
 	useEngineWarmup()
 	useSelectionSessionStorage()
 
 	const isVariable = workspaceStore.fontMeta.value?.isVariable ?? false
-
-	useEffect(
-		function leaveVariableTabOnStaticFont() {
-			if (!isVariable && activeTab.value === 'variable-instances') activeTab.value = 'subset'
-		},
-		[activeTab, activeTab.value, isVariable],
-	)
+	const { activeTab, selectTab } = useEditorTabs(isVariable)
 
 	const dragAndDrop = useDragAndDrop(processDroppedFile)
 	const hasFont = workspaceStore.fontData.value !== null
 	const failure = workspaceStore.failure.value
 
 	const updateAvailable = pwaUpdateAvailable.value
+
+	const openExcludeUnicodes = () => {
+		trackEvent('export-exclude-unicodes-opened')
+		selectTab('subset')
+		focusExcludeUnicodesInput()
+	}
 
 	return (
 		<div class={s.root}>

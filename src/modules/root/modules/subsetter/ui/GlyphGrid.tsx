@@ -16,12 +16,16 @@ function GlyphCell({ glyph }: { glyph: DisplayGlyph }) {
 	const className = useComputed(() =>
 		merge(s.cell, isActive.value && '_highlighted', isExcluded.value && '_excluded'),
 	)
+	const title = useComputed(
+		() =>
+			`${glyph.unicode} ${glyph.subCategory ?? glyph.category ?? ''}${isExcluded.value ? ', excluded via Exclude unicodes' : ''}`,
+	)
 
 	return (
 		<button
 			type="button"
 			class={className}
-			title={`${glyph.unicode} ${glyph.subCategory ?? glyph.category ?? ''}${isExcluded.value ? ', excluded via Exclude unicodes' : ''}`}
+			title={title}
 			data-cp={glyph.codePoint}
 			aria-pressed={isActive}
 			onPointerUp={(event) => {
