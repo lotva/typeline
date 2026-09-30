@@ -22,7 +22,6 @@
 
 		overflow-block: auto;
 		overflow-inline: hidden;
-		overscroll-behavior: contain;
 		flex-shrink: 0;
 
 		max-inline-size: 27ch;
