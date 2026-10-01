@@ -1,5 +1,5 @@
-import { useSignal, type ReadonlySignal } from '@preact/signals'
-import { useEffect, useRef } from 'preact/hooks'
+import { useSignal, useSignalEffect, type ReadonlySignal } from '@preact/signals'
+import { useRef } from 'preact/hooks'
 
 interface Options {
 	delayMs: number
@@ -14,9 +14,9 @@ export function useDelayedValue(
 
 	const delayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 	const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-	const activatedAtRef = useRef<number>(0)
+	const activatedAtRef = useRef(0)
 
-	useEffect(() => {
+	useSignalEffect(() => {
 		if (source.value) {
 			if (delayTimerRef.current === null) {
 				delayTimerRef.current = setTimeout(() => {
@@ -36,7 +36,7 @@ export function useDelayedValue(
 				delayTimerRef.current = null
 			}
 
-			if (delayed.value && minHoldMs > 0) {
+			if (delayed.peek() && minHoldMs > 0) {
 				if (holdTimerRef.current === null) {
 					const elapsed = Date.now() - activatedAtRef.current
 					const remaining = minHoldMs - elapsed
@@ -65,7 +65,7 @@ export function useDelayedValue(
 				holdTimerRef.current = null
 			}
 		}
-	}, [source.value, delayMs, minHoldMs])
+	})
 
 	return delayed
 }
