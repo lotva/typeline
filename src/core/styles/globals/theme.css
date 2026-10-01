@@ -17,19 +17,24 @@ a,
 	text-decoration-thickness: var(--decoration__thickness);
 	text-underline-offset: var(--decoration__offset);
 
-	transition:
-		color var(--animation__duration) var(--animation__ease),
-		background-color var(--animation__duration) var(--animation__ease),
-		text-decoration-color var(--animation__duration) var(--animation__ease),
-		text-decoration-thickness var(--animation__duration--fast) var(--animation__ease-in-out),
-		font-weight var(--animation__duration) var(--animation__ease);
+	@media (prefers-reduced-motion: no-preference) {
+		transition:
+			color var(--animation__duration) var(--animation__ease),
+			background-color var(--animation__duration) var(--animation__ease),
+			text-decoration-color var(--animation__duration) var(--animation__ease),
+			text-decoration-thickness var(--animation__duration--fast) var(--animation__ease-in-out),
+			font-weight var(--animation__duration) var(--animation__ease);
+	}
 
 	&:hover,
 	&:focus-visible {
 		font-weight: var(--typography__font-weight--strong);
 		color: var(--color__link--hover);
 		text-decoration-color: var(--color__link-border--hover);
-		transition-property: text-decoration-thickness;
+
+		@media (prefers-reduced-motion: no-preference) {
+			transition-property: text-decoration-thickness;
+		}
 	}
 
 	&:focus-visible {
@@ -70,15 +75,19 @@ input,
 textarea,
 pre,
 summary {
-	transition:
-		color var(--animation__duration) var(--animation__ease),
-		background-color var(--animation__duration) var(--animation__ease),
-		opacity var(--animation__duration) var(--animation__ease),
-		border-color var(--animation__duration) var(--animation__ease);
+	@media (prefers-reduced-motion: no-preference) {
+		transition:
+			color var(--animation__duration) var(--animation__ease),
+			background-color var(--animation__duration) var(--animation__ease),
+			opacity var(--animation__duration) var(--animation__ease),
+			border-color var(--animation__duration) var(--animation__ease);
+	}
 
 	&:hover,
 	&:focus-visible {
-		transition: none;
+		@media (prefers-reduced-motion: no-preference) {
+			transition: none;
+		}
 	}
 
 	&:focus-visible {
