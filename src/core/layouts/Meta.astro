@@ -1,18 +1,94 @@
 ---
-const base = process.env.BASE_URL || ''
+interface Props {
+	title: string
+	description: string
+}
 
-const canonical = Astro.url.href
+const { title, description } = Astro.props
 
-const title = 'Typeline · Web font subsetter'
-const description =
-	'Remove unused characters, toggle OpenType features, and clamp variable axes to reduce font payload. Works locally'
+const siteUrl = Astro.site?.href ?? 'https://typeline.lotva.ru/'
+const canonical = new URL(Astro.url.pathname, siteUrl).href
+const previewImage = new URL('/open-graph.png', siteUrl).href
+const websiteId = `${siteUrl}#website`
+const pageId = `${canonical}#webpage`
+const applicationId = `${siteUrl}#application`
+const imageId = `${siteUrl}#preview-image`
 
-const previewImageSrc = `${base}/open-graph.png`
+const structuredData = {
+	'@context': 'https://schema.org',
+	'@graph': [
+		{
+			'@id': websiteId,
+			'@type': 'WebSite',
+			inLanguage: 'en-US',
+			name: 'Typeline',
+			url: siteUrl,
+		},
+		{
+			'@id': pageId,
+			'@type': 'WebPage',
+			description,
+			inLanguage: 'en-US',
+			isPartOf: { '@id': websiteId },
+			mainEntity: { '@id': applicationId },
+			name: title,
+			primaryImageOfPage: { '@id': imageId },
+			url: canonical,
+		},
+		{
+			'@id': applicationId,
+			'@type': 'WebApplication',
+			applicationCategory: 'DeveloperApplication',
+			applicationSubCategory: 'Web font optimization',
+			browserRequirements:
+				'A modern browser with WebAssembly and Web Workers. Chromium is required to browse installed system fonts.',
+			creator: {
+				'@type': 'Person',
+				name: 'Denis Nalitov',
+			},
+			description,
+			featureList: [
+				'Visual character selection with script and language presets',
+				'Live HarfBuzz-powered WOFF2 subsetting in the browser',
+				'OpenType feature controls and variable font axis editing',
+				'CSS @font-face and unicode-range export',
+			],
+			image: { '@id': imageId },
+			isAccessibleForFree: true,
+			license: 'https://github.com/lotva/typeline/blob/main/LICENSE',
+			mainEntityOfPage: { '@id': pageId },
+			name: 'Typeline',
+			operatingSystem: 'Any',
+			sameAs: 'https://github.com/lotva/typeline',
+			screenshot: { '@id': imageId },
+			url: siteUrl,
+		},
+		{
+			'@id': imageId,
+			'@type': 'ImageObject',
+			caption:
+				'Typeline web font optimization interface showing character selection and live WOFF2 size savings',
+			contentUrl: previewImage,
+			encodingFormat: 'image/png',
+			height: 827,
+			url: previewImage,
+			width: 1400,
+		},
+	],
+}
 ---
 
 <meta
 	name="description"
 	content={description}
+/>
+<meta
+	name="application-name"
+	content="Typeline"
+/>
+<meta
+	name="robots"
+	content="max-image-preview:large"
 />
 
 <link
@@ -38,16 +114,19 @@ const previewImageSrc = `${base}/open-graph.png`
 />
 <meta
 	property="og:site_name"
-	content={title}
+	content="Typeline"
 />
-
+<meta
+	property="og:locale"
+	content="en_US"
+/>
 <meta
 	property="og:image"
-	content={previewImageSrc}
+	content={previewImage}
 />
 <meta
-	property="og:image:alt"
-	content={title}
+	property="og:image:secure_url"
+	content={previewImage}
 />
 <meta
 	property="og:image:type"
@@ -55,11 +134,15 @@ const previewImageSrc = `${base}/open-graph.png`
 />
 <meta
 	property="og:image:width"
-	content="2560"
+	content="1400"
 />
 <meta
 	property="og:image:height"
-	content="1280"
+	content="827"
+/>
+<meta
+	property="og:image:alt"
+	content="Typeline web font optimization interface showing character selection and live WOFF2 size savings"
 />
 
 <meta
@@ -76,7 +159,16 @@ const previewImageSrc = `${base}/open-graph.png`
 />
 <meta
 	name="twitter:image"
-	content={previewImageSrc}
+	content={previewImage}
+/>
+<meta
+	name="twitter:image:alt"
+	content="Typeline web font optimization interface showing character selection and live WOFF2 size savings"
+/>
+
+<script
+	type="application/ld+json"
+	set:html={JSON.stringify(structuredData)}
 />
 
 <meta

@@ -23,10 +23,20 @@ const microlighterGrammars = {
 }
 
 export default defineConfig({
+	site: 'https://typeline.lotva.ru',
+
 	integrations: [
 		preact(),
 		unocss(),
 		pwa({
+			manifest: {
+				background_color: '#141414',
+				description:
+					'Remove unused characters, toggle OpenType features, and clamp variable axes to reduce font payload. Works locally.',
+				name: 'Typeline',
+				short_name: 'Typeline',
+				theme_color: '#141414',
+			},
 			registerType: 'prompt',
 			workbox: {
 				globPatterns: ['**/*.{bin,css,html,js,json,png,svg,txt,wasm,webp,woff2}'],

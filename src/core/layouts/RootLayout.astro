@@ -7,6 +7,10 @@ import Icons from './Icons.astro'
 import Meta from './Meta.astro'
 import Preload from './Preload.astro'
 import Pwa from './Pwa.astro'
+
+const title = 'Typeline · Web font optimizer'
+const description =
+	'Remove unused characters, toggle OpenType features, and clamp variable axes to reduce font payload. Works locally.'
 ---
 
 <!doctype html>
@@ -18,11 +22,14 @@ import Pwa from './Pwa.astro'
 			content="width=device-width"
 		/>
 
-		<title>Typeline · Web font subsetter</title>
+		<title>{title}</title>
 
 		<FeatureSupport />
 		<Preload />
-		<Meta />
+		<Meta
+			title={title}
+			description={description}
+		/>
 		<Icons />
 		<Pwa />
 		<Analytics />
