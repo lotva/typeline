@@ -22,8 +22,7 @@
 	justify-content: space-between;
 
 	margin-inline: gap(1.5);
-	padding-block: calc(gap(1.5) + var(--typography__surface-capital-compensator)) gap(1.5);
-	border-block-end: 1px solid var(--color__rule);
+	padding-block: gap(1.5) gap(1);
 
 	font-size: var(--fs-s);
 }

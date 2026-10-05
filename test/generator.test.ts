@@ -30,28 +30,31 @@ test('removes the previous download when rebuilding fails', async () => {
 		reported = resolve
 	})
 
-	using generator = new GeneratorModel(source, codePoints, {
-		cancelTransform() {},
-		clearFailure() {},
-		getFontTransformer: async () => ({
-			processFile: async () => {
-				call += 1
-				if (call === 1) {
-					return await new Promise<Uint8Array>((resolve) => {
-						resolveFirst = resolve
-					})
-				}
+	using generator = new GeneratorModel(
+		{ codePoints, source, variationAxes: signal({}) },
+		{
+			cancelTransform() {},
+			clearFailure() {},
+			getFontTransformer: async () => ({
+				processFile: async () => {
+					call += 1
+					if (call === 1) {
+						return await new Promise<Uint8Array>((resolve) => {
+							resolveFirst = resolve
+						})
+					}
 
-				return await new Promise<Uint8Array>((_resolve, reject) => {
-					rejectSecond = reject
-				})
+					return await new Promise<Uint8Array>((_resolve, reject) => {
+						rejectSecond = reject
+					})
+				},
+			}),
+			reportFailure(code) {
+				failures.push(code)
+				reported()
 			},
-		}),
-		reportFailure(code) {
-			failures.push(code)
-			reported()
 		},
-	})
+	)
 
 	await waitFor(() => resolveFirst !== undefined)
 	resolveFirst?.(new Uint8Array([1, 2, 3]))
@@ -81,20 +84,22 @@ test('keeps the latest subset when selection changes during generation', async (
 		resolve(result: Uint8Array): void
 	}> = []
 
-	using generator = new GeneratorModel(source, codePoints, {
-		cancelTransform() {},
-		clearFailure() {},
-		getFontTransformer: async () => ({
-			processFile: async (_buffer, nextCodePoints) =>
-				await new Promise<Uint8Array>((resolve, reject) => {
-					pending.push({ codePoints: nextCodePoints, reject, resolve })
-				}),
-		}),
-		reportFailure(code) {
-			failures.push(code)
+	using generator = new GeneratorModel(
+		{ codePoints, source, variationAxes: signal({}) },
+		{
+			cancelTransform() {},
+			clearFailure() {},
+			getFontTransformer: async () => ({
+				processFile: async (_buffer, nextCodePoints) =>
+					await new Promise<Uint8Array>((resolve, reject) => {
+						pending.push({ codePoints: nextCodePoints, reject, resolve })
+					}),
+			}),
+			reportFailure(code) {
+				failures.push(code)
+			},
 		},
-	})
-
+	)
 	await waitFor(() => pending.length === 1)
 	deepStrictEqual(generator.isGenerating.value, true)
 

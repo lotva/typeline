@@ -1,7 +1,11 @@
+import type { EditorTabId } from '@/modules/root/modules/inspector'
+
 import { merge } from '@/common/lib/merge'
+import { previewFontFamily } from '@/modules/root/lib/usePreviewFontFace'
 import { selectionStore, workspaceStore } from '@/modules/root/model/workspace'
-import { EditorWorkspace, type EditorTabId } from '@/modules/root/modules/inspector'
 import { EXCLUDE_UNICODES_INPUT_ID } from '@/modules/root/modules/subsetter'
+import { formatAxisSelection } from '@/modules/root/modules/variable-axes'
+import { EditorWorkspace } from '@/modules/root/ui/EditorWorkspace'
 
 import { serializeUnicodeRange } from '../../../lib/unicode-range'
 import { createFontFace, createPyftsubsetCommand, uniqueFeatureTags } from '../lib/export-code'
@@ -69,6 +73,7 @@ function ExportSummary({ onEdit }: { onEdit: (tab: EditorTabId) => void }) {
 	const data = workspaceStore.fontData.value
 	const meta = workspaceStore.fontMeta.value
 	const settings = selectionStore.settings.value
+	const axisSelections = workspaceStore.variation.selections.value
 
 	if (!data || !meta || !settings) return null
 
@@ -127,10 +132,14 @@ function ExportSummary({ onEdit }: { onEdit: (tab: EditorTabId) => void }) {
 			/>
 			{meta.isVariable && (
 				<SummarySection
-					editTab="variable-instances"
+					editTab="variable-axes"
 					label="Variable axes"
 					onEdit={onEdit}
-					values={[{ id: 'full-axis-ranges', label: 'Full axis ranges' }]}
+					values={meta.variableAxes.flatMap((axis) => {
+						const selected = axisSelections[axis.tag]
+						if (!selected) return []
+						return [{ id: axis.tag, label: formatAxisSelection(axis, selected) }]
+					})}
 				/>
 			)}
 		</div>
@@ -139,12 +148,12 @@ function ExportSummary({ onEdit }: { onEdit: (tab: EditorTabId) => void }) {
 
 function ExportContent({ onOpenExcludeUnicodes }: { onOpenExcludeUnicodes: () => void }) {
 	const meta = workspaceStore.fontMeta.value
-	const fontUrl = workspaceStore.fontUrl.value
-	if (!meta || !fontUrl) return null
+	if (!meta) return null
 
 	const codePoints = selectionStore.activeCodePoints.value
 	const fontName = workspaceStore.fontName.value
 	const sourceName = workspaceStore.sourceName.value
+	const variationAxes = workspaceStore.variation.subsetAxes.value
 	if (codePoints.size === 0) {
 		return (
 			<section class={s.empty}>
@@ -178,12 +187,13 @@ function ExportContent({ onOpenExcludeUnicodes }: { onOpenExcludeUnicodes: () =>
 				snippet="font-face"
 				title="Web font CSS"
 			>
-				{createFontFace({ codePoints, fontName, meta })}
+				{createFontFace({ codePoints, fontName, meta, variationAxes })}
 			</CodeBlock>
 
 			<MetricsAdjust
-				fontUrl={fontUrl}
+				fontFamily={previewFontFamily.value}
 				meta={meta}
+				variationAxes={variationAxes}
 			/>
 
 			<CodeBlock
@@ -191,7 +201,7 @@ function ExportContent({ onOpenExcludeUnicodes }: { onOpenExcludeUnicodes: () =>
 				snippet="fonttools"
 				title="Reproduce with FontTools CLI"
 			>
-				{createPyftsubsetCommand({ codePoints, fontName, meta, sourceName })}
+				{createPyftsubsetCommand({ codePoints, fontName, meta, sourceName, variationAxes })}
 			</CodeBlock>
 			{codePoints.size > 0 && (
 				<CodeBlock

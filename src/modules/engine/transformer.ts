@@ -12,7 +12,7 @@ type VariationAxisRange = {
 	default?: number
 }
 
-type VariationAxes = Record<string, number | VariationAxisRange>
+export type VariationAxes = Record<string, number | VariationAxisRange>
 
 export interface SubsetOptions {
 	targetFormat?: FontFormat

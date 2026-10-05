@@ -1,0 +1,6 @@
+.caption {
+	margin-block-end: gap();
+	font-size: var(--fs-s);
+	font-weight: inherit;
+	color: var(--color__foreground--muted);
+}

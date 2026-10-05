@@ -6,7 +6,9 @@
 
 	min-block-size: calc(1lh + 2 * var(--control-padding-block));
 	padding: var(--control-padding-block) var(--control-padding-inline);
-	background-color: var(--color__control);
+	border: 1px var(--color__control-border) solid;
+
+	background-color: var(--color__control--input);
 
 	text-box: auto;
 

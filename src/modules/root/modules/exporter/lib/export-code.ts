@@ -1,4 +1,6 @@
-import type { FontMeta } from '@/modules/engine'
+import type { FontMeta, VariationAxes } from '@/modules/engine'
+
+import { effectiveAxisBounds } from '@/modules/root/modules/variable-axes'
 
 import { serializeUnicodeRange } from '../../../lib/unicode-range'
 
@@ -14,17 +16,21 @@ function formatNumber(value: number) {
 	return Number.isInteger(value) ? String(value) : String(Number(value.toFixed(2)))
 }
 
-function fontWeight(meta: FontMeta) {
-	const weightAxis = meta.variableAxes.find((axis) => axis.tag.toLowerCase() === 'wght')
-	if (weightAxis) return `${formatNumber(weightAxis.min)} ${formatNumber(weightAxis.max)}`
+function formatRange(bounds: readonly [number, number], format: (value: number) => string) {
+	return bounds[0] === bounds[1] ? format(bounds[0]) : `${format(bounds[0])} ${format(bounds[1])}`
+}
+
+function fontWeight(meta: FontMeta, variationAxes: VariationAxes) {
+	const bounds = effectiveAxisBounds(meta, 'wght', variationAxes)
+	if (bounds) return formatRange(bounds, formatNumber)
 	return String(meta.weight ?? 400)
 }
 
-function fontStretch(meta: FontMeta) {
-	const widthAxis = meta.variableAxes.find((axis) => axis.tag.toLowerCase() === 'wdth')
-	if (widthAxis) {
-		if (widthAxis.min === 100 && widthAxis.max === 100) return null
-		return `${formatNumber(widthAxis.min)}% ${formatNumber(widthAxis.max)}%`
+function fontStretch(meta: FontMeta, variationAxes: VariationAxes) {
+	const bounds = effectiveAxisBounds(meta, 'wdth', variationAxes)
+	if (bounds) {
+		if (bounds[0] === 100 && bounds[1] === 100) return null
+		return formatRange(bounds, (value) => `${formatNumber(value)}%`)
 	}
 
 	const width = meta.width ?? 100
@@ -32,10 +38,10 @@ function fontStretch(meta: FontMeta) {
 	return `${formatNumber(width)}%`
 }
 
-function fontStyle(meta: FontMeta) {
-	const slantAxis = meta.variableAxes.find((axis) => axis.tag.toLowerCase() === 'slnt')
-	if (!slantAxis) return meta.style
-	return `oblique ${formatNumber(slantAxis.min)}deg ${formatNumber(slantAxis.max)}deg`
+function fontStyle(meta: FontMeta, variationAxes: VariationAxes) {
+	const bounds = effectiveAxisBounds(meta, 'slnt', variationAxes)
+	if (!bounds) return meta.style
+	return `oblique ${formatRange([-bounds[1], -bounds[0]], (value) => `${formatNumber(value)}deg`)}`
 }
 
 function requireCodePoints(codePoints: ReadonlySet<number>) {
@@ -50,20 +56,22 @@ export function createFontFace({
 	codePoints,
 	fontName,
 	meta,
+	variationAxes = {},
 }: {
 	codePoints: ReadonlySet<number>
 	fontName: string
 	meta: FontMeta
+	variationAxes?: VariationAxes
 }) {
 	requireCodePoints(codePoints)
 	const family = meta.familyName ?? meta.fullName ?? 'Subset font'
-	const stretch = fontStretch(meta)
+	const stretch = fontStretch(meta, variationAxes)
 	const lines = [
 		`@font-face {`,
 		`\tfont-family: ${cssString(family)};`,
-		`\tfont-weight: ${fontWeight(meta)};`,
+		`\tfont-weight: ${fontWeight(meta, variationAxes)};`,
 		...(stretch ? [`\tfont-stretch: ${stretch};`] : []),
-		`\tfont-style: ${fontStyle(meta)};`,
+		`\tfont-style: ${fontStyle(meta, variationAxes)};`,
 		`\tfont-display: swap;`,
 		`\tsrc: url(${cssString(`./${fontName}`)}) format('woff2');`,
 		`\tunicode-range: ${serializeUnicodeRange(codePoints)};`,
@@ -78,24 +86,43 @@ export function createPyftsubsetCommand({
 	fontName,
 	meta,
 	sourceName,
+	variationAxes = {},
 }: {
 	codePoints: ReadonlySet<number>
 	fontName: string
 	meta: FontMeta
 	sourceName: string
+	variationAxes?: VariationAxes
 }) {
 	requireCodePoints(codePoints)
 	const features = uniqueFeatureTags(meta)
+	const changedAxes = Object.entries(variationAxes)
+	const extension = sourceName.match(/\.[^/.]+$/)?.[0] ?? '.ttf'
+	const intermediateName = `${fontName.replace(/\.woff2$/i, '')}-axes${extension}`
+	const instancer =
+		changedAxes.length === 0
+			? null
+			: [
+					'fonttools varLib.instancer',
+					shellArgument(sourceName),
+					...changedAxes.map(([tag, value]) =>
+						shellArgument(
+							`${tag}=${typeof value === 'number' ? value : `${value.min}:${value.default}:${value.max}`}`,
+						),
+					),
+					'-o',
+					shellArgument(intermediateName),
+				].join(' ')
 	const args = [
 		'pyftsubset',
-		shellArgument(sourceName),
+		shellArgument(instancer ? intermediateName : sourceName),
 		`--output-file=${shellArgument(fontName)}`,
 		'--flavor=woff2',
 		...(features.length > 0 ? [`--layout-features=${features.join(',')}`] : []),
 		`--unicodes=${shellArgument(serializeUnicodeRange(codePoints).replaceAll(', ', ','))}`,
 	]
 
-	return args.join(' ')
+	return instancer ? `${instancer} && ${args.join(' ')}` : args.join(' ')
 }
 
 export { uniqueFeatureTags }

@@ -32,7 +32,7 @@ export function useEditorTabs(isVariable: boolean) {
 
 	useEffect(
 		function leaveVariableTabOnStaticFont() {
-			if (!isVariable && currentTab === 'variable-instances') selectTab('subset')
+			if (!isVariable && currentTab === 'variable-axes') selectTab('subset')
 		},
 		[currentTab, isVariable, selectTab],
 	)

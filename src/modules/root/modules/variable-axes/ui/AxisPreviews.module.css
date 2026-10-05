@@ -1,0 +1,55 @@
+.previews {
+	display: grid;
+	gap: gap(0.5);
+	min-inline-size: 0;
+}
+
+.card {
+	@mixin rounded var(--radius--lg);
+
+	display: grid;
+	gap: gap(1);
+
+	min-inline-size: 0;
+	padding: gap(1.5) gap(1.5) gap(2);
+
+	background-color: var(--color__surface);
+}
+
+.heading {
+	display: flex;
+	gap: gap();
+	align-items: baseline;
+	justify-content: space-between;
+
+	font-size: var(--fs-s);
+
+	.title {
+		font-size: inherit;
+		font-weight: inherit;
+	}
+}
+
+.meta {
+	color: var(--color__foreground--muted);
+}
+
+.specimen {
+	overflow-inline: hidden;
+
+	min-block-size: 1.5lh;
+	margin-block-start: gap(-1);
+	padding-block-start: gap(2);
+
+	font-size: var(--fs-l);
+	font-optical-sizing: none;
+	font-synthesis: none;
+	line-height: 1.2;
+	white-space: nowrap;
+
+	mask-image: linear-gradient(to right, black calc(100% - gap(4)), transparent);
+}
+
+.slider {
+	max-inline-size: 24rem;
+}

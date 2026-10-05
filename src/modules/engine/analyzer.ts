@@ -10,6 +10,11 @@ interface VariableAxis {
 	max: number
 }
 
+export interface NamedInstance {
+	name: string
+	coordinates: Record<string, number>
+}
+
 interface LayoutFeature {
 	tag: string
 	script: string | null
@@ -25,6 +30,7 @@ export interface FontMeta {
 	isVariable: boolean
 	style: 'italic' | 'normal' | 'oblique'
 	variableAxes: VariableAxis[]
+	namedInstances: NamedInstance[]
 	weight: number | null
 	width: number | null
 	layoutFeatures: LayoutFeature[]
@@ -79,6 +85,7 @@ export async function getFontMeta(buffer: ArrayBuffer | Uint8Array): Promise<Fon
 		fullName: extractName(tables.name, 4),
 		isVariable: tables.fvar != null,
 		layoutFeatures: extractLayoutFeatures(tables.GSUB, tables.GPOS),
+		namedInstances: extractNamedInstances(tables.fvar, tables.name),
 		style: extractStyle(tables['OS/2'], tables.post),
 		subfamilyName: extractName(tables.name, 2),
 		variableAxes: extractVariableAxes(tables.fvar, tables.name),
@@ -212,6 +219,17 @@ function extractVariableAxes(fvar: any, nameTable: any): VariableAxis[] {
 			tag: axis.tag,
 		}
 	})
+}
+
+function extractNamedInstances(fvar: any, nameTable: any): NamedInstance[] {
+	if (!fvar?.instances?.length) return []
+
+	return fvar.instances.map((instance: any, index: number) => ({
+		coordinates: Object.fromEntries(
+			fvar.axes.map((axis: any, axisIndex: number) => [axis.tag, instance.coordinates[axisIndex]]),
+		),
+		name: extractName(nameTable, instance.subfamilyNameID) ?? `Instance ${index + 1}`,
+	}))
 }
 
 function extractLayoutFeatures(gsub: any, gpos: any): LayoutFeature[] {

@@ -1,4 +1,6 @@
-import type { FontMeta } from '@/modules/engine'
+import type { FontMeta, VariationAxes } from '@/modules/engine'
+
+import { effectiveAxisDefault, findAxis } from '@/modules/root/modules/variable-axes'
 
 export interface FontMetrics {
 	capHeight: number
@@ -9,32 +11,35 @@ export interface FontMetrics {
 export type FontMetric = keyof FontMetrics
 
 const PRECISION = 3
-let fontFamilyId = 0
 
 function roundMetric(value: number) {
 	if (!Number.isFinite(value) || value <= 0) throw new Error('Font metric must be positive')
 	return Number(value.toFixed(PRECISION))
 }
 
-function defaultAxisValue(meta: FontMeta, tag: string) {
-	return meta.variableAxes.find((axis) => axis.tag.toLowerCase() === tag)?.default
+function defaultAxisValue(meta: FontMeta, tag: string, variationAxes: VariationAxes) {
+	const axis = findAxis(meta, tag)
+	if (!axis) return undefined
+	return effectiveAxisDefault(axis, variationAxes)
 }
 
-function variationSettings(meta: FontMeta) {
-	return meta.variableAxes.map((axis) => `"${axis.tag}" ${axis.default}`).join(', ')
+function variationSettings(meta: FontMeta, variationAxes: VariationAxes) {
+	return meta.variableAxes
+		.map((axis) => `"${axis.tag}" ${effectiveAxisDefault(axis, variationAxes)}`)
+		.join(', ')
 }
 
-function createProbe(family: string, meta: FontMeta) {
+function createProbe(family: string, meta: FontMeta, variationAxes: VariationAxes) {
 	const root = document.createElement('div')
 	Object.assign(root.style, {
 		contain: 'layout style',
 		fontFamily: `"${family}"`,
 		fontSize: '100px',
-		fontStretch: `${defaultAxisValue(meta, 'wdth') ?? meta.width ?? 100}%`,
+		fontStretch: `${defaultAxisValue(meta, 'wdth', variationAxes) ?? meta.width ?? 100}%`,
 		fontStyle: meta.style,
 		fontSynthesis: 'none',
-		fontVariationSettings: variationSettings(meta),
-		fontWeight: String(defaultAxisValue(meta, 'wght') ?? meta.weight ?? 400),
+		fontVariationSettings: variationSettings(meta, variationAxes),
+		fontWeight: String(defaultAxisValue(meta, 'wght', variationAxes) ?? meta.weight ?? 400),
 		insetBlockStart: '-10000px',
 		position: 'fixed',
 		visibility: 'hidden',
@@ -52,18 +57,15 @@ function createProbe(family: string, meta: FontMeta) {
 	return { cap, em, ex, root }
 }
 
-export async function measureFontMetrics(fontUrl: string, meta: FontMeta): Promise<FontMetrics> {
-	const family = `TypelineMetrics-${++fontFamilyId}`
-	const font = new FontFace(family, `url(${JSON.stringify(fontUrl)})`, {
-		stretch: '10% 500%',
-		style: 'oblique -90deg 90deg',
-		weight: '1 1000',
-	})
-	const probe = createProbe(family, meta)
+export async function measureFontMetrics(
+	family: string,
+	meta: FontMeta,
+	variationAxes: VariationAxes = {},
+): Promise<FontMetrics> {
+	await document.fonts.load(`100px ${JSON.stringify(family)}`)
+	const probe = createProbe(family, meta, variationAxes)
 
 	try {
-		await font.load()
-		document.fonts.add(font)
 		document.body.append(probe.root)
 
 		const emRect = probe.em.getBoundingClientRect()
@@ -77,7 +79,6 @@ export async function measureFontMetrics(fontUrl: string, meta: FontMeta): Promi
 		})
 	} finally {
 		probe.root.remove()
-		document.fonts.delete(font)
 	}
 }
 

@@ -6,6 +6,5 @@ export {
 	type EditorTabId,
 } from './config/tabs'
 export { useEditorTabs } from './lib/useEditorTabs'
-export { EditorWorkspace } from './ui/EditorWorkspace'
 export { Footer } from './ui/Footer'
 export { Header } from './ui/Header'

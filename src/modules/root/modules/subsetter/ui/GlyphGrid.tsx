@@ -1,10 +1,11 @@
 import { useComputed, useSignalEffect } from '@preact/signals'
-import { useEffect, useRef } from 'preact/hooks'
+import { useRef } from 'preact/hooks'
 
 import type { DisplayGlyph, GlyphGroup } from '@/modules/corpus'
 
 import { merge } from '@/common/lib/merge'
 
+import { previewFontFamily } from '../../../lib/usePreviewFontFace'
 import { selectionStore, workspaceStore } from '../../../model/workspace'
 import { useSelectionDrag } from '../lib/useSelectionDrag'
 import s from './GlyphGrid.module.css'
@@ -43,10 +44,10 @@ function GlyphCell({ glyph }: { glyph: DisplayGlyph }) {
 function GlyphSection({ group }: { group: GlyphGroup }) {
 	return (
 		<section class={s.section}>
-			<h3 class={s.heading}>
+			<h2 class={s.heading}>
 				<span>{group.label}</span>
 				<span class={s.count}>{group.glyphs.length}</span>
-			</h3>
+			</h2>
 
 			<div class={s.grid}>
 				{group.glyphs.map((glyph) => (
@@ -62,44 +63,16 @@ function GlyphSection({ group }: { group: GlyphGroup }) {
 
 export function GlyphGrid({ class: className }: { class?: string }) {
 	const handlers = useSelectionDrag()
-
 	const rootRef = useRef<HTMLDivElement>(null)
-	const currentFontRef = useRef<FontFace | null>(null)
-	const fontVersionRef = useRef(0)
 
 	useSignalEffect(() => {
-		const url = workspaceStore.fontUrl.value
-		if (!url) return
+		const root = rootRef.current
+		if (!root) return
 
-		let canceled = false
-		const font = new FontFace(`UploadedFont-${++fontVersionRef.current}`, `url(${url})`)
-
-		void font
-			.load()
-			.then(() => {
-				if (canceled || !rootRef.current) return
-
-				document.fonts.add(font)
-				rootRef.current.style.setProperty('--glyph-font-family', font.family)
-
-				if (currentFontRef.current) document.fonts.delete(currentFontRef.current)
-				currentFontRef.current = font
-			})
-			.catch((error) => {
-				if (!canceled) console.error('Display font loading failed:', error)
-			})
-
-		return () => {
-			canceled = true
-		}
+		const family = previewFontFamily.value
+		if (family) root.style.setProperty('--glyph-font-family', family)
+		else root.style.removeProperty('--glyph-font-family')
 	})
-
-	useEffect(
-		() => () => {
-			if (currentFontRef.current) document.fonts.delete(currentFontRef.current)
-		},
-		[],
-	)
 
 	return (
 		<div

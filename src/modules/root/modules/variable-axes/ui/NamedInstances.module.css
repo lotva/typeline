@@ -1,0 +1,19 @@
+.instances {
+	display: flex;
+	flex-wrap: wrap;
+	gap: gap(0.5);
+	font-size: var(--fs-s);
+}
+
+.instance {
+	@mixin rounded;
+	@mixin surface__control;
+
+	display: inline-flex;
+	block-size: fit-content;
+	padding: calc(gap(0.75) + var(--typography__surface-capital-compensator)) gap() gap(0.75);
+
+	&[aria-pressed='true'] {
+		@mixin surface__primary;
+	}
+}

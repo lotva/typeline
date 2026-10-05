@@ -1,7 +1,7 @@
 import { useComputed, useSignal, type Signal } from '@preact/signals'
 import { useEffect, useId } from 'preact/hooks'
 
-import type { FontMeta } from '@/modules/engine'
+import type { FontMeta, VariationAxes } from '@/modules/engine'
 
 import { trackEvent } from '@/common/lib/analytics'
 import { merge } from '@/common/lib/merge'
@@ -73,7 +73,15 @@ function MetricPicker({ metric }: { metric: Signal<FontMetric> }) {
 	)
 }
 
-export function MetricsAdjust({ fontUrl, meta }: { fontUrl: string; meta: FontMeta }) {
+export function MetricsAdjust({
+	fontFamily,
+	meta,
+	variationAxes,
+}: {
+	fontFamily: string | null
+	meta: FontMeta
+	variationAxes: VariationAxes
+}) {
 	const metric = useSignal<FontMetric>('exHeight')
 	const measurement = useSignal<Measurement>({ status: 'loading' })
 	const output = useComputed(() => {
@@ -89,10 +97,15 @@ export function MetricsAdjust({ fontUrl, meta }: { fontUrl: string; meta: FontMe
 	})
 
 	useEffect(() => {
+		if (!fontFamily) {
+			measurement.value = { status: 'loading' }
+			return
+		}
+
 		let canceled = false
 		measurement.value = { status: 'loading' }
 
-		void measureFontMetrics(fontUrl, meta)
+		void measureFontMetrics(fontFamily, meta, variationAxes)
 			.then((nextMetrics) => {
 				if (!canceled) {
 					measurement.value = { metrics: nextMetrics, status: 'ready' }
@@ -107,7 +120,7 @@ export function MetricsAdjust({ fontUrl, meta }: { fontUrl: string; meta: FontMe
 		return () => {
 			canceled = true
 		}
-	}, [fontUrl, measurement, meta])
+	}, [fontFamily, measurement, meta, variationAxes])
 
 	return (
 		<CodeBlock

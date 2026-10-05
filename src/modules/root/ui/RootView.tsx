@@ -6,6 +6,7 @@ import { Toast } from '@/common/ui/Toast'
 import { applyPwaUpdate, pwaUpdateAvailable } from '@/core/pwa'
 
 import { useEngineWarmup } from '../lib/useEngineWarmup'
+import { usePreviewFontFace } from '../lib/usePreviewFontFace'
 import { useSelectionSessionStorage } from '../lib/useSelectionSessionStorage'
 import { FAILURE_DEFINITIONS } from '../model/failure'
 import { workspaceStore } from '../model/workspace'
@@ -14,14 +15,13 @@ import { DropOverlay, DropZone, FilePicker, Intro, useDragAndDrop } from '../mod
 import {
 	editorTabId,
 	editorTabPanelId,
-	editorTabsForFont,
-	EditorWorkspace,
 	Footer,
 	Header,
 	useEditorTabs,
 	type EditorTabId,
 } from '../modules/inspector'
-import { Filters, focusExcludeUnicodesInput, GlyphGrid } from '../modules/subsetter'
+import { CharactersView, focusExcludeUnicodesInput } from '../modules/subsetter'
+import { VariableAxesView } from '../modules/variable-axes/ui'
 import s from './RootView.module.css'
 
 const processDroppedFile = (file: File) => workspaceStore.processFile(file, 'drop')
@@ -54,6 +54,7 @@ function TabPanel({
 export function RootView() {
 	useEngineWarmup()
 	useSelectionSessionStorage()
+	usePreviewFontFace()
 
 	const isVariable = workspaceStore.fontMeta.value?.isVariable ?? false
 	const { activeTab, selectTab } = useEditorTabs(isVariable)
@@ -112,26 +113,22 @@ export function RootView() {
 							activeTab={activeTab.value}
 							tab="subset"
 						>
-							<EditorWorkspace>
-								<EditorWorkspace.Sidebar>
-									<Filters />
-								</EditorWorkspace.Sidebar>
-
-								<EditorWorkspace.Content>
-									<GlyphGrid />
-								</EditorWorkspace.Content>
-							</EditorWorkspace>
+							<CharactersView />
 						</TabPanel>
 
-						{editorTabsForFont(isVariable)
-							.filter((tab) => tab.id !== 'subset' && tab.id !== 'export')
-							.map((tab) => (
-								<TabPanel
-									key={tab.id}
-									activeTab={activeTab.value}
-									tab={tab.id}
-								/>
-							))}
+						<TabPanel
+							activeTab={activeTab.value}
+							tab="layout-features"
+						/>
+
+						{isVariable && (
+							<TabPanel
+								activeTab={activeTab.value}
+								tab="variable-axes"
+							>
+								{activeTab.value === 'variable-axes' && <VariableAxesView />}
+							</TabPanel>
+						)}
 
 						<TabPanel
 							activeTab={activeTab.value}

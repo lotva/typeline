@@ -1,6 +1,11 @@
 import { computed, createModel, effect, signal, type ReadonlySignal } from '@preact/signals'
 
-import { cancelTransform, getFontTransformer } from '@/modules/engine'
+import {
+	cancelTransform,
+	getFontTransformer,
+	type SubsetOptions,
+	type VariationAxes,
+} from '@/modules/engine'
 
 import { failureCodeFromError, isWorkerTermination, type FailureReporter } from './failure'
 
@@ -18,6 +23,7 @@ export type FontTransformerPort = {
 	processFile(
 		originalFontBuffer: ArrayBuffer | Uint8Array,
 		codePoints: number[],
+		options?: SubsetOptions,
 	): Promise<Uint8Array>
 }
 
@@ -28,10 +34,16 @@ export type GeneratorDeps = {
 	reportFailure?: FailureReporter
 }
 
-export const GeneratorModel = createModel<
-	GeneratorStore,
-	[ReadonlySignal<ArrayBuffer | null>, ReadonlySignal<ReadonlySet<number>>, GeneratorDeps?]
->((source, activeCodePoints, deps = {}) => {
+export type GeneratorInputs = {
+	codePoints: ReadonlySignal<ReadonlySet<number>>
+	source: ReadonlySignal<ArrayBuffer | null>
+	variationAxes: ReadonlySignal<VariationAxes>
+}
+
+type GeneratorArgs = [GeneratorInputs, GeneratorDeps?]
+
+export const GeneratorModel = createModel<GeneratorStore, GeneratorArgs>((inputs, deps = {}) => {
+	const { source, codePoints, variationAxes } = inputs
 	const resolveTransformer = deps.getFontTransformer ?? getFontTransformer
 	const cancel = deps.cancelTransform ?? cancelTransform
 	const reportFailure = deps.reportFailure
@@ -46,10 +58,11 @@ export const GeneratorModel = createModel<
 	let genVersion = 0
 
 	effect(() => {
-		const codePoints = activeCodePoints.value
+		const selectedCodePoints = codePoints.value
+		const selectedAxes = variationAxes.value
 		const buffer = source.value
 
-		if (!buffer || codePoints.size === 0) {
+		if (!buffer || selectedCodePoints.size === 0) {
 			if (isGenerating.peek()) cancel()
 
 			result.value = null
@@ -68,7 +81,9 @@ export const GeneratorModel = createModel<
 				const engine = await resolveTransformer()
 				if (v !== genVersion) return
 
-				const resultBuffer = await engine.processFile(buffer.slice(0), [...codePoints])
+				const resultBuffer = await engine.processFile(buffer.slice(0), [...selectedCodePoints], {
+					variationAxes: selectedAxes,
+				})
 				if (v !== genVersion) return
 
 				result.value = resultBuffer

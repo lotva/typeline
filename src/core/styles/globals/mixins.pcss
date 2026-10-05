@@ -1,3 +1,5 @@
+/* stylelint-disable nesting-selector-no-missing-scoping-root */
+
 @define-mixin rounded $radius: var(--radius) {
 	border-radius: $radius;
 
@@ -5,5 +7,31 @@
 		border-radius: calc($radius * 1.85);
 
 		corner-shape: squircle;
+	}
+}
+
+@define-mixin surface__control {
+	color: var(--color__control-foreground);
+	background-color: var(--color__control);
+
+	&:hover {
+		background-color: var(--color__control--hover);
+	}
+
+	&:active {
+		background-color: var(--color__control--active);
+	}
+}
+
+@define-mixin surface__primary {
+	color: var(--color__primary-foreground);
+	background-color: var(--color__primary);
+
+	&:hover {
+		background-color: var(--color__primary--hover);
+	}
+
+	&:active {
+		background-color: var(--color__primary--active);
 	}
 }

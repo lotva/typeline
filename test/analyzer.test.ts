@@ -41,4 +41,10 @@ test('reads the characters and metadata from a WOFF2 font', async () => {
 	deepStrictEqual(meta.codePoints.length > 0, true)
 	deepStrictEqual(meta.codePoints.includes('A'.codePointAt(0)!), true)
 	deepStrictEqual(meta.codePoints.includes('a'.codePointAt(0)!), true)
+	deepStrictEqual(meta.namedInstances, [
+		{ coordinates: { wght: 400 }, name: 'Regular' },
+		{ coordinates: { wght: 500 }, name: 'Medium' },
+		{ coordinates: { wght: 600 }, name: 'SemiBold' },
+		{ coordinates: { wght: 700 }, name: 'Bold' },
+	])
 })

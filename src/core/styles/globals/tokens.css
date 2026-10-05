@@ -41,6 +41,7 @@
 	--color__primary--disabled: light-dark(oklch(88.77% 0.006 300), oklch(51.71% 0.011 300));
 
 	--color__control: light-dark(oklch(91.21% 0.006 300), oklch(28.22% 0.011 300));
+	--color__control--input: light-dark(var(--color__background), oklch(20.22% 0.011 300));
 	--color__control--hover: light-dark(oklch(88.77% 0.006 300), oklch(33.98% 0.011 300));
 	--color__control--active: light-dark(oklch(100% 0.006 300), oklch(45.75% 0.011 300));
 	--color__control--active-hover: light-dark(oklch(97.36% 0.006 300), oklch(40.86% 0.011 300));

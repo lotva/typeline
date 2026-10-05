@@ -24,6 +24,7 @@ const meta: FontMeta = {
 		{ script: 'latn', tag: 'kern' },
 		{ script: 'latn', tag: 'liga' },
 	],
+	namedInstances: [],
 	style: 'italic',
 	subfamilyName: 'Italic',
 	variableAxes: [{ default: 400, max: 900, min: 100, name: 'Weight', tag: 'wght' }],
@@ -59,7 +60,19 @@ test('describes variable width and slant axes in CSS', () => {
 	})
 
 	match(css, /font-stretch: 75% 125%;/)
-	match(css, /font-style: oblique -12deg 0deg;/)
+	match(css, /font-style: oblique 0deg 12deg;/)
+
+	const pinned = createFontFace({
+		codePoints,
+		fontName: 'example-subset.woff2',
+		meta: {
+			...meta,
+			variableAxes: [{ default: 0, max: 0, min: -12, name: 'Slant', tag: 'slnt' }],
+		},
+		variationAxes: { slnt: -10 },
+	})
+
+	match(pinned, /font-style: oblique 10deg;/)
 })
 
 test('does not generate export snippets without selected characters', () => {
@@ -89,6 +102,37 @@ test('creates a reproducible pyftsubset command', () => {
 		}),
 		"pyftsubset 'example'\"'\"'s font.woff2' --output-file='example-subset.woff2' --flavor=woff2 --layout-features=liga,kern --unicodes='U+41-42,U+44'",
 	)
+})
+
+test('exports the selected axis range and its matching FontTools commands', () => {
+	const variationAxes = { wght: { default: 500, max: 600, min: 500 } }
+	const css = createFontFace({
+		codePoints,
+		fontName: 'example-subset.woff2',
+		meta,
+		variationAxes,
+	})
+	const command = createPyftsubsetCommand({
+		codePoints,
+		fontName: 'example-subset.woff2',
+		meta,
+		sourceName: 'example.woff2',
+		variationAxes,
+	})
+
+	match(css, /font-weight: 500 600;/)
+	deepStrictEqual(
+		command,
+		"fonttools varLib.instancer 'example.woff2' 'wght=500:500:600' -o 'example-subset-axes.woff2' && pyftsubset 'example-subset-axes.woff2' --output-file='example-subset.woff2' --flavor=woff2 --layout-features=liga,kern --unicodes='U+41-42,U+44'",
+	)
+
+	const pinned = createFontFace({
+		codePoints,
+		fontName: 'example-subset.woff2',
+		meta,
+		variationAxes: { wght: 550 },
+	})
+	match(pinned, /font-weight: 550;/)
 })
 
 test('rounds and formats font metrics adjust values', () => {

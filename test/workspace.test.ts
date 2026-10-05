@@ -35,6 +35,7 @@ const fontMetaFixture: FontMeta = {
 	fullName: 'Fixture Regular',
 	isVariable: false,
 	layoutFeatures: [],
+	namedInstances: [],
 	style: 'normal',
 	subfamilyName: 'Regular',
 	variableAxes: [],
@@ -125,6 +126,40 @@ test('opens a font and prepares a subset', async () => {
 	deepStrictEqual(workspace.sourceName.value, 'family.ttf')
 	deepStrictEqual([...workspace.selection.activeCodePoints.value], [0x41])
 	deepStrictEqual([...workspace.generator.result.value!], [1, 2, 3])
+})
+
+test('regenerates the subset when a variable axis is constrained', async () => {
+	const received: Array<Record<string, unknown>> = []
+	using workspace = new WorkspaceModel({
+		generator: {
+			cancelTransform() {},
+			getFontTransformer: async () => ({
+				processFile: async (_buffer, _codePoints, options) => {
+					received.push(options?.variationAxes ?? {})
+					return new Uint8Array([received.length])
+				},
+			}),
+		},
+		getFontAnalyzer: async () => ({
+			analyze: async () => fontDataFixture,
+			getMeta: async () => ({
+				...fontMetaFixture,
+				isVariable: true,
+				variableAxes: [{ default: 400, max: 700, min: 350, name: 'Weight', tag: 'wght' }],
+			}),
+		}),
+	})
+
+	await workspace.processFile(fileFromBytes('variable.ttf'), 'file-picker')
+	await waitFor(() => received.length === 1)
+	workspace.variation.setRange('wght', [500, 600])
+	await waitFor(() => received.length === 2)
+	deepStrictEqual(received[1], { wght: { default: 500, max: 600, min: 500 } })
+
+	const beforePin = received.length
+	workspace.variation.setRange('wght', [550, 550])
+	await waitFor(() => received.length === beforePin + 1)
+	deepStrictEqual(received.at(-1), { wght: 550 })
 })
 
 test('rejects an unreadable first font', async () => {

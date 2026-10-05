@@ -5,6 +5,7 @@ import type { FontData } from '@/modules/corpus'
 import { trackEvent } from '@/common/lib/analytics'
 import { getFontAnalyzer, type FontMeta } from '@/modules/engine'
 
+import { VariationModel, type VariationStore } from '../modules/variable-axes'
 import {
 	FAILURE_DEFINITIONS,
 	failureCodeFromError,
@@ -26,6 +27,7 @@ export interface WorkspaceStore {
 	failure: ReadonlySignal<FailureCode | null>
 
 	selection: SelectionStore
+	variation: VariationStore
 	generator: GeneratorStore
 
 	processFile(file: File, source: FontSource): Promise<void>
@@ -58,7 +60,6 @@ export const WorkspaceModel = createModel<WorkspaceStore, [WorkspaceDeps?]>((dep
 	const sourceName = signal<string>('font.woff2')
 	const fontName = computed(() => subsetFileName(sourceName.value))
 	const fontUrl = signal<string | null>(null)
-
 	const fontMeta = signal<FontMeta | null>(null)
 	const fontData = signal<FontData | null>(null)
 	const fontBuffer = signal<ArrayBuffer | null>(null)
@@ -82,11 +83,19 @@ export const WorkspaceModel = createModel<WorkspaceStore, [WorkspaceDeps?]>((dep
 	}
 
 	const selection = new SelectionModel(fontData)
-	const generator = new GeneratorModel(fontBuffer, selection.activeCodePoints, {
-		...deps.generator,
-		clearFailure,
-		reportFailure,
-	})
+	const variation = new VariationModel()
+	const generator = new GeneratorModel(
+		{
+			codePoints: selection.activeCodePoints,
+			source: fontBuffer,
+			variationAxes: variation.subsetAxes,
+		},
+		{
+			...deps.generator,
+			clearFailure,
+			reportFailure,
+		},
+	)
 
 	let loadVersion = 0
 
@@ -121,6 +130,7 @@ export const WorkspaceModel = createModel<WorkspaceStore, [WorkspaceDeps?]>((dep
 				fontUrl.value = url
 
 				selection.initialize()
+				variation.initialize(meta.variableAxes, meta.namedInstances)
 				generator.reset()
 			})
 
@@ -152,6 +162,7 @@ export const WorkspaceModel = createModel<WorkspaceStore, [WorkspaceDeps?]>((dep
 
 		generator,
 		selection,
+		variation,
 
 		processFile,
 

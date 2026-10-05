@@ -1,4 +1,5 @@
-export type { FontMeta } from './analyzer'
+export type { FontMeta, NamedInstance } from './analyzer'
 export type { FontAnalyzer as InspectorEngine } from './analyzer.worker'
 export { cancelTransform, getFontAnalyzer, getFontTransformer } from './instance'
 export type { FontTransformer as SubsetEngine } from './transformer.worker'
+export type { SubsetOptions, VariationAxes } from './transformer'
