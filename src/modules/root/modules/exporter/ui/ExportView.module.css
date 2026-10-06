@@ -43,15 +43,10 @@
 	overflow-wrap: anywhere;
 
 	&[data-columns='3'] {
-		display: block;
-		column-count: 3;
+		grid-auto-flow: column;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-template-rows: repeat(var(--rows), auto);
 		column-gap: gap();
-		margin-block-end: gap(-1.25);
-
-		& .item {
-			break-inside: avoid;
-			margin-block-end: gap(1.25);
-		}
 	}
 }
 

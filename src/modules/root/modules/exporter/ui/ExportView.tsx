@@ -51,6 +51,9 @@ function SummarySection({
 			<ul
 				class={s.values}
 				data-columns={columns}
+				style={
+					columns > 1 ? { '--rows': Math.ceil(Math.max(values.length, 1) / columns) } : undefined
+				}
 			>
 				{values.length > 0 ? (
 					values.map((value) => (
