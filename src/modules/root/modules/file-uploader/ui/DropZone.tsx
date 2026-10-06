@@ -31,8 +31,8 @@ export function DropZone({ class: className, dragAndDrop }: Props) {
 					s['drop-zone'],
 					className,
 					'clickable-area',
-					zoneDragOver.value && s['_drag-over'],
-					(workspaceStore.isAnalyzing.value || isAnalyzingDelayed.value) && s._analyzing,
+					zoneDragOver.value && s['_is-drag-over'],
+					(workspaceStore.isAnalyzing.value || isAnalyzingDelayed.value) && s['_is-analyzing'],
 				)}
 				onClick={(e) => {
 					e.stopPropagation()

@@ -35,11 +35,11 @@
 		grid-auto-flow: column;
 	}
 
-	&._analyzing {
+	&._is-analyzing {
 		opacity: var(--color__disabled-state-opacity);
 	}
 
-	&:not(._analyzing) {
+	&:not(._is-analyzing) {
 		&:hover,
 		&:has(.button:hover) {
 			border-color: var(--color__link-border);
@@ -47,7 +47,7 @@
 		}
 	}
 
-	&._drag-over {
+	&._is-drag-over {
 		border-color: var(--color__foreground);
 		background-color: var(--color__control);
 	}

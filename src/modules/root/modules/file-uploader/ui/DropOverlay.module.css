@@ -17,7 +17,7 @@
 		opacity var(--animation__duration) var(--animation__ease-out),
 		visibility var(--animation__duration) var(--animation__ease-out);
 
-	&._visible {
+	&._is-visible {
 		visibility: visible;
 		opacity: 1;
 	}

@@ -18,7 +18,7 @@
 		transition: none;
 	}
 
-	&._drag-over {
+	&._is-drag-over {
 		border-color: var(--color__foreground);
 		color: var(--color__foreground);
 		background-color: var(--color__control);

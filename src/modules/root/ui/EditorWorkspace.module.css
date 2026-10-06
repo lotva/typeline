@@ -1,10 +1,14 @@
 .root {
+	container-name: editor-workspace;
+	container-type: inline-size;
 	display: flex;
-	flex-direction: column;
+	flex-wrap: wrap;
 	gap: gap(4) gap(2);
 
 	@media (--desktop) {
-		flex-direction: row;
+		&:has(> .sidebar:hover) > .content {
+			--animation__duration: 0s;
+		}
 	}
 }
 
@@ -14,17 +18,15 @@
 
 	scrollbar-color: var(--color__selection) transparent;
 	scrollbar-width: none;
-	inline-size: 100%;
+	flex: 1 1 27ch;
 
-	@media (--desktop) {
+	@container editor-workspace (width >= 640px) {
 		position: sticky;
 		inset-block-start: calc(var(--header-height) - gap());
 
 		overflow-block: auto;
 		overflow-inline: hidden;
-		flex-shrink: 0;
 
-		max-inline-size: 27ch;
 		block-size: calc(100dvb - var(--header-height) - var(--footer-height));
 		margin-block: gap(-1) gap(-3);
 		margin-inline: gap(-1);
@@ -64,8 +66,8 @@
 }
 
 .content {
-	flex-grow: 1;
-	min-inline-size: 0;
+	flex: 999 1 0;
+	min-inline-size: 50%;
 }
 
 @property --fade-top-alpha {

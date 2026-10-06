@@ -15,7 +15,7 @@ function GlyphCell({ glyph }: { glyph: DisplayGlyph }) {
 	const isExcluded = useComputed(() => selectionStore.excludedCodePoints.value.has(glyph.codePoint))
 
 	const className = useComputed(() =>
-		merge(s.cell, isActive.value && '_highlighted', isExcluded.value && '_excluded'),
+		merge(s.cell, isActive.value && '_is-highlighted', isExcluded.value && '_is-excluded'),
 	)
 	const title = useComputed(
 		() =>

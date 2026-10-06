@@ -13,7 +13,7 @@ export function FilePicker({ dragAndDrop }: { dragAndDrop: DragAndDropController
 	return (
 		<>
 			<button
-				class={merge(s.button, dragAndDrop.zoneDragOver.value && s['_drag-over'])}
+				class={merge(s.button, dragAndDrop.zoneDragOver.value && s['_is-drag-over'])}
 				type="button"
 				aria-label="Choose another file"
 				aria-busy={workspaceStore.isAnalyzing.value || undefined}

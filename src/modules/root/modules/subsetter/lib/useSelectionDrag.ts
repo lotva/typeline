@@ -5,7 +5,7 @@ import { selectionStore } from '@/modules/root/model/workspace'
 
 import { usePointerPath } from './usePointerPath'
 
-const HIGHLIGHTED_CLASS = '_highlighted'
+const HIGHLIGHTED_CLASS = '_is-highlighted'
 const IS_DRAGGING_CLASS = '_is-dragging'
 
 export function useSelectionDrag() {
