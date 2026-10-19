@@ -4,6 +4,7 @@ import { useRef } from 'preact/hooks'
 import { Crossfade } from '@/common/ui/Crossfade'
 import { formatFilesize } from '@/modules/root/lib/format'
 import { generatorStore, selectionStore, workspaceStore } from '@/modules/root/model/workspace'
+import { retainedAxisRangePercent } from '@/modules/root/modules/variable-axes'
 
 import s from './Footer.module.css'
 
@@ -19,12 +20,14 @@ export function Stats({ isGeneratingDelayed }: { isGeneratingDelayed: ReadonlySi
 		const totalFeatures = info.layoutFeatures.length
 		const activeFeatures = totalFeatures
 
-		const variablePercent = 100
+		const variablePercent = info.isVariable
+			? retainedAxisRangePercent(info.variableAxes, workspaceStore.variation.selections.value)
+			: null
 
 		return {
 			chars: `${selectedChars} / ${totalChars} chars`,
 			features: totalFeatures > 0 ? `${activeFeatures} / ${totalFeatures} features` : null,
-			variable: info.isVariable ? `${variablePercent}% variable` : null,
+			variable: variablePercent == null ? null : `${variablePercent}% variable`,
 		}
 	})
 

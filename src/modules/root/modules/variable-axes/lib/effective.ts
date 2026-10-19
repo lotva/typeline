@@ -1,6 +1,8 @@
 import type { FontMeta, VariationAxes } from '@/modules/engine'
 
-import type { Axis } from './types'
+import { clamp } from '@/common/lib/clamp'
+
+import type { Axis, AxisSelections } from './types'
 
 export function findAxis(meta: FontMeta, tag: string) {
 	return meta.variableAxes.find((item) => item.tag.toLowerCase() === tag) ?? null
@@ -30,4 +32,22 @@ export function effectiveAxisDefault(axis: Axis, limits: VariationAxes) {
 	if (typeof limit === 'number') return limit
 
 	return limit?.default ?? axis.default
+}
+
+export function retainedAxisRangePercent(axes: Axis[], selections: AxisSelections) {
+	let retained = 0
+	let count = 0
+
+	for (const axis of axes) {
+		const fullRange = axis.max - axis.min
+		if (fullRange <= 0) continue
+
+		const selection = selections[axis.tag]
+		const selectedRange = (selection?.max ?? axis.max) - (selection?.min ?? axis.min)
+
+		retained += clamp(selectedRange / fullRange, 0, 1)
+		count++
+	}
+
+	return count > 0 ? Math.round((retained / count) * 100) : null
 }

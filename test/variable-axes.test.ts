@@ -6,7 +6,10 @@ import { test } from 'node:test'
 import { getFontMeta } from '../src/modules/engine/analyzer'
 import { subsetFont } from '../src/modules/engine/transformer'
 import { VariationModel } from '../src/modules/root/modules/variable-axes'
-import { axisStep } from '../src/modules/root/modules/variable-axes/lib/effective'
+import {
+	axisStep,
+	retainedAxisRangePercent,
+} from '../src/modules/root/modules/variable-axes/lib/effective'
 import { previewRangeVariationSettings } from '../src/modules/root/modules/variable-axes/lib/preview'
 import { formatAxisValue } from '../src/modules/root/modules/variable-axes/lib/selection'
 
@@ -157,6 +160,23 @@ test('does not duplicate Default when a named instance already matches', () => {
 		variation.instances.value.map((instance) => instance.name),
 		['Thin', 'Regular', 'Bold'],
 	)
+})
+
+test('reports the average proportion of each axis range retained', () => {
+	const width = { default: 100, max: 125, min: 75, name: 'Width', tag: 'wdth' }
+	const selections = {
+		wdth: { max: 125, min: 75, pinned: false },
+		wght: { max: 700, min: 300, pinned: false },
+	}
+
+	deepStrictEqual(retainedAxisRangePercent([weight, width], selections), 75)
+	deepStrictEqual(
+		retainedAxisRangePercent([weight], {
+			wght: { max: 400, min: 400, pinned: true },
+		}),
+		0,
+	)
+	deepStrictEqual(retainedAxisRangePercent([], {}), null)
 })
 
 test('combined preview moves each free axis while keeping pinned axes fixed', () => {

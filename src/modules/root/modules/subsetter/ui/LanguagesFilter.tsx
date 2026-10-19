@@ -99,7 +99,7 @@ function LanguageGroup({
 					modifier="inline"
 					onClick={() => onToggleExpanded(group.presetId)}
 				>
-					{isExpanded ? 'Show less ↑' : `Show ${hiddenCount} more ↓`}
+					{isExpanded ? 'Show less' : `Show ${hiddenCount} more`}
 				</Button>
 			)}
 		</details>
