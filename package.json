@@ -12,7 +12,7 @@
 		"check:formatting": "prettier \"src/**/*.astro\" --check && oxfmt --check",
 		"check:styles": "stylelint \"src/**/*.{astro,css}\"",
 		"check:scripts": "oxlint",
-		"check:types": "astro check",
+		"check:architecture": "depcruise --config .dependency-cruiser.cjs src",
 		"size": "pnpm build && size-limit",
 		"test": "tsx --test test/*.test.ts tools/**/*.test.ts"
 	},
@@ -37,6 +37,7 @@
 		"@size-limit/file": "^14.0.0",
 		"@unocss/astro": "^66.7.5",
 		"@vite-pwa/astro": "^1.2.0",
+		"dependency-cruiser": "^18.7.0",
 		"harfbuzzjs": "^1.6.0",
 		"lefthook": "^2.1.10",
 		"oxfmt": "^0.63.0",
