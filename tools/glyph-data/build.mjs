@@ -69,9 +69,9 @@ function writeMetadata(meta) {
 }
 
 function writeIndex(records) {
-	const { bin, rangeCount, sL, cL, scL } = buildBin(records)
+	const { bin, rangeCount } = buildBin(records)
 	writeFile(OUT_BIN, bin)
-	writeFile(OUT_TS, genTS(sL, cL, scL))
+	writeFile(OUT_TS, genTS())
 	console.log(
 		`✅  glyph-index.bin    ${(bin.byteLength / 1024).toFixed(1)} KB  (${rangeCount} ranges, ${records.length} codepoints)`,
 	)

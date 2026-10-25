@@ -34,7 +34,7 @@ export type GeneratorDeps = {
 	reportFailure?: FailureReporter
 }
 
-export type GeneratorInputs = {
+type GeneratorInputs = {
 	codePoints: ReadonlySignal<ReadonlySet<number>>
 	source: ReadonlySignal<ArrayBuffer | null>
 	variationAxes: ReadonlySignal<VariationAxes>

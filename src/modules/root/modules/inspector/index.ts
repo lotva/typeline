@@ -1,5 +1,4 @@
 export {
-	EDITOR_TABS,
 	getTabId as editorTabId,
 	getTabPanelId as editorTabPanelId,
 	getTabsForFont as editorTabsForFont,

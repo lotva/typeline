@@ -8,7 +8,7 @@ import { boundsOf } from './math'
 import s from './RangeField.module.css'
 import { Slider } from './Slider'
 
-export interface RangeFieldProps {
+interface RangeFieldProps {
 	label: string
 	max: number
 	min: number

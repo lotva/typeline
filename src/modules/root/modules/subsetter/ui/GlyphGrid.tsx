@@ -4,9 +4,9 @@ import { useRef } from 'preact/hooks'
 import type { DisplayGlyph, GlyphGroup } from '@/modules/corpus'
 
 import { merge } from '@/common/lib/merge'
+import { selectionStore, workspaceStore } from '@/modules/root/model/workspace'
 
 import { previewFontFamily } from '../../../lib/usePreviewFontFace'
-import { selectionStore, workspaceStore } from '../../../model/workspace'
 import { useSelectionDrag } from '../lib/useSelectionDrag'
 import s from './GlyphGrid.module.css'
 

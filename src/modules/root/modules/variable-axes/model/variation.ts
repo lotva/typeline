@@ -8,8 +8,6 @@ import type { AxisSelection, AxisSelections } from '../lib/types'
 
 import { isSingleValue } from '../lib/selection'
 
-export type { AxisSelection, AxisSelections } from '../lib/types'
-
 export interface VariationStore {
 	activeInstance: ReadonlySignal<number | null>
 	instances: ReadonlySignal<NamedInstance[]>

@@ -6,7 +6,7 @@ export type FontInput = ArrayBuffer | Uint8Array
 
 export type FontFormat = 'sfnt' | 'woff2'
 
-export const UNSUPPORTED_FONT_REASONS = [
+const UNSUPPORTED_FONT_REASONS = [
 	'mac-truetype',
 	'font-collection',
 	'missing-os2',

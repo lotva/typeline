@@ -1,4 +1,4 @@
-export const EDITOR_TABS = [
+const EDITOR_TABS = [
 	{ id: 'subset', label: 'Characters' },
 	{ id: 'layout-features', label: 'Layout features' },
 	{ id: 'variable-axes', label: 'Variable axes' },

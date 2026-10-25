@@ -125,7 +125,7 @@ export const savedPresetStore: SavedPresetStore = {
 		syncFromStorage()
 	},
 
-	remove(id: string) {
+	remove(id) {
 		const removed = presets.value.find((preset) => preset.id === id)
 		if (!removed) return
 

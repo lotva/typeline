@@ -18,15 +18,15 @@ interface BaseSliderProps {
 	tag?: string
 }
 
-export type SingleSliderProps = BaseSliderProps & {
+type SingleSliderProps = BaseSliderProps & {
 	value: number
 	onChange(value: number): void
 }
-export type DualSliderProps = BaseSliderProps & {
+type DualSliderProps = BaseSliderProps & {
 	value: [number, number]
 	onChange(value: [number, number]): void
 }
-export type SliderProps = SingleSliderProps | DualSliderProps
+type SliderProps = SingleSliderProps | DualSliderProps
 
 function isDualSlider(props: SliderProps): props is DualSliderProps {
 	return Array.isArray(props.value)

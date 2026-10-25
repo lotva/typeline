@@ -1,4 +1,4 @@
-import { getUnsupportedFontReason, type UnsupportedFontReason } from '@/modules/engine/converter'
+import { getUnsupportedFontReason, type UnsupportedFontReason } from '@/modules/engine'
 
 export type FailureCode =
 	| 'example-loading'
