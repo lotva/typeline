@@ -1,0 +1,19 @@
+{
+	"$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
+	"rules": {
+		"boundary-violation": "off",
+		"circular-dependencies": "off",
+		"re-export-cycle": "off",
+		"private-type-leaks": "off"
+	},
+	"ignoreExports": [
+		{
+			"file": "postcss.config.cjs",
+			"exports": ["plugins"]
+		}
+	],
+	"ignoreDependencies": ["@iconify-json/ph", "@astrojs/preact", "astro"],
+	"typeAware": {
+		"enabled": true
+	}
+}

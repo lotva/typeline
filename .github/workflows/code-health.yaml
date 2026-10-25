@@ -1,0 +1,33 @@
+name: Fallow
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  dead-code:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/setup@v3
+        with:
+          runtime: node@26
+          cache: true
+
+      - name: Check dead code
+        run: pnpm run check:dead-code
+
+  dupes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/setup@v3
+        with:
+          runtime: node@26
+          cache: true
+
+      - name: Check duplicated code
+        run: pnpm run check:dupes
