@@ -1,7 +1,7 @@
 export {
 	getTabId as editorTabId,
 	getTabPanelId as editorTabPanelId,
-	getTabsForFont as editorTabsForFont,
+	type EditorTabAvailability,
 	type EditorTabId,
 } from './config/tabs'
 export { useEditorTabs } from './lib/useEditorTabs'

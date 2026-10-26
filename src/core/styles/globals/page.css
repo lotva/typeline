@@ -2,6 +2,8 @@ html {
 	cursor: default;
 	scrollbar-gutter: stable;
 	overscroll-behavior-block: none;
+
+	-webkit-font-smoothing: antialiased;
 }
 
 body {

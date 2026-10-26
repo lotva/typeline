@@ -1,0 +1,10 @@
+.cards {
+	display: grid;
+	gap: gap(0.5);
+	align-content: start;
+	min-inline-size: 0;
+}
+
+.empty {
+	color: var(--color__foreground--muted);
+}

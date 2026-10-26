@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import type { FontData, PresetNode } from '../src/modules/corpus/types'
 
 import { syncSelectionSessionStorage } from '../src/modules/root/lib/useSelectionSessionStorage'
-import { SelectionModel } from '../src/modules/root/model/selection'
+import { CharactersModel } from '../src/modules/root/modules/subsetter'
 
 const A = 0x41
 const B = 0x42
@@ -70,7 +70,7 @@ function fontData({
 }
 
 test('returns to manual exclusions after temporary Unicode input is cleared', () => {
-	using selection = new SelectionModel(
+	using selection = new CharactersModel(
 		signal<FontData | null>(fontData({ codePoints: [A, B, C, D] })),
 	)
 
@@ -86,7 +86,7 @@ test('returns to manual exclusions after temporary Unicode input is cleared', ()
 })
 
 test('keeps the previous selection while Unicode input is incomplete', () => {
-	using selection = new SelectionModel(signal<FontData | null>(fontData({ codePoints: [A] })))
+	using selection = new CharactersModel(signal<FontData | null>(fontData({ codePoints: [A] })))
 
 	selection.reset()
 	selection.setIncludeUnicodeRange('U+41')
@@ -97,7 +97,9 @@ test('keeps the previous selection while Unicode input is incomplete', () => {
 })
 
 test('subtracts excluded unicodes from the selection', () => {
-	using selection = new SelectionModel(signal<FontData | null>(fontData({ codePoints: [A, B, C] })))
+	using selection = new CharactersModel(
+		signal<FontData | null>(fontData({ codePoints: [A, B, C] })),
+	)
 
 	selection.reset(true)
 	selection.setExcludeUnicodeRange('U+42-43')
@@ -107,7 +109,9 @@ test('subtracts excluded unicodes from the selection', () => {
 })
 
 test('removes a clicked glyph from Exclude unicodes and includes it', () => {
-	using selection = new SelectionModel(signal<FontData | null>(fontData({ codePoints: [A, B, C] })))
+	using selection = new CharactersModel(
+		signal<FontData | null>(fontData({ codePoints: [A, B, C] })),
+	)
 
 	selection.reset(true)
 	selection.setExcludeUnicodeRange('U+42-43')
@@ -120,7 +124,7 @@ test('removes a clicked glyph from Exclude unicodes and includes it', () => {
 test('selects every glyph and Essentials when the first font opens', () => {
 	const data = fontData({ codePoints: [A, B, C] })
 	data.presets = [preset('Essentials', [A]), preset('Latin', [A, B])]
-	using selection = new SelectionModel(signal<FontData | null>(data))
+	using selection = new CharactersModel(signal<FontData | null>(data))
 
 	selection.initialize()
 
@@ -140,7 +144,7 @@ test('restores applicable selection after reopening the app in the same session'
 	}
 
 	{
-		using selection = new SelectionModel(
+		using selection = new CharactersModel(
 			signal<FontData | null>(fontData({ codePoints: [A, B, C] })),
 		)
 		using _session = syncSelectionSessionStorage(selection, storage)
@@ -150,7 +154,7 @@ test('restores applicable selection after reopening the app in the same session'
 	}
 
 	const currentFont = signal<FontData | null>(null)
-	using selection = new SelectionModel(currentFont)
+	using selection = new CharactersModel(currentFont)
 	using _session = syncSelectionSessionStorage(selection, storage)
 
 	currentFont.value = fontData({ codePoints: [A, C], languageCodePoints: [A, C] })

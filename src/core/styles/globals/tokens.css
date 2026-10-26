@@ -1,5 +1,5 @@
 :root {
-	--typography__font-weight: 400;
+	--typography__font-weight: 450;
 	--typography__font-weight--strong: 700;
 
 	--typography__leading: var(--leading);
@@ -70,7 +70,7 @@
 	color-scheme: light dark;
 
 	@media (prefers-color-scheme: dark) {
-		--typography__font-weight: 350;
+		--typography__font-weight: 400;
 		--typography__font-weight--strong: 650;
 	}
 }

@@ -18,11 +18,11 @@ Typeline subsets and optimizes web fonts in the browser. Drop in a TTF, OTF, or 
 
 On the median mobile home page, the 2025 Web Almanac [measured 122 KB of fonts](https://almanac.httparchive.org/en/2025/page-weight), compared with 77 KB of CSS.
 
-Those fonts can [delay text rendering](https://web.dev/articles/font-best-practices/), which can slow [First Contentful Paint](https://web.dev/articles/fcp) and, when text is the largest visible element, [Largest Contentful Paint](https://web.dev/articles/lcp). A font that arrives late can also swap in after first paint and shift the layout, which counts toward [Cumulative Layout Shift](https://web.dev/articles/cls).
+Web font loading can [delay text rendering](https://web.dev/articles/font-best-practices/) and slow [FCP (First Contentful Paint)](https://web.dev/articles/fcp). If text is the largest visible element, the delay can also affect [LCP (Largest Contentful Paint)](https://web.dev/articles/lcp). A late font swap can shift the layout and contribute to [CLS (Cumulative Layout Shift)](https://web.dev/articles/cls).
 
-A production site needs only the characters, OpenType features, and axis ranges it uses, and everything else can be removed. For example, Zach Leatherman cut a site's two web fonts [from roughly 90 KB to 11 KB](https://www.zachleat.com/web/23-minutes/) by subsetting them and serving them as WOFF2.
+A production site needs only the characters, OpenType features, and axis ranges it uses. Removing the rest can shrink the font files. For example, Zach Leatherman cut the combined size of two web fonts on a site [from roughly 90 KB to 11 KB](https://www.zachleat.com/web/23-minutes/) by subsetting them and serving them as WOFF2.
 
-A smaller font downloads sooner. A small critical subset, especially when preloaded, is more likely to arrive before first paint, which avoids a late swap.
+A small critical subset is more likely to arrive before first paint, especially when preloaded. This reduces the chance of a late font swap.
 
 ## After export
 
@@ -30,7 +30,7 @@ A smaller font downloads sooner. A small critical subset, especially when preloa
 
 Copy the generated `@font-face` rules into the site's CSS.
 
-Each exported file gets its own rule with the `unicode-range` Typeline generated for it. The browser downloads a file only if the page contains characters from its range, so a page without Cyrillic Extended text never fetches the Cyrillic Extended file:
+Typeline generates a separate `@font-face` rule and `unicode-range` for each exported file. The browser downloads a file only if the page uses a character in its range. For example, it skips the Cyrillic Extended subset when the page has no characters from that block:
 
 ```css
 @font-face {
@@ -43,9 +43,9 @@ Each exported file gets its own rule with the `unicode-range` Typeline generated
 
 ### Reduce the layout shift from a font swap
 
-If a swap still happens while the web font loads, [`font-size-adjust`](https://web.dev/blog/font-size-adjust/) can scale the fallback font to the web font's metrics and limit the shift.
+If the browser swaps in the web font after rendering the fallback, [`font-size-adjust`](https://web.dev/blog/font-size-adjust/) can scale the fallback to match a chosen metric of the web font and limit the shift.
 
-Typeline measures the subset's x-height, cap height, and character width and generates a declaration for each. Copy the one that best matches the design into the rule that sets `font-family`. In CSS, `ex-height` selects the x-height ratio:
+Typeline measures the subset's x-height, cap height, and character width and generates a `font-size-adjust` declaration for each metric. Copy the declaration for the metric that best matches your design into the rule that sets `font-family`. In CSS, `ex-height` selects the x-height ratio:
 
 ```css
 html {
@@ -56,7 +56,7 @@ html {
 
 ### Check the subset before shipping
 
-Test the subset against text from the site. On 11ty.dev, the title-font subset [was missing characters](https://www.zachleat.com/web/unicode-range-interchange/). The fix was to add them to the font and update its CSS `unicode-range`.
+Test the subset against text from the site. On 11ty.dev, the subset of the title font [was missing characters](https://www.zachleat.com/web/unicode-range-interchange/). The fix was to add them to the font and update its CSS `unicode-range`.
 
 ## Privacy
 

@@ -36,6 +36,7 @@ export type GeneratorDeps = {
 
 type GeneratorInputs = {
 	codePoints: ReadonlySignal<ReadonlySet<number>>
+	dropFeatures: ReadonlySignal<string[]>
 	source: ReadonlySignal<ArrayBuffer | null>
 	variationAxes: ReadonlySignal<VariationAxes>
 }
@@ -43,7 +44,7 @@ type GeneratorInputs = {
 type GeneratorArgs = [GeneratorInputs, GeneratorDeps?]
 
 export const GeneratorModel = createModel<GeneratorStore, GeneratorArgs>((inputs, deps = {}) => {
-	const { source, codePoints, variationAxes } = inputs
+	const { source, codePoints, dropFeatures, variationAxes } = inputs
 	const resolveTransformer = deps.getFontTransformer ?? getFontTransformer
 	const cancel = deps.cancelTransform ?? cancelTransform
 	const reportFailure = deps.reportFailure
@@ -59,6 +60,7 @@ export const GeneratorModel = createModel<GeneratorStore, GeneratorArgs>((inputs
 
 	effect(() => {
 		const selectedCodePoints = codePoints.value
+		const droppedFeatures = dropFeatures.value
 		const selectedAxes = variationAxes.value
 		const buffer = source.value
 
@@ -82,6 +84,7 @@ export const GeneratorModel = createModel<GeneratorStore, GeneratorArgs>((inputs
 				if (v !== genVersion) return
 
 				const resultBuffer = await engine.processFile(buffer.slice(0), [...selectedCodePoints], {
+					dropFeatures: droppedFeatures,
 					variationAxes: selectedAxes,
 				})
 				if (v !== genVersion) return

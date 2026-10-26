@@ -7,8 +7,22 @@ const EDITOR_TABS = [
 
 export type EditorTabId = (typeof EDITOR_TABS)[number]['id']
 
-export function getTabsForFont(isVariable: boolean) {
-	return EDITOR_TABS.filter((tab) => tab.id !== 'variable-axes' || isVariable)
+export type EditorTabAvailability = {
+	isVariable: boolean
+	hasLayoutFeatures: boolean
+}
+
+export function isTabAvailable(
+	tab: EditorTabId,
+	{ isVariable, hasLayoutFeatures }: EditorTabAvailability,
+) {
+	if (tab === 'variable-axes') return isVariable
+	if (tab === 'layout-features') return hasLayoutFeatures
+	return true
+}
+
+export function getTabsForFont(availability: EditorTabAvailability) {
+	return EDITOR_TABS.filter((tab) => isTabAvailable(tab.id, availability))
 }
 
 export const getTabId = (id: EditorTabId) => `editor-tab-${id}`

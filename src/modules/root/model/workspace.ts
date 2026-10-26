@@ -5,6 +5,8 @@ import type { FontData } from '@/modules/corpus'
 import { trackEvent } from '@/common/lib/analytics'
 import { getFontAnalyzer, type FontMeta } from '@/modules/engine'
 
+import { LayoutFeaturesModel, type LayoutFeaturesStore } from '../modules/layout-features'
+import { CharactersModel, type CharactersStore } from '../modules/subsetter'
 import { VariationModel, type VariationStore } from '../modules/variable-axes'
 import {
 	FAILURE_DEFINITIONS,
@@ -13,7 +15,6 @@ import {
 	type FailureReporter,
 } from './failure'
 import { GeneratorModel, type GeneratorDeps, type GeneratorStore } from './generator'
-import { SelectionModel, type SelectionStore } from './selection'
 
 export type FontSource = 'drop' | 'example' | 'file-picker' | 'system'
 
@@ -26,7 +27,8 @@ export interface WorkspaceStore {
 	isAnalyzing: ReadonlySignal<boolean>
 	failure: ReadonlySignal<FailureCode | null>
 
-	selection: SelectionStore
+	selection: CharactersStore
+	layoutFeatures: LayoutFeaturesStore
 	variation: VariationStore
 	generator: GeneratorStore
 
@@ -82,11 +84,13 @@ export const WorkspaceModel = createModel<WorkspaceStore, [WorkspaceDeps?]>((dep
 		failure.value = null
 	}
 
-	const selection = new SelectionModel(fontData)
+	const selection = new CharactersModel(fontData)
+	const layoutFeatures = new LayoutFeaturesModel(fontMeta)
 	const variation = new VariationModel()
 	const generator = new GeneratorModel(
 		{
 			codePoints: selection.activeCodePoints,
+			dropFeatures: layoutFeatures.dropFeatures,
 			source: fontBuffer,
 			variationAxes: variation.subsetAxes,
 		},
@@ -130,6 +134,7 @@ export const WorkspaceModel = createModel<WorkspaceStore, [WorkspaceDeps?]>((dep
 				fontUrl.value = url
 
 				selection.initialize()
+				layoutFeatures.reset(meta.layoutFeatures)
 				variation.initialize(meta.variableAxes, meta.namedInstances)
 				generator.reset()
 			})
@@ -161,6 +166,7 @@ export const WorkspaceModel = createModel<WorkspaceStore, [WorkspaceDeps?]>((dep
 		isAnalyzing,
 
 		generator,
+		layoutFeatures,
 		selection,
 		variation,
 

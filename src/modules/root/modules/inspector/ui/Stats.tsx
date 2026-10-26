@@ -18,7 +18,7 @@ export function Stats({ isGeneratingDelayed }: { isGeneratingDelayed: ReadonlySi
 		const selectedChars = selectionStore.activeCodePoints.value.size
 
 		const totalFeatures = info.layoutFeatures.length
-		const activeFeatures = totalFeatures
+		const activeFeatures = workspaceStore.layoutFeatures.selected.value.size
 
 		const variablePercent = info.isVariable
 			? retainedAxisRangePercent(info.variableAxes, workspaceStore.variation.selections.value)

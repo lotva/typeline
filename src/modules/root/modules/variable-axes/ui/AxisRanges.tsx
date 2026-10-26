@@ -30,7 +30,10 @@ function AxisRange({ axis, variation }: { axis: Axis; variation: VariationStore 
 
 export function AxisRanges({ axes, variation }: { axes: Axis[]; variation: VariationStore }) {
 	return (
-		<section aria-labelledby="axis-ranges-heading">
+		<section
+			class={section.section}
+			aria-labelledby="axis-ranges-heading"
+		>
 			<h2
 				id="axis-ranges-heading"
 				class={section.caption}

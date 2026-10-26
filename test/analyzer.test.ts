@@ -41,6 +41,15 @@ test('reads the characters and metadata from a WOFF2 font', async () => {
 	deepStrictEqual(meta.codePoints.length > 0, true)
 	deepStrictEqual(meta.codePoints.includes('A'.codePointAt(0)!), true)
 	deepStrictEqual(meta.codePoints.includes('a'.codePointAt(0)!), true)
+
+	const contextualAlternates = meta.layoutFeatures.find((feature) => feature.tag === 'calt')
+	deepStrictEqual(contextualAlternates?.name, 'Contextual Alternates')
+	deepStrictEqual(contextualAlternates?.defaultState, 'on')
+	deepStrictEqual(
+		contextualAlternates?.examples.some((example) => example.length > 1),
+		true,
+	)
+
 	deepStrictEqual(meta.namedInstances, [
 		{ coordinates: { wght: 400 }, name: 'Regular' },
 		{ coordinates: { wght: 500 }, name: 'Medium' },

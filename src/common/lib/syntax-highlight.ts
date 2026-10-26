@@ -4,8 +4,7 @@ let pending: Promise<void> | null = null
 let rerun = false
 
 /**
- * MicroLighter keeps one shared CSS.highlights registry. Scan the document and
- * coalesce code blocks mounted in the same render into one pass.
+ * MicroLighter shares one CSS.highlights registry, so process all code blocks in one scan.
  */
 export function scheduleSyntaxHighlight() {
 	if (!Reflect.has(CSS, 'highlights') || !Reflect.has(globalThis, 'Highlight')) {

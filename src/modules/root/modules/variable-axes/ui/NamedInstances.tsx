@@ -8,7 +8,10 @@ export function NamedInstances({ variation }: { variation: VariationStore }) {
 	if (!instances.length) return null
 
 	return (
-		<section aria-labelledby="named-instances-heading">
+		<section
+			class={section.section}
+			aria-labelledby="named-instances-heading"
+		>
 			<h2
 				id="named-instances-heading"
 				class={section.caption}

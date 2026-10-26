@@ -1,0 +1,36 @@
+.editor {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: auto minmax(0, 1fr) auto;
+
+	min-block-size: 100dvb;
+
+	animation: appear 500ms ease both;
+}
+
+.main {
+	transition: opacity var(--animation__duration) var(--animation__ease);
+
+	&[data-pending] {
+		pointer-events: none;
+		opacity: var(--color__disabled-state-opacity);
+	}
+
+	& :is(button, a, input, select, summary):focus-visible {
+		scroll-margin-block: calc(var(--header-height) + var(--additional-scroll-padding))
+			calc(var(--footer-height) + var(--additional-scroll-padding));
+	}
+}
+
+.tab-panel {
+	@media (--mobile) {
+		margin-block-start: gap(3);
+	}
+}
+
+@keyframes appear {
+	from {
+		translate: 0 16px;
+		opacity: 0;
+	}
+}

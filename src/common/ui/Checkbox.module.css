@@ -2,7 +2,7 @@
 	@mixin rounded var(--radius--sm);
 
 	position: relative;
-	inset-block-end: -2px;
+	inset-block-end: -0.15cap;
 
 	inline-size: 1.15cap;
 	block-size: 1.15cap;
@@ -25,10 +25,6 @@
 		clip-path: polygon(15% 44%, 4% 56%, 37% 88%, 96% 18%, 84% 6%, 37% 64%);
 	}
 
-	&:hover {
-		background-color: light-dark(var(--color__control--active-hover), var(--color__control--hover));
-	}
-
 	&:focus-visible {
 		outline: var(--typography__outline-thickness) solid var(--color__outline);
 		outline-offset: 2px;
@@ -44,7 +40,15 @@
 		background-color: var(--color__background);
 	}
 
-	&:checked:hover {
+	&:disabled {
+		opacity: var(--color__disabled-state-opacity);
+	}
+
+	&:hover:not(:disabled) {
+		background-color: light-dark(var(--color__control--active-hover), var(--color__control--hover));
+	}
+
+	&:checked:hover:not(:disabled) {
 		background-color: var(--color__primary--active);
 	}
 }

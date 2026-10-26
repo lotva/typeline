@@ -40,8 +40,6 @@
 }
 
 .presets {
-	display: grid;
-	row-gap: gap(1.5);
 	margin-block-start: gap(1.5);
 }
 
@@ -71,13 +69,9 @@
 }
 
 .languages {
-	margin-block-start: gap(1.5);
-}
+	--checkbox-option-list-row-gap: gap(2.25);
 
-.details {
-	& + & {
-		margin-block-start: gap(2.25);
-	}
+	margin-block-start: gap(1.5);
 }
 
 .note {

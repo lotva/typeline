@@ -20,9 +20,36 @@ const meta: FontMeta = {
 	fullName: "Example's Sans Italic",
 	isVariable: true,
 	layoutFeatures: [
-		{ script: 'latn', tag: 'liga' },
-		{ script: 'latn', tag: 'kern' },
-		{ script: 'latn', tag: 'liga' },
+		{
+			context: null,
+			defaultState: 'on',
+			examples: ['fi'],
+			lang: null,
+			language: null,
+			name: 'Standard Ligatures',
+			script: 'latn',
+			tag: 'liga',
+		},
+		{
+			context: null,
+			defaultState: 'on',
+			examples: ['AV'],
+			lang: null,
+			language: null,
+			name: 'Kerning',
+			script: 'latn',
+			tag: 'kern',
+		},
+		{
+			context: null,
+			defaultState: 'on',
+			examples: ['fi'],
+			lang: null,
+			language: null,
+			name: 'Standard Ligatures',
+			script: 'latn',
+			tag: 'liga',
+		},
 	],
 	namedInstances: [],
 	style: 'italic',
@@ -100,8 +127,80 @@ test('creates a reproducible pyftsubset command', () => {
 			meta,
 			sourceName: "example's font.woff2",
 		}),
-		"pyftsubset 'example'\"'\"'s font.woff2' --output-file='example-subset.woff2' --flavor=woff2 --layout-features=liga,kern --unicodes='U+41-42,U+44'",
+		"pyftsubset 'example'\"'\"'s font.woff2' --output-file='example-subset.woff2' --flavor=woff2 --layout-features='liga,kern' --unicodes='U+41-42,U+44'",
 	)
+})
+
+test('exports only the selected layout features', () => {
+	deepStrictEqual(
+		createPyftsubsetCommand({
+			codePoints,
+			fontName: 'example-subset.woff2',
+			meta,
+			selectedFeatures: new Set(['kern']),
+			sourceName: 'example.woff2',
+		}),
+		"pyftsubset 'example.woff2' --output-file='example-subset.woff2' --flavor=woff2 --layout-features='kern' --unicodes='U+41-42,U+44'",
+	)
+
+	deepStrictEqual(
+		createPyftsubsetCommand({
+			codePoints,
+			fontName: 'example-subset.woff2',
+			meta,
+			selectedFeatures: new Set(),
+			sourceName: 'example.woff2',
+		}),
+		"pyftsubset 'example.woff2' --output-file='example-subset.woff2' --flavor=woff2 --layout-features='' --unicodes='U+41-42,U+44'",
+	)
+})
+
+test('keeps exported layout features in the same order as the feature list', () => {
+	const font: FontMeta = {
+		...meta,
+		layoutFeatures: [
+			{
+				context: null,
+				defaultState: 'fixed',
+				examples: [],
+				lang: null,
+				language: null,
+				name: 'Kerning',
+				script: null,
+				tag: 'kern',
+			},
+			{
+				context: null,
+				defaultState: 'off',
+				examples: [],
+				lang: null,
+				language: null,
+				name: 'Stylistic Alternates',
+				script: null,
+				tag: 'salt',
+			},
+			{
+				context: null,
+				defaultState: 'on',
+				examples: [],
+				lang: null,
+				language: null,
+				name: 'Standard Ligatures',
+				script: null,
+				tag: 'liga',
+			},
+		],
+	}
+
+	const command = createPyftsubsetCommand({
+		codePoints,
+		fontName: 'example-subset.woff2',
+		meta: font,
+		selectedFeatures: new Set(['kern', 'liga', 'salt']),
+		sourceName: 'example.woff2',
+	})
+
+	match(command, /--layout-features='salt,liga,kern'/)
 })
 
 test('exports the selected axis range and its matching FontTools commands', () => {
@@ -123,7 +222,7 @@ test('exports the selected axis range and its matching FontTools commands', () =
 	match(css, /font-weight: 500 600;/)
 	deepStrictEqual(
 		command,
-		"fonttools varLib.instancer 'example.woff2' 'wght=500:500:600' -o 'example-subset-axes.woff2' && pyftsubset 'example-subset-axes.woff2' --output-file='example-subset.woff2' --flavor=woff2 --layout-features=liga,kern --unicodes='U+41-42,U+44'",
+		"fonttools varLib.instancer 'example.woff2' 'wght=500:500:600' -o 'example-subset-axes.woff2' && pyftsubset 'example-subset-axes.woff2' --output-file='example-subset.woff2' --flavor=woff2 --layout-features='liga,kern' --unicodes='U+41-42,U+44'",
 	)
 
 	const pinned = createFontFace({

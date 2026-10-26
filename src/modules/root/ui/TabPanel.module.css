@@ -1,0 +1,17 @@
+.panel {
+	opacity: 1;
+	transition: opacity var(--animation__duration) cubic-bezier(0.16, 1, 0.3, 1);
+
+	@starting-style {
+		opacity: 0;
+	}
+
+	&[hidden] {
+		display: none;
+	}
+
+	&:focus-visible {
+		outline: var(--typography__outline-thickness) solid var(--color__outline);
+		outline-offset: var(--typography__outline-thickness);
+	}
+}

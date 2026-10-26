@@ -1,5 +1,4 @@
-import { Checkbox, type CheckboxProps } from '@/common/ui/Checkbox'
-
+import { Checkbox, type CheckboxProps } from './Checkbox'
 import s from './CheckboxOption.module.css'
 
 export type CheckboxOptionProps = Omit<CheckboxProps, 'class'>

@@ -2,9 +2,13 @@ import { batch, computed, createModel, effect, signal, type ReadonlySignal } fro
 
 import type { FontData } from '@/modules/corpus/types'
 
-import { isValidUnicodeRange, parseUnicodeRange, serializeUnicodeRange } from '../lib/unicode-range'
+import {
+	isValidUnicodeRange,
+	parseUnicodeRange,
+	serializeUnicodeRange,
+} from '../../../lib/unicode-range'
 
-export interface SelectionSettings {
+export interface CharactersSettings {
 	excludeUnicodeRange: string
 	includeUnicodeRange: string
 	manualExcludes: string
@@ -13,16 +17,16 @@ export interface SelectionSettings {
 	selectedPresets: readonly string[]
 }
 
-export interface SelectionStore {
+export interface CharactersStore {
 	selectedLanguages: ReadonlySignal<ReadonlySet<string>>
 	activeCodePoints: ReadonlySignal<ReadonlySet<number>>
 	activePresets: ReadonlySignal<ReadonlySet<string>>
 	excludedCodePoints: ReadonlySignal<ReadonlySet<number>>
 	excludeUnicodeRange: ReadonlySignal<string>
 	includeUnicodeRange: ReadonlySignal<string>
-	settings: ReadonlySignal<SelectionSettings | null>
+	settings: ReadonlySignal<CharactersSettings | null>
 
-	applySettings(settings: SelectionSettings): void
+	applySettings(settings: CharactersSettings): void
 	initialize(): void
 	togglePreset(presetId: string): void
 	toggleLanguage(languageKey: string): void
@@ -35,16 +39,19 @@ export interface SelectionStore {
 
 const FUNCTIONAL_PRESETS = new Set(['Math', 'Symbols', 'Essentials'])
 
-export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontData | null>]>(
+export const CharactersModel = createModel<CharactersStore, [ReadonlySignal<FontData | null>]>(
 	(fontData) => {
 		const selectedLanguages = signal<Set<string>>(new Set())
 		const selectedPresets = signal<Set<string>>(new Set())
+
 		const includeUnicodeRange = signal('')
 		const includeUnicodeRangeSet = signal<Set<number>>(new Set())
 		const excludeUnicodeRange = signal('')
 		const excludeUnicodeRangeSet = signal<Set<number>>(new Set())
+
 		const manualIncludes = signal<Set<number>>(new Set())
 		const manualExcludes = signal<Set<number>>(new Set())
+
 		const isInitialized = signal(false)
 
 		let languageCodePointsCache = new Map<string, Set<number>>()
@@ -109,7 +116,7 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 			return result
 		})
 
-		const settings = computed((): SelectionSettings | null => {
+		const settings = computed((): CharactersSettings | null => {
 			if (!isInitialized.value) return null
 
 			return {
@@ -181,7 +188,7 @@ export const SelectionModel = createModel<SelectionStore, [ReadonlySignal<FontDa
 			selectedLanguages,
 			settings,
 
-			applySettings(settings: SelectionSettings) {
+			applySettings(settings: CharactersSettings) {
 				batch(() => {
 					excludeUnicodeRangeSet.value = parseUnicodeRange(settings.excludeUnicodeRange)
 					excludeUnicodeRange.value = settings.excludeUnicodeRange

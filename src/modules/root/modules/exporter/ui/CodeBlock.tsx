@@ -1,12 +1,11 @@
 import type { ComponentChildren } from 'preact'
 
 import { useComputed, useSignal } from '@preact/signals'
-import 'microlighter/themes/min.css'
-import { useLayoutEffect, useRef } from 'preact/hooks'
+import { useEffect, useRef } from 'preact/hooks'
 
 import { trackEvent } from '@/common/lib/analytics'
+import { HighlightedCode } from '@/common/ui/HighlightedCode'
 
-import { scheduleSyntaxHighlight } from '../lib/syntax-highlight'
 import s from './CodeBlock.module.css'
 
 export function CodeBlock({
@@ -27,13 +26,7 @@ export function CodeBlock({
 	const copyLabel = useComputed(() => (copied.value ? 'Copied' : 'Copy'))
 	const resetTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
-	useLayoutEffect(() => {
-		void scheduleSyntaxHighlight()
-
-		return () => {
-			clearTimeout(resetTimer.current)
-		}
-	}, [children])
+	useEffect(() => () => clearTimeout(resetTimer.current), [])
 
 	const copy = async () => {
 		try {
@@ -70,9 +63,12 @@ export function CodeBlock({
 				</button>
 			</header>
 
-			<pre class={s.pre}>
-				<code class={`language-${language}`}>{children}</code>
-			</pre>
+			<HighlightedCode
+				class={s.pre}
+				language={language}
+			>
+				{children}
+			</HighlightedCode>
 
 			{footer && <div class={s.footer}>{footer}</div>}
 		</section>

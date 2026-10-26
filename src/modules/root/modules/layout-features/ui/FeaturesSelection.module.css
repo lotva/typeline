@@ -1,0 +1,19 @@
+.sidebar {
+	display: grid;
+	gap: gap(2);
+	align-content: start;
+}
+
+.section {
+	display: grid;
+	min-inline-size: 0;
+}
+
+.legend {
+	font-size: var(--fs-s);
+	color: var(--color__foreground--muted);
+}
+
+.features {
+	margin-block-start: gap(1.5);
+}

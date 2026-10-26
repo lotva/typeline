@@ -1,7 +1,7 @@
 import { effect } from '@preact/signals'
 import { useEffect } from 'preact/hooks'
 
-import type { SelectionSettings, SelectionStore } from '../model/selection'
+import type { CharactersSettings, CharactersStore } from '../modules/subsetter'
 
 import { selectionStore } from '../model/workspace'
 
@@ -11,10 +11,10 @@ function isStringArray(value: unknown): value is string[] {
 	return Array.isArray(value) && value.every((item) => typeof item === 'string')
 }
 
-function isSelectionSettings(value: unknown): value is SelectionSettings {
+function isSelectionSettings(value: unknown): value is CharactersSettings {
 	if (!value || typeof value !== 'object') return false
 
-	const settings = value as Partial<SelectionSettings>
+	const settings = value as Partial<CharactersSettings>
 
 	return (
 		typeof settings.excludeUnicodeRange === 'string' &&
@@ -41,7 +41,7 @@ function readSettings(storage: SelectionStorage) {
 	}
 }
 
-function writeSettings(storage: SelectionStorage, settings: SelectionSettings) {
+function writeSettings(storage: SelectionStorage, settings: CharactersSettings) {
 	try {
 		storage.setItem(STORAGE_KEY, JSON.stringify(settings))
 	} catch (error) {
@@ -49,7 +49,7 @@ function writeSettings(storage: SelectionStorage, settings: SelectionSettings) {
 	}
 }
 
-export function syncSelectionSessionStorage(selection: SelectionStore, storage: SelectionStorage) {
+export function syncSelectionSessionStorage(selection: CharactersStore, storage: SelectionStorage) {
 	const settings = readSettings(storage)
 	if (settings) selection.applySettings(settings)
 

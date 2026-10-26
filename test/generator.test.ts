@@ -20,6 +20,7 @@ test('removes the previous download when rebuilding fails', async () => {
 	const failures: FailureCode[] = []
 	const source = signal<ArrayBuffer | null>(new ArrayBuffer(8))
 	const codePoints = signal<ReadonlySet<number>>(new Set([0x41]))
+	const dropFeatures = signal<string[]>([])
 
 	let call = 0
 	let resolveFirst: ((value: Uint8Array) => void) | undefined
@@ -31,7 +32,7 @@ test('removes the previous download when rebuilding fails', async () => {
 	})
 
 	using generator = new GeneratorModel(
-		{ codePoints, source, variationAxes: signal({}) },
+		{ codePoints, dropFeatures, source, variationAxes: signal({}) },
 		{
 			cancelTransform() {},
 			clearFailure() {},
@@ -77,6 +78,7 @@ test('keeps the latest subset when selection changes during generation', async (
 	const failures: FailureCode[] = []
 	const source = signal<ArrayBuffer | null>(new ArrayBuffer(8))
 	const codePoints = signal<ReadonlySet<number>>(new Set([0x41]))
+	const dropFeatures = signal<string[]>([])
 
 	const pending: Array<{
 		codePoints: number[]
@@ -85,7 +87,7 @@ test('keeps the latest subset when selection changes during generation', async (
 	}> = []
 
 	using generator = new GeneratorModel(
-		{ codePoints, source, variationAxes: signal({}) },
+		{ codePoints, dropFeatures, source, variationAxes: signal({}) },
 		{
 			cancelTransform() {},
 			clearFailure() {},
@@ -116,4 +118,28 @@ test('keeps the latest subset when selection changes during generation', async (
 	)
 	deepStrictEqual([...generator.result.value!], [0x42])
 	deepStrictEqual(failures, [])
+})
+
+test('passes deselected layout features to the font subsetter', async () => {
+	const source = signal<ArrayBuffer | null>(new ArrayBuffer(8))
+	const codePoints = signal<ReadonlySet<number>>(new Set([0x41]))
+	const dropFeatures = signal(['salt'])
+	let options: { dropFeatures?: string[] } | undefined
+
+	using generator = new GeneratorModel(
+		{ codePoints, dropFeatures, source, variationAxes: signal({}) },
+		{
+			getFontTransformer: async () => ({
+				processFile: async (_buffer, _nextCodePoints, nextOptions) => {
+					options = nextOptions
+					return new Uint8Array([1])
+				},
+			}),
+		},
+	)
+
+	await waitFor(() => options !== undefined)
+	await waitFor(() => generator.result.value !== null)
+	deepStrictEqual([...generator.result.value!], [1])
+	deepStrictEqual(options?.dropFeatures, ['salt'])
 })

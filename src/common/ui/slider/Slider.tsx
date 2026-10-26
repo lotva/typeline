@@ -91,8 +91,9 @@ export function Slider(props: SliderProps) {
 					class={s.label}
 					aria-hidden="true"
 				>
-					{label}
-					{tag && ` (${tag})`}
+					<span>
+						<span>{label}</span> {tag && <span class={s.tag}>{tag}</span>}
+					</span>
 				</span>
 
 				{readout && (

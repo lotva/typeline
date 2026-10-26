@@ -101,7 +101,6 @@ export async function subsetFont(
 		hb.hb_set_invert(layoutFeatures)
 
 		for (const feature of dropFeatures) {
-			if (feature.toLowerCase() === 'kern') continue
 			hb.hb_set_del(layoutFeatures, HB_TAG(feature))
 		}
 

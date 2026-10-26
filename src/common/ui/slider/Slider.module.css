@@ -78,6 +78,10 @@
 	white-space: nowrap;
 }
 
+.tag {
+	color: var(--color__foreground--muted);
+}
+
 .readout {
 	inset-inline-end: gap(1.5);
 	font-variant-numeric: tabular-nums;

@@ -1,0 +1,66 @@
+.card {
+	@mixin rounded var(--radius--lg);
+
+	display: grid;
+	row-gap: gap(3);
+	padding: gap(1.5) gap(1.5) gap(2);
+	background-color: var(--color__surface);
+}
+
+.heading {
+	display: flex;
+	gap: gap();
+	align-items: baseline;
+	justify-content: space-between;
+
+	min-inline-size: 0;
+
+	font-size: var(--fs-s);
+}
+
+.identity {
+	display: flex;
+	gap: gap(0.75);
+	align-items: baseline;
+	min-inline-size: 0;
+}
+
+.label {
+	user-select: none;
+	display: flex;
+	gap: gap(0.75);
+	align-items: baseline;
+}
+
+.name {
+	font: inherit;
+}
+
+.tag {
+	color: var(--color__foreground--muted);
+}
+
+.metadata,
+.no-example {
+	color: var(--color__foreground--muted);
+}
+
+.metadata {
+	display: flex;
+	flex-shrink: 0;
+	gap: gap();
+	align-items: baseline;
+}
+
+.default-state {
+	white-space: nowrap;
+}
+
+.specimen {
+	padding-block-end: gap(2);
+}
+
+.no-example {
+	margin: 0;
+	font-size: var(--fs-s);
+}

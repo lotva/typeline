@@ -1,0 +1,1 @@
+export { CharactersView } from './CharactersView'

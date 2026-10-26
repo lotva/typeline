@@ -1,5 +1,4 @@
-import type { FontMeta, VariationAxes } from '@/modules/engine'
-
+import { sortLayoutFeatures, type FontMeta, type VariationAxes } from '@/modules/engine'
 import { effectiveAxisBounds } from '@/modules/root/modules/variable-axes'
 
 import { serializeUnicodeRange } from '../../../lib/unicode-range'
@@ -49,7 +48,13 @@ function requireCodePoints(codePoints: ReadonlySet<number>) {
 }
 
 function uniqueFeatureTags(meta: FontMeta) {
-	return [...new Set(meta.layoutFeatures.map((feature) => feature.tag.trim()).filter(Boolean))]
+	return [
+		...new Set(
+			sortLayoutFeatures(meta.layoutFeatures)
+				.map((feature) => feature.tag.trim())
+				.filter(Boolean),
+		),
+	]
 }
 
 export function createFontFace({
@@ -85,17 +90,21 @@ export function createPyftsubsetCommand({
 	codePoints,
 	fontName,
 	meta,
+	selectedFeatures,
 	sourceName,
 	variationAxes = {},
 }: {
 	codePoints: ReadonlySet<number>
 	fontName: string
 	meta: FontMeta
+	selectedFeatures?: ReadonlySet<string>
 	sourceName: string
 	variationAxes?: VariationAxes
 }) {
 	requireCodePoints(codePoints)
-	const features = uniqueFeatureTags(meta)
+	const features = uniqueFeatureTags(meta).filter(
+		(tag) => selectedFeatures === undefined || selectedFeatures.has(tag),
+	)
 	const changedAxes = Object.entries(variationAxes)
 	const extension = sourceName.match(/\.[^/.]+$/)?.[0] ?? '.ttf'
 	const intermediateName = `${fontName.replace(/\.woff2$/i, '')}-axes${extension}`
@@ -118,11 +127,11 @@ export function createPyftsubsetCommand({
 		shellArgument(instancer ? intermediateName : sourceName),
 		`--output-file=${shellArgument(fontName)}`,
 		'--flavor=woff2',
-		...(features.length > 0 ? [`--layout-features=${features.join(',')}`] : []),
+		...(features.length > 0 || selectedFeatures !== undefined
+			? [`--layout-features=${shellArgument(features.join(','))}`]
+			: []),
 		`--unicodes=${shellArgument(serializeUnicodeRange(codePoints).replaceAll(', ', ','))}`,
 	]
 
 	return instancer ? `${instancer} && ${args.join(' ')}` : args.join(' ')
 }
-
-export { uniqueFeatureTags }

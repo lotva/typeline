@@ -17,11 +17,14 @@ export function usePointerPath({ step = 10, onStart, onPoint, onEnd }: Options) 
 		isDragging: false,
 		lastClient: { x: 0, y: 0 },
 	})
-
 	const scrollRef = useRef<{ target: EventTarget | null; top: number }>({
 		target: null,
 		top: 0,
 	})
+	const activeHandlersRef = useRef<{
+		move: ((event: PointerEvent) => void) | null
+		scroll: ((event: Event) => void) | null
+	}>({ move: null, scroll: null })
 
 	const onPointRef = useRef(onPoint)
 	const onEndRef = useRef(onEnd)
@@ -37,10 +40,12 @@ export function usePointerPath({ step = 10, onStart, onPoint, onEnd }: Options) 
 
 		state.isDragging = false
 
-		window.removeEventListener('pointermove', handlePointerMove)
+		const handlers = activeHandlersRef.current
+		if (handlers.move) window.removeEventListener('pointermove', handlers.move)
 		window.removeEventListener('pointerup', stopDrag)
 		window.removeEventListener('pointercancel', stopDrag)
-		window.removeEventListener('scroll', handleScroll, true)
+		if (handlers.scroll) window.removeEventListener('scroll', handlers.scroll, true)
+		activeHandlersRef.current = { move: null, scroll: null }
 
 		onEndRef.current?.()
 	}, [])
@@ -116,22 +121,20 @@ export function usePointerPath({ step = 10, onStart, onPoint, onEnd }: Options) 
 			state.lastClient = { x: event.clientX, y: event.clientY }
 			scrollRef.current = { target: null, top: 0 }
 
-			window.addEventListener('pointermove', handlePointerMove, { passive: true })
+			const handlers = { move: handlePointerMove, scroll: handleScroll }
+			activeHandlersRef.current = handlers
+
+			window.addEventListener('pointermove', handlers.move, { passive: true })
 			window.addEventListener('pointerup', stopDrag)
 			window.addEventListener('pointercancel', stopDrag)
-			window.addEventListener('scroll', handleScroll, { capture: true, passive: true })
+			window.addEventListener('scroll', handlers.scroll, { capture: true, passive: true })
 		},
 		[handlePointerMove, stopDrag, handleScroll],
 	)
 
 	useEffect(() => {
-		return () => {
-			window.removeEventListener('pointermove', handlePointerMove)
-			window.removeEventListener('pointerup', stopDrag)
-			window.removeEventListener('pointercancel', stopDrag)
-			window.removeEventListener('scroll', handleScroll, true)
-		}
-	}, [handlePointerMove, stopDrag, handleScroll])
+		return stopDrag
+	}, [stopDrag])
 
 	return { onPointerDown }
 }

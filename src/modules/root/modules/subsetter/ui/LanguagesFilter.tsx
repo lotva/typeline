@@ -8,10 +8,11 @@ import type { LangNode, ScriptGroup } from '@/modules/corpus/types'
 import { trackEvent } from '@/common/lib/analytics'
 import { merge } from '@/common/lib/merge'
 import { Button } from '@/common/ui/Button'
+import { CheckboxOption } from '@/common/ui/CheckboxOption'
+import { CheckboxOptionList } from '@/common/ui/CheckboxOptionList'
 import { Input } from '@/common/ui/Input'
 import { selectionStore } from '@/modules/root/model/workspace'
 
-import { CheckboxOption } from './CheckboxOption'
 import s from './Filters.module.css'
 
 function formatPopulation(population: number) {
@@ -32,10 +33,7 @@ function LanguageItem({ language }: { language: LangNode }) {
 	const population = formatPopulation(language.population)
 
 	return (
-		<li
-			data-drag-key={language.id}
-			data-drag-type="lang"
-		>
+		<li>
 			<CheckboxOption
 				checked={isSelected}
 				onChange={onChange}
@@ -178,13 +176,13 @@ function LanguageList({
 	)
 
 	return (
-		<div
+		<CheckboxOptionList
 			ref={ref}
 			class={s.languages}
 			style={style.value}
 		>
 			{children}
-		</div>
+		</CheckboxOptionList>
 	)
 }
 

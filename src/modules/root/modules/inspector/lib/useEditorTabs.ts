@@ -1,17 +1,19 @@
 import { useSignal } from '@preact/signals'
-import { useCallback, useEffect, useLayoutEffect, useRef } from 'preact/hooks'
+import { useCallback, useLayoutEffect, useRef } from 'preact/hooks'
 
 import { trackEvent } from '@/common/lib/analytics'
 
-import type { EditorTabId } from '../config/tabs'
+import { isTabAvailable, type EditorTabAvailability, type EditorTabId } from '../config/tabs'
 
-export function useEditorTabs(isVariable: boolean) {
+export function useEditorTabs({ isVariable, hasLayoutFeatures }: EditorTabAvailability) {
 	const activeTab = useSignal<EditorTabId>('subset')
 	const scrollPositions = useRef<Partial<Record<EditorTabId, number>>>({})
 	const pendingScrollRestore = useRef(false)
 
 	const selectTab = useCallback(
 		(tab: EditorTabId) => {
+			if (!isTabAvailable(tab, { hasLayoutFeatures, isVariable })) return
+
 			const previousTab = activeTab.peek()
 			if (tab === previousTab) return
 			scrollPositions.current[previousTab] = window.scrollY
@@ -19,7 +21,7 @@ export function useEditorTabs(isVariable: boolean) {
 			activeTab.value = tab
 			trackEvent('editor-tab-opened', { tab })
 		},
-		[activeTab],
+		[activeTab, hasLayoutFeatures, isVariable],
 	)
 
 	const currentTab = activeTab.value
@@ -30,11 +32,11 @@ export function useEditorTabs(isVariable: boolean) {
 		window.scrollTo(0, scrollPositions.current[currentTab] ?? 0)
 	}, [currentTab])
 
-	useEffect(
-		function leaveVariableTabOnStaticFont() {
-			if (!isVariable && currentTab === 'variable-axes') selectTab('subset')
+	useLayoutEffect(
+		function leaveUnavailableTab() {
+			if (!isTabAvailable(currentTab, { hasLayoutFeatures, isVariable })) selectTab('subset')
 		},
-		[currentTab, isVariable, selectTab],
+		[currentTab, hasLayoutFeatures, isVariable, selectTab],
 	)
 
 	return { activeTab, selectTab }

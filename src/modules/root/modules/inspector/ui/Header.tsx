@@ -19,10 +19,21 @@ export function Header({
 	leading?: ComponentChildren
 	onTabChange: (tab: EditorTabId) => void
 }) {
-	const meta = useComputed(() => workspaceStore.fontMeta.value)
+	const tabs = useComputed(() => {
+		const meta = workspaceStore.fontMeta.value
+
+		return getTabsForFont({
+			hasLayoutFeatures: (meta?.layoutFeatures.length ?? 0) > 0,
+			isVariable: meta?.isVariable ?? false,
+		})
+	})
+	const title = useComputed(
+		() => workspaceStore.fontMeta.value?.fullName ?? workspaceStore.fontName.value,
+	)
+	const format = useComputed(() => workspaceStore.fontMeta.value?.format ?? '')
 
 	const styleLabel = useComputed(() => {
-		const current = meta.value
+		const current = workspaceStore.fontMeta.value
 		if (!current) return null
 
 		if (current.isVariable) return 'Variable'
@@ -33,23 +44,22 @@ export function Header({
 
 		return parts.length > 0 ? parts.join(' · ') : null
 	})
+	const hideStyleLabel = useComputed(() => styleLabel.value === null)
 
-	if (!meta.value) return
-
-	const tabs = getTabsForFont(meta.value.isVariable)
+	const availableTabs = tabs.value
 
 	const onTabKeyDown = (event: TargetedKeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
 		let nextIndex: number | undefined
 
 		switch (event.key) {
 			case 'ArrowLeft':
-				nextIndex = (currentIndex - 1 + tabs.length) % tabs.length
+				nextIndex = (currentIndex - 1 + availableTabs.length) % availableTabs.length
 				break
 			case 'ArrowRight':
-				nextIndex = (currentIndex + 1) % tabs.length
+				nextIndex = (currentIndex + 1) % availableTabs.length
 				break
 			case 'End':
-				nextIndex = tabs.length - 1
+				nextIndex = availableTabs.length - 1
 				break
 			case 'Home':
 				nextIndex = 0
@@ -58,7 +68,7 @@ export function Header({
 
 		if (nextIndex == null) return
 		event.preventDefault()
-		onTabChange(tabs[nextIndex].id)
+		onTabChange(availableTabs[nextIndex].id)
 
 		const nextTab = event.currentTarget.parentElement?.children.item(nextIndex)
 		if (nextTab instanceof HTMLButtonElement) nextTab.focus()
@@ -67,11 +77,11 @@ export function Header({
 	return (
 		<header class={merge(s.header, className)}>
 			<div class={s.meta}>
-				<span class={s.title}>{meta.value.fullName ?? workspaceStore.fontName.value}</span>
+				<span class={s.title}>{title}</span>
 
-				{styleLabel.value && <span>{styleLabel.value}</span>}
+				<span hidden={hideStyleLabel}>{styleLabel}</span>
 
-				<span>{meta.value.format}</span>
+				<span>{format}</span>
 			</div>
 
 			{leading}
@@ -82,7 +92,7 @@ export function Header({
 					role="tablist"
 					aria-label="Font editor"
 				>
-					{tabs.map((tab, index) => {
+					{availableTabs.map((tab, index) => {
 						const selected = tab.id === activeTab
 
 						return (

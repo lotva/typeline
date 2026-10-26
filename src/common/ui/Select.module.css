@@ -88,10 +88,6 @@
 		}
 	}
 
-	&._full-width {
-		inline-size: 100%;
-	}
-
 	&:disabled {
 		pointer-events: none;
 		cursor: default;
@@ -140,6 +136,8 @@
 		background-color var(--animation__duration) var(--animation__ease),
 		box-shadow var(--animation__duration--fast) var(--animation__ease-in-out);
 
+	text-box: auto;
+
 	&::checkmark {
 		content: '';
 		display: none;
@@ -154,7 +152,7 @@
 	}
 
 	&:hover:not(:disabled) {
-		background-color: var(--color__control--hover);
+		background-color: var(--color__control);
 		transition: none;
 	}
 }

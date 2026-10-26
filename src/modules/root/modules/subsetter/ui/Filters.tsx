@@ -1,22 +1,21 @@
 import { useSignal, type ReadonlySignal, type Signal } from '@preact/signals'
-import { useEffect, useRef } from 'preact/hooks'
+import { useEffect } from 'preact/hooks'
 
 import { trackEvent } from '@/common/lib/analytics'
 import { merge } from '@/common/lib/merge'
 import { Button } from '@/common/ui/Button'
+import { CheckboxOptionList } from '@/common/ui/CheckboxOptionList'
 import { Textarea } from '@/common/ui/Textarea'
 import { savedPresetStore } from '@/modules/root/model/saved-presets'
 import { selectionStore, workspaceStore } from '@/modules/root/model/workspace'
+import { SelectionActions } from '@/modules/root/ui/SelectionActions'
 
 import { isValidUnicodeRange, parseUnicodeRange } from '../../../lib/unicode-range'
 import { EXCLUDE_UNICODES_INPUT_ID } from '../lib/exclude-unicodes'
-import { useFilterSelectionDrag } from '../lib/useFilterSelectionDrag'
 import s from './Filters.module.css'
 import { LanguagesFilter } from './LanguagesFilter'
 import { CorpusPresetItem } from './presets/CorpusPresetItem'
 import { CustomPresetItem } from './presets/CustomPresetItem'
-
-export { EXCLUDE_UNICODES_INPUT_ID } from '../lib/exclude-unicodes'
 
 function UnicodeRangeInput({
 	description,
@@ -96,11 +95,8 @@ function UnicodeRangeInput({
 }
 
 export function Filters() {
-	const { onPointerDown } = useFilterSelectionDrag()
 	const isExcludeUnicodeRangeInvalid = useSignal(false)
 	const isIncludeUnicodeRangeInvalid = useSignal(false)
-
-	const rootRef = useRef<HTMLElement>(null)
 
 	useEffect(function connectSavedPresets() {
 		savedPresetStore.load()
@@ -113,8 +109,6 @@ export function Filters() {
 		<search
 			class={s.root}
 			aria-labelledby="character-controls"
-			ref={rootRef}
-			onPointerDown={onPointerDown}
 		>
 			<h2
 				id="character-controls"
@@ -146,7 +140,7 @@ export function Filters() {
 					)}
 				</div>
 
-				<div class={s.presets}>
+				<CheckboxOptionList class={s.presets}>
 					{workspaceStore.fontData.value.presets.map((preset) => (
 						<CorpusPresetItem
 							key={preset.id}
@@ -161,7 +155,7 @@ export function Filters() {
 							preset={preset}
 						/>
 					))}
-				</div>
+				</CheckboxOptionList>
 
 				<output
 					class="visually-hidden"
@@ -178,39 +172,28 @@ export function Filters() {
 			<fieldset class={merge(s.fieldset, 'mbs-0.5g')}>
 				<legend class={merge(s.legend, 'has-compensator')}>Selection</legend>
 
-				<div class="flex mt-1g gap-0.25g">
-					<Button
-						class="flex-1 flex-auto"
-						color="secondary"
-						disabled={
-							selectionStore.activeCodePoints.value.size ===
-							workspaceStore.fontMeta.value?.codePoints.length
-						}
-						onClick={() => {
-							isExcludeUnicodeRangeInvalid.value = false
-							isIncludeUnicodeRangeInvalid.value = false
+				<SelectionActions
+					allDisabled={
+						selectionStore.activeCodePoints.value.size ===
+						workspaceStore.fontMeta.value?.codePoints.length
+					}
+					class="mt-1g"
+					clearDisabled={selectionStore.activeCodePoints.value.size === 0}
+					onSelectAll={() => {
+						isExcludeUnicodeRangeInvalid.value = false
+						isIncludeUnicodeRangeInvalid.value = false
 
-							selectionStore.reset(true)
-							trackEvent('selection-reset', { mode: 'all' })
-						}}
-					>
-						Select all
-					</Button>
-					<Button
-						class="flex-1 flex-auto"
-						color="secondary"
-						disabled={selectionStore.activeCodePoints.value.size === 0}
-						onClick={() => {
-							isExcludeUnicodeRangeInvalid.value = false
-							isIncludeUnicodeRangeInvalid.value = false
+						selectionStore.reset(true)
+						trackEvent('selection-reset', { mode: 'all' })
+					}}
+					onClear={() => {
+						isExcludeUnicodeRangeInvalid.value = false
+						isIncludeUnicodeRangeInvalid.value = false
 
-							selectionStore.reset()
-							trackEvent('selection-reset', { mode: 'clear' })
-						}}
-					>
-						Clear
-					</Button>
-				</div>
+						selectionStore.reset()
+						trackEvent('selection-reset', { mode: 'clear' })
+					}}
+				/>
 			</fieldset>
 
 			<LanguagesFilter groups={workspaceStore.fontData.value.scriptGroups} />

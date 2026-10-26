@@ -1,9 +1,8 @@
 import { batch } from '@preact/signals'
 import { useCallback, useEffect, useRef } from 'preact/hooks'
 
+import { usePointerPath } from '@/common/lib/usePointerPath'
 import { selectionStore } from '@/modules/root/model/workspace'
-
-import { usePointerPath } from './usePointerPath'
 
 const HIGHLIGHTED_CLASS = '_is-highlighted'
 const IS_DRAGGING_CLASS = '_is-dragging'

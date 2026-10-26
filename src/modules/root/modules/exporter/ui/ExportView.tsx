@@ -1,14 +1,17 @@
+import { useComputed } from '@preact/signals'
+
 import type { EditorTabId } from '@/modules/root/modules/inspector'
 
 import { merge } from '@/common/lib/merge'
+import { sortLayoutFeatures } from '@/modules/engine'
 import { previewFontFamily } from '@/modules/root/lib/usePreviewFontFace'
 import { selectionStore, workspaceStore } from '@/modules/root/model/workspace'
-import { EXCLUDE_UNICODES_INPUT_ID } from '@/modules/root/modules/subsetter'
+import { EXCLUDE_UNICODES_INPUT_ID } from '@/modules/root/modules/subsetter/index.ui'
 import { formatAxisSelection } from '@/modules/root/modules/variable-axes'
 import { EditorWorkspace } from '@/modules/root/ui/EditorWorkspace'
 
 import { serializeUnicodeRange } from '../../../lib/unicode-range'
-import { createFontFace, createPyftsubsetCommand, uniqueFeatureTags } from '../lib/export-code'
+import { createFontFace, createPyftsubsetCommand } from '../lib/export-code'
 import { MetricsAdjust } from '../metrics-adjust/MetricsAdjust'
 import { CodeBlock } from './CodeBlock'
 import s from './ExportView.module.css'
@@ -73,50 +76,64 @@ function SummarySection({
 }
 
 function ExportSummary({ onEdit }: { onEdit: (tab: EditorTabId) => void }) {
-	const data = workspaceStore.fontData.value
-	const meta = workspaceStore.fontMeta.value
-	const settings = selectionStore.settings.value
-	const axisSelections = workspaceStore.variation.selections.value
+	const summary = useComputed(() => {
+		const data = workspaceStore.fontData.value
+		const meta = workspaceStore.fontMeta.value
+		const settings = selectionStore.settings.value
+		if (!data || !meta || !settings) return null
 
-	if (!data || !meta || !settings) return null
+		const presetsById = new Map(data.presets.map((preset) => [preset.id, preset]))
+		const languagesById = new Map(
+			data.scriptGroups.flatMap((group) =>
+				group.allLangs.map((language) => [language.id, language] as const),
+			),
+		)
+		const selectedPresetIds = settings.selectedPresets.filter((id) => presetsById.has(id))
+		const selectedLanguageIds = settings.selectedLanguages.filter((id) => languagesById.has(id))
+		const covered = new Set<number>()
 
-	const presetsById = new Map(data.presets.map((preset) => [preset.id, preset]))
-	const languagesById = new Map(
-		data.scriptGroups.flatMap((group) =>
-			group.allLangs.map((language) => [language.id, language] as const),
-		),
-	)
-	const selectedPresetIds = settings.selectedPresets.filter((id) => presetsById.has(id))
-	const selectedLanguageIds = settings.selectedLanguages.filter((id) => languagesById.has(id))
-	const covered = new Set<number>()
+		for (const id of selectedPresetIds) {
+			for (const codePoint of presetsById.get(id)!.codePoints) covered.add(codePoint)
+		}
+		for (const id of selectedLanguageIds) {
+			for (const codePoint of languagesById.get(id)!.subsetCPs) covered.add(codePoint)
+		}
 
-	for (const id of selectedPresetIds) {
-		for (const codePoint of presetsById.get(id)!.codePoints) covered.add(codePoint)
-	}
-	for (const id of selectedLanguageIds) {
-		for (const codePoint of languagesById.get(id)!.subsetCPs) covered.add(codePoint)
-	}
+		const customCount = [...selectionStore.activeCodePoints.value].filter(
+			(codePoint) => !covered.has(codePoint),
+		).length
 
-	const customCount = [...selectionStore.activeCodePoints.value].filter(
-		(codePoint) => !covered.has(codePoint),
-	).length
+		const subset: SummaryValue[] = [
+			...selectedPresetIds.map((id) => ({ id: `preset:${id}`, label: presetsById.get(id)!.label })),
+			...selectedLanguageIds.map((id) => ({
+				id: `language:${id}`,
+				label: languagesById.get(id)!.label,
+			})),
+		]
+		if (customCount > 0) {
+			const prefix = subset.length > 0 ? 'and ' : ''
+			subset.push({
+				id: 'custom',
+				label: `${prefix}${customCount} custom ${customCount === 1 ? 'character' : 'characters'}`,
+			})
+		}
 
-	const subset: SummaryValue[] = [
-		...selectedPresetIds.map((id) => ({ id: `preset:${id}`, label: presetsById.get(id)!.label })),
-		...selectedLanguageIds.map((id) => ({
-			id: `language:${id}`,
-			label: languagesById.get(id)!.label,
-		})),
-	]
-	if (customCount > 0) {
-		const prefix = subset.length > 0 ? 'and ' : ''
-		subset.push({
-			id: 'custom',
-			label: `${prefix}${customCount} custom ${customCount === 1 ? 'character' : 'characters'}`,
+		const selectedFeatures = workspaceStore.layoutFeatures.selected.value
+		const features = sortLayoutFeatures(meta.layoutFeatures)
+			.filter((feature) => selectedFeatures.has(feature.tag))
+			.map(({ tag }) => ({ id: tag, label: tag }))
+
+		const axisSelections = workspaceStore.variation.selections.value
+		const axes = meta.variableAxes.flatMap((axis) => {
+			const selected = axisSelections[axis.tag]
+			if (!selected) return []
+			return [{ id: axis.tag, label: formatAxisSelection(axis, selected) }]
 		})
-	}
 
-	const features = uniqueFeatureTags(meta).map((tag) => ({ id: tag, label: tag }))
+		return { axes, features, isVariable: meta.isVariable, subset }
+	})
+	const values = summary.value
+	if (!values) return null
 
 	return (
 		<div class={s.summary}>
@@ -124,25 +141,23 @@ function ExportSummary({ onEdit }: { onEdit: (tab: EditorTabId) => void }) {
 				editTab="subset"
 				label="Characters"
 				onEdit={onEdit}
-				values={subset}
+				values={values.subset}
 			/>
-			<SummarySection
-				columns={features.length >= 6 ? 3 : 1}
-				editTab="layout-features"
-				label="Layout features"
-				onEdit={onEdit}
-				values={features}
-			/>
-			{meta.isVariable && (
+			{values.features.length > 0 && (
+				<SummarySection
+					columns={values.features.length >= 6 ? 3 : 1}
+					editTab="layout-features"
+					label="Layout features"
+					onEdit={onEdit}
+					values={values.features}
+				/>
+			)}
+			{values.isVariable && (
 				<SummarySection
 					editTab="variable-axes"
 					label="Variable axes"
 					onEdit={onEdit}
-					values={meta.variableAxes.flatMap((axis) => {
-						const selected = axisSelections[axis.tag]
-						if (!selected) return []
-						return [{ id: axis.tag, label: formatAxisSelection(axis, selected) }]
-					})}
+					values={values.axes}
 				/>
 			)}
 		</div>
@@ -157,6 +172,7 @@ function ExportContent({ onOpenExcludeUnicodes }: { onOpenExcludeUnicodes: () =>
 	const fontName = workspaceStore.fontName.value
 	const sourceName = workspaceStore.sourceName.value
 	const variationAxes = workspaceStore.variation.subsetAxes.value
+	const selectedFeatures = workspaceStore.layoutFeatures.selected.value
 	if (codePoints.size === 0) {
 		return (
 			<section class={s.empty}>
@@ -204,7 +220,14 @@ function ExportContent({ onOpenExcludeUnicodes }: { onOpenExcludeUnicodes: () =>
 				snippet="fonttools"
 				title="Reproduce with FontTools CLI"
 			>
-				{createPyftsubsetCommand({ codePoints, fontName, meta, sourceName, variationAxes })}
+				{createPyftsubsetCommand({
+					codePoints,
+					fontName,
+					meta,
+					selectedFeatures,
+					sourceName,
+					variationAxes,
+				})}
 			</CodeBlock>
 			{codePoints.size > 0 && (
 				<CodeBlock

@@ -1,0 +1,12 @@
+.list {
+	display: grid;
+	row-gap: var(--checkbox-option-list-row-gap, gap(1.5));
+	min-inline-size: 0;
+
+	&[data-columns='3'] {
+		grid-auto-flow: column;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-template-rows: repeat(var(--rows), auto);
+		column-gap: gap();
+	}
+}

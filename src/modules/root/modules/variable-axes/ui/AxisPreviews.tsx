@@ -1,11 +1,12 @@
 import type { ComponentChildren } from 'preact'
 
-import { useSignal, type ReadonlySignal } from '@preact/signals'
+import { useComputed, useSignal, type ReadonlySignal } from '@preact/signals'
 
 import type { FontMeta } from '@/modules/engine'
 
 import { clamp } from '@/common/lib/clamp'
 import { Slider } from '@/common/ui/slider'
+import { Specimen } from '@/common/ui/Specimen'
 
 import type { Axis, AxisSelections } from '../lib/types'
 
@@ -18,37 +19,39 @@ import s from './AxisPreviews.module.css'
 function PreviewCard({
 	children,
 	fontFamily,
+	axisTag,
 	meta,
 	settings,
 	text,
 	title,
 }: {
 	children: ComponentChildren
-	fontFamily: string | null
+	fontFamily: ReadonlySignal<string | null>
+	axisTag?: string
 	meta?: string
-	settings: string
+	settings: ReadonlySignal<string>
 	text: string
 	title: string
 }) {
 	return (
-		<section class={s.card}>
+		<article class={s.card}>
 			<header class={s.heading}>
-				<h2 class={s.title}>{title}</h2>
+				<h2 class={s.title}>
+					{title} {axisTag && <span class={s.tag}>{axisTag}</span>}
+				</h2>
+
 				{meta && <span class={s.meta}>{meta}</span>}
 			</header>
 
-			<p
-				class={s.specimen}
-				style={{
-					fontFamily: fontFamily ? `${JSON.stringify(fontFamily)}, sans-serif` : undefined,
-					fontVariationSettings: settings,
-				}}
-			>
-				{text}
-			</p>
+			<Specimen
+				fontFamily={fontFamily}
+				fontVariationSettings={settings}
+				layout="nowrap"
+				text={text}
+			/>
 
 			{children}
-		</section>
+		</article>
 	)
 }
 
@@ -66,11 +69,14 @@ function CombinedPreview({
 	const position = useSignal(50)
 	const selected = selections.value
 	const fixed = axes.every((axis) => selected[axis.tag]?.min === selected[axis.tag]?.max)
+	const settings = useComputed(() =>
+		previewRangeVariationSettings(axes, selections.value, position.value),
+	)
 
 	return (
 		<PreviewCard
-			fontFamily={fontFamily.value}
-			settings={previewRangeVariationSettings(axes, selected, position.value)}
+			fontFamily={fontFamily}
+			settings={settings}
 			text={text}
 			title="Preview"
 		>
@@ -103,8 +109,14 @@ function AxisPreview({
 	text: string
 }) {
 	const picked = useSignal(axis.default)
-	const selected = selections.value
-	const range = selected[axis.tag]
+	const selection = useComputed(() => selections.value[axis.tag])
+	const settings = useComputed(() => {
+		const currentSelections = selections.value
+		const range = currentSelections[axis.tag]
+		const value = range ? clamp(picked.value, range.min, range.max) : axis.default
+		return previewVariationSettings(axes, currentSelections, axis.tag, value)
+	})
+	const range = selection.value
 	if (!range) return null
 
 	const { min, max } = range
@@ -113,9 +125,10 @@ function AxisPreview({
 
 	return (
 		<PreviewCard
-			fontFamily={fontFamily.value}
-			meta={`${axis.tag} · Default: ${formatAxisValue(axis, axis.default)}`}
-			settings={previewVariationSettings(axes, selected, axis.tag, value)}
+			fontFamily={fontFamily}
+			axisTag={axis.tag}
+			meta={`Default: ${formatAxisValue(axis, axis.default)}`}
+			settings={settings}
 			text={text}
 			title={title}
 		>
@@ -160,6 +173,7 @@ export function AxisPreviews({
 					text={text}
 				/>
 			)}
+
 			{axes.map((axis) => (
 				<AxisPreview
 					key={axis.tag}
