@@ -1,5 +1,4 @@
-import { batch } from '@preact/signals'
-import { useCallback, useEffect, useRef } from 'preact/hooks'
+import { useCallback, useRef } from 'preact/hooks'
 
 import { usePointerPath } from '@/common/lib/usePointerPath'
 import { selectionStore } from '@/modules/root/model/workspace'
@@ -7,7 +6,13 @@ import { selectionStore } from '@/modules/root/model/workspace'
 const HIGHLIGHTED_CLASS = '_is-highlighted'
 const IS_DRAGGING_CLASS = '_is-dragging'
 
-export function useSelectionDrag() {
+export function useSelectionDrag({
+	codePoints,
+	indexByCodePoint,
+}: {
+	codePoints: readonly number[]
+	indexByCodePoint: ReadonlyMap<number, number>
+}) {
 	const lastAnchorRef = useRef<number | null>(null)
 	const isDraggingRef = useRef(false)
 	const rootElementRef = useRef<HTMLElement | null>(null)
@@ -15,72 +20,48 @@ export function useSelectionDrag() {
 	const context = useRef({
 		domUpdates: new Set<HTMLElement>(),
 		pendingChanges: new Set<number>(),
+		previousAnchor: null as number | null,
 		rafId: 0,
 		targetMode: false,
+		touchedNodes: new Set<HTMLElement>(),
 	})
 
+	const finishDrag = useCallback((commit: boolean) => {
+		isDraggingRef.current = false
+		const ctx = context.current
+
+		if (ctx.rafId) {
+			cancelAnimationFrame(ctx.rafId)
+			ctx.rafId = 0
+		}
+
+		for (const node of ctx.touchedNodes) {
+			const isSelected = commit ? ctx.targetMode : node.getAttribute('aria-pressed') === 'true'
+			node.classList.toggle(HIGHLIGHTED_CLASS, isSelected)
+		}
+
+		ctx.domUpdates.clear()
+		ctx.touchedNodes.clear()
+
+		if (rootElementRef.current) {
+			rootElementRef.current.classList.remove(IS_DRAGGING_CLASS)
+			rootElementRef.current = null
+		}
+
+		if (commit && ctx.pendingChanges.size > 0) {
+			selectionStore.toggleCodePointsBatch(ctx.pendingChanges, ctx.targetMode)
+		} else if (!commit) {
+			lastAnchorRef.current = ctx.previousAnchor
+		}
+
+		ctx.pendingChanges.clear()
+	}, [])
+
 	const { onPointerDown } = usePointerPath({
-		step: 20,
+		onCancel: () => finishDrag(false),
+		onEnd: () => finishDrag(true),
 
-		onStart: (event) => {
-			const target = event.target
-			if (!(target instanceof HTMLElement)) return false
-
-			const button = target.closest('[data-cp]')
-			if (!(button instanceof HTMLElement)) return false
-
-			event.preventDefault()
-
-			const codePointAttr = button.getAttribute('data-cp')
-			if (!codePointAttr) return false
-			const codePoint = Number(codePointAttr)
-
-			const isCurrentlyOn = button.getAttribute('aria-pressed') === 'true'
-			const targetMode = !isCurrentlyOn
-
-			const container = event.currentTarget
-			if (!(container instanceof HTMLElement)) return false
-
-			if (event.shiftKey && lastAnchorRef.current !== null) {
-				const elementsArr = Array.from(container.querySelectorAll('[data-cp]'))
-				const startIndex = elementsArr.findIndex(
-					(el) => el.getAttribute('data-cp') === String(lastAnchorRef.current),
-				)
-				const endIndex = elementsArr.findIndex(
-					(el) => el.getAttribute('data-cp') === String(codePoint),
-				)
-				if (startIndex !== -1 && endIndex !== -1) {
-					const min = Math.min(startIndex, endIndex)
-					const max = Math.max(startIndex, endIndex)
-					const batchSet = new Set<number>()
-					for (let i = min; i <= max; i++) {
-						const cp = elementsArr[i].getAttribute('data-cp')
-						if (cp) batchSet.add(Number(cp))
-					}
-					selectionStore.toggleCodePointsBatch(batchSet, targetMode)
-					return false
-				}
-			}
-
-			lastAnchorRef.current = codePoint
-
-			const ctx = context.current
-			ctx.targetMode = targetMode
-			ctx.pendingChanges = new Set([codePoint])
-			ctx.domUpdates = new Set()
-
-			if (targetMode) {
-				button.classList.add(HIGHLIGHTED_CLASS)
-			} else {
-				button.classList.remove(HIGHLIGHTED_CLASS)
-			}
-
-			rootElementRef.current = container
-			container.classList.add(IS_DRAGGING_CLASS)
-
-			isDraggingRef.current = true
-		},
-
+		// Stage pointer samples locally; each store write rebuilds activeCodePoints and updates every cell.
 		onPoint: (clientX, clientY) => {
 			const ctx = context.current
 			const root = rootElementRef.current
@@ -101,6 +82,7 @@ export function useSelectionDrag() {
 				if (isInitiallyOn !== ctx.targetMode) {
 					ctx.pendingChanges.add(codePoint)
 					ctx.domUpdates.add(button)
+					ctx.touchedNodes.add(button)
 				}
 			}
 
@@ -118,32 +100,58 @@ export function useSelectionDrag() {
 			}
 		},
 
-		onEnd: () => {
-			isDraggingRef.current = false
+		onStart: (event) => {
+			const target = event.target
+			if (!(target instanceof HTMLElement)) return false
+
+			const button = target.closest('[data-cp]')
+			if (!(button instanceof HTMLElement)) return false
+
+			const codePointAttr = button.getAttribute('data-cp')
+			if (!codePointAttr) return false
+			const codePoint = Number(codePointAttr)
+
+			const isCurrentlyOn = button.getAttribute('aria-pressed') === 'true'
+			const targetMode = !isCurrentlyOn
+
+			const container = event.currentTarget
+			if (!(container instanceof HTMLElement)) return false
+
+			if (event.shiftKey && lastAnchorRef.current !== null) {
+				const startIndex = indexByCodePoint.get(lastAnchorRef.current)
+				const endIndex = indexByCodePoint.get(codePoint)
+
+				if (startIndex !== undefined && endIndex !== undefined) {
+					const min = Math.min(startIndex, endIndex)
+					const max = Math.max(startIndex, endIndex)
+					const batchSet = new Set<number>()
+					for (let i = min; i <= max; i++) batchSet.add(codePoints[i])
+					selectionStore.toggleCodePointsBatch(batchSet, targetMode)
+					return false
+				}
+			}
+
 			const ctx = context.current
+			ctx.previousAnchor = lastAnchorRef.current
+			lastAnchorRef.current = codePoint
+			ctx.targetMode = targetMode
+			ctx.pendingChanges = new Set([codePoint])
+			ctx.domUpdates = new Set()
+			ctx.touchedNodes = new Set([button])
 
-			if (ctx.rafId) {
-				cancelAnimationFrame(ctx.rafId)
-				ctx.rafId = 0
+			if (targetMode) {
+				button.classList.add(HIGHLIGHTED_CLASS)
+			} else {
+				button.classList.remove(HIGHLIGHTED_CLASS)
 			}
 
-			for (const node of ctx.domUpdates) {
-				node.classList.remove(HIGHLIGHTED_CLASS)
-			}
-			ctx.domUpdates.clear()
+			rootElementRef.current = container
+			container.classList.add(IS_DRAGGING_CLASS)
 
-			if (rootElementRef.current) {
-				rootElementRef.current.classList.remove(IS_DRAGGING_CLASS)
-				rootElementRef.current = null
-			}
-
-			if (ctx.pendingChanges.size > 0) {
-				batch(() => {
-					selectionStore.toggleCodePointsBatch(ctx.pendingChanges, ctx.targetMode)
-				})
-				ctx.pendingChanges.clear()
-			}
+			isDraggingRef.current = true
 		},
+
+		step: 20,
 	})
 
 	const onKeyDown = useCallback((event: KeyboardEvent) => {
@@ -168,19 +176,6 @@ export function useSelectionDrag() {
 
 		lastAnchorRef.current = codePoint
 		selectionStore.toggleCodePointsBatch(new Set([codePoint]), !currentState)
-		button.setAttribute('aria-pressed', String(!currentState))
-	}, [])
-
-	useEffect(() => {
-		const ctx = context.current
-
-		return () => {
-			if (ctx.rafId) cancelAnimationFrame(ctx.rafId)
-
-			if (rootElementRef.current) {
-				rootElementRef.current.classList.remove(IS_DRAGGING_CLASS)
-			}
-		}
 	}, [])
 
 	return { onKeyDown, onPointerDown }

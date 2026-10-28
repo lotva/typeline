@@ -1,5 +1,5 @@
 import { useComputed, useSignalEffect } from '@preact/signals'
-import { useRef } from 'preact/hooks'
+import { useMemo, useRef } from 'preact/hooks'
 
 import type { DisplayGlyph, GlyphGroup } from '@/modules/corpus'
 
@@ -62,7 +62,21 @@ function GlyphSection({ group }: { group: GlyphGroup }) {
 }
 
 export function GlyphGrid({ class: className }: { class?: string }) {
-	const handlers = useSelectionDrag()
+	const glyphGroups = workspaceStore.fontData.value?.glyphGroups
+	const glyphOrder = useMemo(() => {
+		const codePoints =
+			glyphGroups?.flatMap((group) => group.glyphs.map((glyph) => glyph.codePoint)) ?? []
+
+		const indexByCodePoint = new Map<number, number>()
+
+		codePoints.forEach((codePoint, index) => {
+			if (!indexByCodePoint.has(codePoint)) indexByCodePoint.set(codePoint, index)
+		})
+
+		return { codePoints, indexByCodePoint }
+	}, [glyphGroups])
+
+	const handlers = useSelectionDrag(glyphOrder)
 	const rootRef = useRef<HTMLDivElement>(null)
 
 	useSignalEffect(() => {
@@ -80,7 +94,7 @@ export function GlyphGrid({ class: className }: { class?: string }) {
 			class={merge(s.root, className)}
 			{...handlers}
 		>
-			{workspaceStore.fontData.value?.glyphGroups.map((group) => (
+			{glyphGroups?.map((group) => (
 				<GlyphSection
 					key={group.label}
 					group={group}

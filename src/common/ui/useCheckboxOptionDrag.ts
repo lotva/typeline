@@ -30,14 +30,25 @@ export function useCheckboxOptionDrag() {
 		if (checkbox.checked !== state.targetChecked) checkbox.click()
 	}
 
+	const finishDrag = (completed: boolean) => {
+		const state = context.current
+
+		rootRef.current?.classList.remove('_is-dragging')
+		rootRef.current = null
+
+		suppressClickRef.current = completed ? state.active : true
+		state.initial = null
+		state.seen.clear()
+		state.active = false
+	}
+
 	const { onPointerDown: startDrag } = usePointerPath({
 		onEnd() {
-			rootRef.current?.classList.remove('_is-dragging')
-			rootRef.current = null
-			suppressClickRef.current = context.current.active
-			context.current.initial = null
-			context.current.seen.clear()
-			context.current.active = false
+			finishDrag(true)
+		},
+
+		onCancel() {
+			finishDrag(false)
 		},
 
 		onPoint(clientX, clientY) {
@@ -86,6 +97,7 @@ export function useCheckboxOptionDrag() {
 			event.preventDefault()
 			event.stopPropagation()
 		},
+
 		onPointerDown(event: PointerEvent) {
 			suppressClickRef.current = false
 			startDrag(event)
