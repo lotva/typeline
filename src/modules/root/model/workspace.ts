@@ -211,11 +211,11 @@ export const WorkspaceModel = createModel<WorkspaceStore, [WorkspaceDeps?]>((dep
 			let file: File
 
 			try {
-				const response = await fetchImpl('/martian-mono.woff2')
+				const response = await fetchImpl('/martian-mono.ttf')
 				if (!response.ok) throw new Error('Failed to load example font')
 
 				const blob = await response.blob()
-				file = new File([blob], 'martian-mono.woff2', { type: 'font/woff2' })
+				file = new File([blob], 'martian-mono.ttf', { type: 'font/ttf' })
 			} catch (error) {
 				reportFailure('example-loading', error)
 				return

@@ -39,7 +39,7 @@ export default defineConfig({
 			},
 			registerType: 'prompt',
 			workbox: {
-				globPatterns: ['**/*.{bin,css,html,js,json,png,svg,txt,wasm,webp,woff2}'],
+				globPatterns: ['**/*.{bin,css,html,js,json,png,svg,ttf,txt,wasm,webp,woff2}'],
 			},
 		}),
 	],
