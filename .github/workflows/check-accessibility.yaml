@@ -1,0 +1,26 @@
+name: Axe Core
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check-accessibility:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/setup@v3
+        with:
+          runtime: node@26
+          cache: true
+
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build app
+        run: pnpm build
+
+      - name: Check accessibility with axe-core
+        run: pnpm run check:accessibility
