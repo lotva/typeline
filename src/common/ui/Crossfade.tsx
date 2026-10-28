@@ -53,6 +53,11 @@ export function Crossfade({
 
 		const oldKey = visibleItems[0].key
 
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			items.value = items.peek().filter((item) => item.key !== oldKey)
+			return
+		}
+
 		newChild.style.position = ''
 		newChild.style.top = ''
 		newChild.style.left = ''

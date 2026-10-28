@@ -14,7 +14,12 @@
 	display: grid;
 }
 
-.legend {
+.unicode-range {
+	display: grid;
+}
+
+.legend,
+.field-label {
 	font-size: var(--fs-s);
 	color: var(--color__foreground--muted);
 }

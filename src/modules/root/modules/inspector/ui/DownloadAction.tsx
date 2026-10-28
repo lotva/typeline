@@ -23,10 +23,12 @@ export function DownloadAction({
 				e.preventDefault()
 				if (ariaDisabled.value || !buttonRef.current) return
 
-				buttonRef.current.animate([{ translate: '0 1px' }, { translate: '0 0' }], {
-					duration: 150,
-					easing: 'ease-out',
-				})
+				if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+					buttonRef.current.animate([{ translate: '0 1px' }, { translate: '0 0' }], {
+						duration: 150,
+						easing: 'ease-out',
+					})
+				}
 				buttonRef.current.click()
 			}
 		}

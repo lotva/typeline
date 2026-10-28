@@ -34,9 +34,8 @@ function UnicodeRangeInput({
 	onChange(value: string): void
 	value: ReadonlySignal<string>
 }) {
-	const descriptionId = description
-		? `${label.toLowerCase().replaceAll(' ', '-')}-description`
-		: undefined
+	const inputId = id ?? `${mode}-unicodes`
+	const descriptionId = description ? `${mode}-unicodes-description` : undefined
 
 	const onInput = (e: Event) => {
 		if (!(e.target instanceof HTMLTextAreaElement)) return
@@ -64,8 +63,13 @@ function UnicodeRangeInput({
 	}
 
 	return (
-		<fieldset class={s.fieldset}>
-			<legend class={merge(s.legend, 'has-compensator')}>{label}</legend>
+		<div class={s['unicode-range']}>
+			<label
+				class={merge(s['field-label'], 'has-compensator')}
+				for={inputId}
+			>
+				{label}
+			</label>
 
 			{description && (
 				<span
@@ -77,7 +81,7 @@ function UnicodeRangeInput({
 			)}
 
 			<Textarea
-				id={id}
+				id={inputId}
 				class="mt-1g"
 				placeholder="U+410-451, abc"
 				title={description}
@@ -90,7 +94,7 @@ function UnicodeRangeInput({
 					if (e.key === 'Enter') e.preventDefault()
 				}}
 			/>
-		</fieldset>
+		</div>
 	)
 }
 

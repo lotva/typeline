@@ -50,9 +50,14 @@
 
 .title {
 	overflow: hidden;
+
+	margin-inline-start: 0;
+
+	font-size: inherit;
 	font-weight: var(--typography__font-weight--strong);
 	color: var(--color__foreground--strong);
 	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .scroller {
@@ -95,14 +100,10 @@
 
 	transition-property: color;
 
-	@media (--mobile) {
-		&:first-child {
-			margin-inline-start: gap(-1);
+	@media (--desktop) {
+		&:last-child {
+			margin-inline-end: gap(-1);
 		}
-	}
-
-	&:last-child {
-		margin-inline-end: gap(-1);
 	}
 
 	&::before {

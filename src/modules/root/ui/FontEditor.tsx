@@ -38,7 +38,7 @@ export function FontEditor({
 				onTabChange={selectTab}
 			/>
 
-			<main
+			<div
 				class={s.main}
 				data-pending={pending}
 				inert={isAnalyzing}
@@ -84,7 +84,7 @@ export function FontEditor({
 						/>
 					)}
 				</TabPanel>
-			</main>
+			</div>
 
 			<Footer class="mt-3g" />
 		</section>

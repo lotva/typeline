@@ -3,7 +3,7 @@
 	container-type: inline-size;
 	display: flex;
 	flex-wrap: wrap;
-	gap: gap(4) gap(2);
+	gap: gap(3) gap(2);
 
 	@media (--desktop) {
 		&:has(> .sidebar:hover) > .content {

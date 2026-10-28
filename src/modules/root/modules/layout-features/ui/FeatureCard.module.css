@@ -25,15 +25,17 @@
 	min-inline-size: 0;
 }
 
+.checkbox {
+	flex-shrink: 0;
+}
+
 .label {
 	user-select: none;
-	display: flex;
-	gap: gap(0.75);
-	align-items: baseline;
 }
 
 .name {
 	font: inherit;
+	word-spacing: -0.1em;
 }
 
 .tag {

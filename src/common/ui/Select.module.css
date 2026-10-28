@@ -22,9 +22,11 @@
 	align-items: center;
 
 	inline-size: 100%;
-	padding: calc(gap() + var(--typography__surface-capital-compensator) + var(--ascender-compensate))
+	padding: calc(
+			gap(1.25) + var(--typography__surface-capital-compensator) + var(--ascender-compensate)
+		)
 		calc(var(--container-inline-padding) + var(--gap) * 1.75)
-		calc(gap() + var(--descender-compensate)) var(--container-inline-padding);
+		calc(gap(1.25) + var(--descender-compensate)) var(--container-inline-padding);
 	border: none;
 
 	font: inherit;
@@ -34,6 +36,13 @@
 
 	appearance: none;
 	background-color: var(--color__control);
+
+	@media (--desktop) {
+		padding-block: calc(
+				gap() + var(--typography__surface-capital-compensator) + var(--ascender-compensate)
+			)
+			calc(gap() + var(--descender-compensate));
+	}
 
 	&,
 	&::picker(select) {

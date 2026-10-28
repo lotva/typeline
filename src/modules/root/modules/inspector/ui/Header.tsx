@@ -1,6 +1,7 @@
 import type { ComponentChildren, TargetedKeyboardEvent } from 'preact'
 
 import { useComputed } from '@preact/signals'
+import { Show } from '@preact/signals/utils'
 
 import { merge } from '@/common/lib/merge'
 import { workspaceStore } from '@/modules/root/model/workspace'
@@ -44,8 +45,6 @@ export function Header({
 
 		return parts.length > 0 ? parts.join(' · ') : null
 	})
-	const hideStyleLabel = useComputed(() => styleLabel.value === null)
-
 	const availableTabs = tabs.value
 
 	const onTabKeyDown = (event: TargetedKeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
@@ -77,9 +76,9 @@ export function Header({
 	return (
 		<header class={merge(s.header, className)}>
 			<div class={s.meta}>
-				<span class={s.title}>{title}</span>
+				<h1 class={s.title}>{title}</h1>
 
-				<span hidden={hideStyleLabel}>{styleLabel}</span>
+				<Show when={styleLabel}>{(label) => <span>{label}</span>}</Show>
 
 				<span>{format}</span>
 			</div>

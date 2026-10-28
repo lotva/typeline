@@ -39,6 +39,7 @@ export function FeatureCard({ feature }: { feature: LayoutFeature }) {
 			<header class={s.heading}>
 				<div class={s.identity}>
 					<Checkbox
+						class={s.checkbox}
 						checked={checked}
 						disabled={isLocked}
 						id={`layout-feature-${feature.tag}`}
@@ -50,7 +51,7 @@ export function FeatureCard({ feature }: { feature: LayoutFeature }) {
 							htmlFor={`layout-feature-${feature.tag}`}
 							title={title}
 						>
-							<span>{feature.name}</span>
+							<span>{feature.name} </span>
 							<code class={s.tag}>{feature.tag}</code>
 						</label>
 					</h2>
