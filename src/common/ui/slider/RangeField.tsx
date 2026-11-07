@@ -48,7 +48,7 @@ export function RangeField({
 		const current = values[index]
 		if (raw === '') return current
 
-		const parsed = Number(raw)
+		const parsed = Number(raw.replace(',', '.'))
 		if (!Number.isFinite(parsed)) return current
 
 		const [lo, hi] = boundsOf(values, index, bounds)
@@ -95,11 +95,10 @@ export function RangeField({
 									id={inputId}
 									key={current}
 									class={s.number}
-									type="number"
-									min={lo}
-									max={hi}
-									step="any"
+									type="text"
+									inputMode="decimal"
 									defaultValue={formatValue(current)}
+									onFocus={(event) => event.currentTarget.select()}
 									onBlur={(event) => {
 										event.currentTarget.value = formatValue(
 											commit(index, event.currentTarget.value),
