@@ -15,7 +15,6 @@ interface RangeFieldProps {
 	onChange(value: [number, number]): void
 	onPinnedChange(pinned: boolean): void
 	pinned: boolean
-	precision?: number
 	step?: number
 	tag?: string
 	value: [number, number]
@@ -28,7 +27,6 @@ export function RangeField({
 	onChange,
 	onPinnedChange,
 	pinned,
-	precision,
 	step = 1,
 	tag,
 	value,
@@ -40,8 +38,6 @@ export function RangeField({
 		? `Restore ${label.toLowerCase()} range`
 		: `Pin ${label.toLowerCase()} to the font default`
 	const bounds = { max, min, step }
-	const formatValue = (current: number) =>
-		precision === undefined ? String(current) : current.toFixed(precision)
 	const slider = { formatValue, label, max, min, step, tag }
 
 	function commit(index: number, raw: string) {
@@ -52,7 +48,7 @@ export function RangeField({
 		if (!Number.isFinite(parsed)) return current
 
 		const [lo, hi] = boundsOf(values, index, bounds)
-		const next = clamp(Number(formatValue(parsed)), lo, hi)
+		const next = clamp(parsed, lo, hi)
 		const nextValues = values.map((item, currentIndex) => (currentIndex === index ? next : item))
 
 		onChange(pinned ? [next, next] : [nextValues[0], nextValues[1]])
@@ -129,3 +125,5 @@ export function RangeField({
 		</fieldset>
 	)
 }
+
+const formatValue = (current: number) => String(current)

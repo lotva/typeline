@@ -4,7 +4,7 @@ import type { Axis } from '../lib/types'
 import type { VariationStore } from '../model/variation'
 
 import { axisStep } from '../lib/effective'
-import { axisLabel, axisPrecision } from '../lib/selection'
+import { axisLabel } from '../lib/selection'
 import s from './AxisRanges.module.css'
 import section from './section.module.css'
 
@@ -21,7 +21,6 @@ function AxisRange({ axis, variation }: { axis: Axis; variation: VariationStore 
 			step={axisStep(axis)}
 			value={[selection.min, selection.max]}
 			pinned={selection.pinned}
-			precision={axisPrecision(axis)}
 			onChange={(range) => variation.setRange(axis.tag, range)}
 			onPinnedChange={(pinned) => variation.setPinned(axis.tag, pinned)}
 		/>

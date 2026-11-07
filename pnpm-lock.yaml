@@ -128,8 +128,8 @@ importers:
         specifier: ^4.4.2
         version: 4.4.2
       lib-font:
-        specifier: ^3.0.4
-        version: 3.0.4
+        specifier: ^3.0.5
+        version: 3.0.5
       microlighter:
         specifier: 2.2.0
         version: 2.2.0
@@ -3769,8 +3769,8 @@ packages:
     resolution: {integrity: sha512-qsda+H8jTaUaN/x5vzW2rzc+8Rw4TAQ/4KjB46IwK5VH+IlVeeeje/EoZRpiXvIqjFgK84QffqPztGI3VBLG1A==}
     engines: {node: '>=6'}
 
-  lib-font@3.0.4:
-    resolution: {integrity: sha512-31CIx1YP3wDrhPPbLmpPfvbi/D6YdG3K+u9H0zd2WP9E9CmLKCSNdrALPgN17aYeif+fhDeRgB9dHmQykywnyw==}
+  lib-font@3.0.5:
+    resolution: {integrity: sha512-fu4abVqoI43JlrN5UuRVTzLWTNDPdcAwFfofG2jlt9/tAVu83z3WmaXeMKLS0X0Ln2S2SerxUaj70TMEG6TuRQ==}
 
   lightningcss-android-arm64@1.33.0:
     resolution: {integrity: sha512-gEpRTalKdosp4Bb8qWtc2iOgE5SeIHlpS1up9bFq2wAyYhl1UdTObYiHe98zEM9SQvSoqQZ1IQD0JNpg3Ml5pg==}
@@ -8685,7 +8685,7 @@ snapshots:
 
   leven@3.1.0: {}
 
-  lib-font@3.0.4: {}
+  lib-font@3.0.5: {}
 
   lightningcss-android-arm64@1.33.0:
     optional: true

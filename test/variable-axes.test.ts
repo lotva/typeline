@@ -201,7 +201,7 @@ test('combined preview moves each free axis while keeping pinned axes fixed', ()
 		previewRangeVariationSettings(axes, selections, 100),
 		'"wght" 700, "wdth" 100, "opsz" 30',
 	)
-	deepStrictEqual(formatAxisValue(opticalSize, 14), '14.0')
-	deepStrictEqual(formatAxisValue(weight, 451.4), '451')
+	deepStrictEqual(formatAxisValue(14), '14')
+	deepStrictEqual(formatAxisValue(451.4), '451.4')
 	deepStrictEqual(axisStep(opticalSize), 0.1)
 })

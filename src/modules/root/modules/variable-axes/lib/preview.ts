@@ -2,8 +2,6 @@ import { clamp } from '@/common/lib/clamp'
 
 import type { Axis, AxisSelection, AxisSelections } from './types'
 
-import { formatAxisValue } from './selection'
-
 function variationSettings(
 	axes: Axis[],
 	selections: AxisSelections,
@@ -36,6 +34,7 @@ export function previewRangeVariationSettings(
 ) {
 	return variationSettings(axes, selections, (axis, selection) => {
 		const value = selection.min + ((selection.max - selection.min) * position) / 100
-		return clamp(Number(formatAxisValue(axis, value)), selection.min, selection.max)
+
+		return clamp(value, selection.min, selection.max)
 	})
 }

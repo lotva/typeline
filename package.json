@@ -28,7 +28,7 @@
 		"astro": "^7.2.9",
 		"clsx": "^2.1.1",
 		"comlink": "^4.4.2",
-		"lib-font": "^3.0.4",
+		"lib-font": "^3.0.5",
 		"microlighter": "2.2.0",
 		"p-limit": "^7.3.1",
 		"preact": "11.0.0-rc.0"

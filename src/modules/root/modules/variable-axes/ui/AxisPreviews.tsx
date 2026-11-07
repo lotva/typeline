@@ -127,7 +127,7 @@ function AxisPreview({
 		<PreviewCard
 			fontFamily={fontFamily}
 			axisTag={axis.tag}
-			meta={`Default: ${formatAxisValue(axis, axis.default)}`}
+			meta={`Default: ${formatAxisValue(axis.default)}`}
 			settings={settings}
 			text={text}
 			title={title}
@@ -136,7 +136,7 @@ function AxisPreview({
 				ariaLabel={`${title} preview`}
 				class={s.slider}
 				disabled={min === max}
-				formatValue={(next) => formatAxisValue(axis, next)}
+				formatValue={formatAxisValue}
 				label="Preview"
 				max={max}
 				min={min}
