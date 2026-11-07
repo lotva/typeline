@@ -4,7 +4,7 @@
 	pointer-events: none;
 
 	position: fixed;
-	z-index: 2;
+	z-index: 3;
 	inset-block-end: gap(2);
 
 	display: flex;

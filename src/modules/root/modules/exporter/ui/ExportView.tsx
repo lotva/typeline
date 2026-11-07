@@ -3,6 +3,7 @@ import { useComputed } from '@preact/signals'
 import type { EditorTabId } from '@/modules/root/modules/inspector'
 
 import { merge } from '@/common/lib/merge'
+import { Button } from '@/common/ui/Button'
 import { sortLayoutFeatures } from '@/modules/engine'
 import { previewFontFamily } from '@/modules/root/lib/usePreviewFontFace'
 import { selectionStore, workspaceStore } from '@/modules/root/model/workspace'
@@ -164,7 +165,13 @@ function ExportSummary({ onEdit }: { onEdit: (tab: EditorTabId) => void }) {
 	)
 }
 
-function ExportContent({ onOpenExcludeUnicodes }: { onOpenExcludeUnicodes: () => void }) {
+function ExportContent({
+	onOpenCharacters,
+	onOpenExcludeUnicodes,
+}: {
+	onOpenCharacters: () => void
+	onOpenExcludeUnicodes: () => void
+}) {
 	const meta = workspaceStore.fontMeta.value
 	if (!meta) return null
 
@@ -178,6 +185,14 @@ function ExportContent({ onOpenExcludeUnicodes }: { onOpenExcludeUnicodes: () =>
 			<section class={s.empty}>
 				<h2 class={s.title}>No characters selected</h2>
 				<p class={s.description}>Select at least one character to generate export snippets.</p>
+
+				<Button
+					class={s.action}
+					color="secondary"
+					onClick={onOpenCharacters}
+				>
+					Choose characters
+				</Button>
 			</section>
 		)
 	}
@@ -229,6 +244,7 @@ function ExportContent({ onOpenExcludeUnicodes }: { onOpenExcludeUnicodes: () =>
 					variationAxes,
 				})}
 			</CodeBlock>
+
 			{codePoints.size > 0 && (
 				<CodeBlock
 					language="css"
@@ -243,9 +259,11 @@ function ExportContent({ onOpenExcludeUnicodes }: { onOpenExcludeUnicodes: () =>
 }
 
 export function ExportView({
+	onOpenCharacters,
 	onOpenExcludeUnicodes,
 	onTabChange,
 }: {
+	onOpenCharacters: () => void
 	onOpenExcludeUnicodes: () => void
 	onTabChange: (tab: EditorTabId) => void
 }) {
@@ -255,7 +273,10 @@ export function ExportView({
 				<ExportSummary onEdit={onTabChange} />
 			</EditorWorkspace.Sidebar>
 			<EditorWorkspace.Content>
-				<ExportContent onOpenExcludeUnicodes={onOpenExcludeUnicodes} />
+				<ExportContent
+					onOpenCharacters={onOpenCharacters}
+					onOpenExcludeUnicodes={onOpenExcludeUnicodes}
+				/>
 			</EditorWorkspace.Content>
 		</EditorWorkspace>
 	)

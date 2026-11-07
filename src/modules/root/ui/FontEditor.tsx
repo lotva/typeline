@@ -5,7 +5,13 @@ import { trackEvent } from '@/common/lib/analytics'
 import { workspaceStore } from '../model/workspace'
 import { ExportView } from '../modules/exporter'
 import { type DragAndDropController, FilePicker } from '../modules/file-uploader'
-import { Footer, Header, useEditorTabs, type EditorTabAvailability } from '../modules/inspector'
+import {
+	editorTabId,
+	Footer,
+	Header,
+	useEditorTabs,
+	type EditorTabAvailability,
+} from '../modules/inspector'
 import { LayoutFeaturesView } from '../modules/layout-features/index.ui'
 import { CharactersView, focusExcludeUnicodesInput } from '../modules/subsetter/index.ui'
 import { VariableAxesView } from '../modules/variable-axes/index.ui'
@@ -28,6 +34,10 @@ export function FontEditor({
 		trackEvent('export-exclude-unicodes-opened')
 		selectTab('subset')
 		focusExcludeUnicodesInput()
+	}
+	const openCharacters = () => {
+		selectTab('subset')
+		document.getElementById(editorTabId('subset'))?.focus()
 	}
 
 	return (
@@ -79,6 +89,7 @@ export function FontEditor({
 				>
 					{activeTab.value === 'export' && (
 						<ExportView
+							onOpenCharacters={openCharacters}
 							onOpenExcludeUnicodes={openExcludeUnicodes}
 							onTabChange={selectTab}
 						/>

@@ -7,10 +7,10 @@
 }
 
 .empty {
+	--color__control: var(--color__background);
+
 	@mixin rounded var(--radius--lg);
 
-	display: grid;
-	row-gap: gap(1.25);
 	padding: gap(1.5) gap(1.5) gap(2.25);
 	background-color: var(--color__surface);
 }
@@ -20,7 +20,13 @@
 }
 
 .description {
+	margin-block-start: gap(1.25);
 	color: var(--color__foreground--muted);
+}
+
+.action {
+	justify-self: start;
+	margin-block-start: gap(2);
 }
 
 .hint {
