@@ -9,6 +9,31 @@ import {
 
 import { failureCodeFromError, isWorkerTermination, type FailureReporter } from './failure'
 
+type GeneratorState =
+	| { status: 'idle' }
+	| { status: 'generating'; requestId: number; previousResult: Uint8Array | null }
+	| { status: 'ready'; result: Uint8Array }
+
+function resultOf(state: GeneratorState): Uint8Array | null {
+	switch (state.status) {
+		case 'ready':
+			return state.result
+		case 'generating':
+			return state.previousResult
+		default:
+			return null
+	}
+}
+
+type RunningGeneratorState = Extract<GeneratorState, { status: 'generating' }>
+
+function isCurrentGeneration(
+	state: GeneratorState,
+	requestId: number,
+): state is RunningGeneratorState {
+	return state.status === 'generating' && state.requestId === requestId
+}
+
 export interface GeneratorStore {
 	isGenerating: ReadonlySignal<boolean>
 	result: ReadonlySignal<Uint8Array | null>
@@ -50,13 +75,58 @@ export const GeneratorModel = createModel<GeneratorStore, GeneratorArgs>((inputs
 	const reportFailure = deps.reportFailure
 	const clearFailure = deps.clearFailure
 
-	const isGenerating = signal(false)
-	const result = signal<Uint8Array | null>(null)
+	const state = signal<GeneratorState>({ status: 'idle' })
+	const isGenerating = computed(() => state.value.status === 'generating')
+	const result = computed(() => resultOf(state.value))
 
 	const sourceSize = computed(() => source.value?.byteLength ?? 0)
 	const resultSize = computed(() => result.value?.byteLength ?? 0)
 
-	let genVersion = 0
+	let nextRequestId = 0
+
+	function isCurrent(requestId: number) {
+		return isCurrentGeneration(state.peek(), requestId)
+	}
+
+	function startGeneration(requestId: number) {
+		state.value = {
+			previousResult: resultOf(state.peek()),
+			requestId,
+			status: 'generating',
+		}
+	}
+
+	function completeGeneration(requestId: number, result: Uint8Array) {
+		if (!isCurrent(requestId)) return
+		state.value = { result, status: 'ready' }
+	}
+
+	function failGeneration(requestId: number) {
+		if (!isCurrent(requestId)) return
+		state.value = { status: 'idle' }
+	}
+
+	function finishCancellation(requestId: number) {
+		const current = state.peek()
+		if (!isCurrentGeneration(current, requestId)) return
+
+		state.value = current.previousResult
+			? { result: current.previousResult, status: 'ready' }
+			: { status: 'idle' }
+	}
+
+	function cancelGeneration(requestId: number) {
+		if (!isCurrent(requestId)) return
+
+		cancel()
+		finishCancellation(requestId)
+	}
+
+	function resetGeneration() {
+		const current = state.peek()
+		if (current.status === 'generating') cancel()
+		state.value = { status: 'idle' }
+	}
 
 	effect(() => {
 		const selectedCodePoints = codePoints.value
@@ -65,47 +135,42 @@ export const GeneratorModel = createModel<GeneratorStore, GeneratorArgs>((inputs
 		const buffer = source.value
 
 		if (!buffer || selectedCodePoints.size === 0) {
-			if (isGenerating.peek()) cancel()
-
-			result.value = null
-			isGenerating.value = false
+			resetGeneration()
 			return
 		}
 
-		if (isGenerating.peek()) cancel()
-
-		const v = ++genVersion
-		isGenerating.value = true
+		const requestId = ++nextRequestId
+		startGeneration(requestId)
 		clearFailure?.()
 
 		void (async () => {
 			try {
 				const engine = await resolveTransformer()
-				if (v !== genVersion) return
+				if (!isCurrent(requestId)) return
 
 				const resultBuffer = await engine.processFile(buffer.slice(0), [...selectedCodePoints], {
 					dropFeatures: droppedFeatures,
 					variationAxes: selectedAxes,
 				})
-				if (v !== genVersion) return
+				if (!isCurrent(requestId)) return
 
-				result.value = resultBuffer
+				completeGeneration(requestId, resultBuffer)
 			} catch (error: unknown) {
-				if (v === genVersion && !isWorkerTermination(error)) {
-					result.value = null
-					reportFailure?.(failureCodeFromError(error, 'subsetting'), error)
+				if (!isCurrent(requestId)) return
+
+				if (isWorkerTermination(error)) {
+					finishCancellation(requestId)
+					return
 				}
-			} finally {
-				if (v === genVersion) isGenerating.value = false
+
+				const failure = failureCodeFromError(error, 'subsetting')
+				failGeneration(requestId)
+				reportFailure?.(failure, error)
 			}
 		})()
 
 		return () => {
-			if (v !== genVersion) return
-
-			genVersion++
-			if (isGenerating.peek()) cancel()
-			isGenerating.value = false
+			cancelGeneration(requestId)
 		}
 	})
 
@@ -116,11 +181,7 @@ export const GeneratorModel = createModel<GeneratorStore, GeneratorArgs>((inputs
 		sourceSize,
 
 		reset() {
-			if (isGenerating.value) cancel()
-
-			genVersion++
-			result.value = null
-			isGenerating.value = false
+			resetGeneration()
 		},
 	}
 })
