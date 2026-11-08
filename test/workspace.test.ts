@@ -268,6 +268,55 @@ test('shows an error when the browser cannot read a system font', async () => {
 	deepStrictEqual(workspace.failure.value, 'system-font')
 })
 
+test('keeps the latest system font when blobs finish out of order', async () => {
+	let releaseSlowBlob: ((blob: Blob) => void) | undefined
+	const slowBlob = new Promise<Blob>((resolve) => {
+		releaseSlowBlob = resolve
+	})
+
+	using workspace = new WorkspaceModel({
+		generator: idleTransformer(),
+		getFontAnalyzer: async () => ({
+			analyze: async () => fontDataFixture,
+			getMeta: async () => fontMetaFixture,
+		}),
+	})
+
+	const slow = workspace.processSystemFont({
+		blob: () => slowBlob,
+		fullName: 'Slow System Font',
+	})
+	await workspace.processSystemFont({
+		blob: async () => new Blob([new Uint8Array([0, 1, 0, 0])]),
+		fullName: 'Fast System Font',
+	})
+
+	releaseSlowBlob?.(new Blob([new Uint8Array([0, 1, 0, 0])]))
+	await slow
+
+	deepStrictEqual(workspace.sourceName.value, 'Fast System Font.ttf')
+	deepStrictEqual(workspace.failure.value, null)
+})
+
+test('reports errors thrown while initializing a loaded font', async () => {
+	using workspace = new WorkspaceModel({
+		generator: idleTransformer(),
+		getFontAnalyzer: async () => ({
+			analyze: async () => fontDataFixture,
+			getMeta: async () => fontMetaFixture,
+		}),
+	})
+
+	workspace.selection.initialize = () => {
+		throw new Error('selection initialization failed')
+	}
+
+	await workspace.processFile(fileFromBytes('fixture.ttf'), 'file-picker')
+
+	deepStrictEqual(workspace.failure.value, 'font-processing')
+	deepStrictEqual(workspace.isAnalyzing.value, false)
+})
+
 test('keeps the last chosen font when files finish out of order', async () => {
 	let releaseSlow: (() => void) | undefined
 	const slowGate = new Promise<void>((resolve) => {
