@@ -3,8 +3,7 @@ import { useCallback, useRef } from 'preact/hooks'
 import { usePointerPath } from '@/common/lib/usePointerPath'
 import { selectionStore } from '@/modules/root/model/workspace'
 
-const HIGHLIGHTED_CLASS = '_is-highlighted'
-const IS_DRAGGING_CLASS = '_is-dragging'
+import { HIGHLIGHTED_CLASS, IS_DRAGGING_CLASS } from '../config/constants'
 
 export function useSelectionDrag({
 	codePoints,

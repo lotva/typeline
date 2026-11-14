@@ -7,9 +7,6 @@
 }
 
 .section {
-	content-visibility: auto;
-	contain-intrinsic-block-size: 500px;
-
 	display: flex;
 	flex-direction: column;
 	row-gap: gap();
@@ -18,6 +15,21 @@
 	margin-inline: gap(-0.5);
 	padding-block: gap();
 	padding-inline: gap(0.5);
+
+	&._is-deferred {
+		--glyph-rows: max(1, round(up, var(--glyph-count) / var(--glyph-cols, 8), 1));
+
+		content-visibility: auto;
+		contain-intrinsic-block-size: auto 500px;
+
+		@supports (width: round(up, 10px, 1px)) {
+			contain-intrinsic-block-size: auto
+				calc(
+					var(--glyph-rows) * var(--gap) * 5 + (var(--glyph-rows) - 1) * var(--gap) * 0.25 + 1lh +
+						var(--gap) * 3
+				);
+		}
+	}
 }
 
 .heading {

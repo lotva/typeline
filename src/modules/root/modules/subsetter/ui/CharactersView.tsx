@@ -1,7 +1,7 @@
 import { EditorWorkspace } from '@/modules/root/ui/EditorWorkspace'
 
+import { GlyphGrid } from '../glyph-grid'
 import { Filters } from './Filters'
-import { GlyphGrid } from './GlyphGrid'
 
 export function CharactersView() {
 	return (
