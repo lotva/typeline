@@ -1,6 +1,5 @@
 html {
 	font-family: var(--typography__font-family);
-	font-size: var(--fs);
 	font-weight: var(--typography__font-weight);
 	font-size-adjust: var(--typography__adjust);
 	line-height: var(--typography__leading);

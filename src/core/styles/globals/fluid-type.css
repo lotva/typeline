@@ -5,6 +5,10 @@
 }
 
 html {
+	font-size: calc(var(--base) / 16 * 100%);
+}
+
+:root {
 	--base-min: 15;
 	--base-max: 18;
 	--ratio-min: 1.5;
@@ -20,17 +24,21 @@ html {
 
 	--progress: clamp(0, (var(--w) - var(--vw-min)) / (var(--vw-max) - var(--vw-min)), 1);
 
-	--base: calc((var(--base-min) + (var(--base-max) - var(--base-min)) * var(--progress)) * 1px);
+	--base: calc(var(--base-min) + (var(--base-max) - var(--base-min)) * var(--progress));
 	--ratio: calc(var(--ratio-min) + (var(--ratio-max) - var(--ratio-min)) * var(--progress));
 	--leading: calc(var(--leading-min) + (var(--leading-max) - var(--leading-min)) * var(--progress));
 
 	--steps: 5;
 	--step: calc(1 / var(--steps));
 
-	--fs-xs: calc(var(--base) * pow(var(--ratio), -4 * var(--step)));
-	--fs-s: calc(var(--base) * pow(var(--ratio), -2 * var(--step)));
-	--fs: var(--base);
-	--fs-l: calc(var(--base) * pow(var(--ratio), 6 * var(--step)));
+	--fs-xs: calc(1rem * pow(var(--ratio), -4 * var(--step)));
+	--fs-s: calc(1rem * pow(var(--ratio), -2 * var(--step)));
+	--fs: 1rem;
+	--fs-l: calc(1rem * pow(var(--ratio), 6 * var(--step)));
+
+	@supports (opacity: calc(100vw / 1px)) {
+		--w: calc(var(--vi-100) / 1px);
+	}
 
 	@media (--desktop) {
 		--base-min: 12;
