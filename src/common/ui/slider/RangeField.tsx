@@ -76,7 +76,6 @@ export function RangeField({
 			<div class={s.controls}>
 				<div class={s.values}>
 					{values.map((current, index) => {
-						const [lo, hi] = boundsOf(values, index, bounds)
 						const inputId = `${id}-${index}`
 
 						return (
@@ -101,7 +100,8 @@ export function RangeField({
 										)
 									}}
 									onKeyDown={(event) => {
-										if (event.key === 'Enter') event.currentTarget.blur()
+										if (event.key !== 'Enter' || event.isComposing) return
+										event.currentTarget.blur()
 									}}
 								/>
 							</Fragment>

@@ -90,8 +90,9 @@ function UnicodeRangeInput({
 				aria-invalid={isInvalid.value || undefined}
 				onInput={onInput}
 				onBlur={onBlur}
-				onKeyDown={(e) => {
-					if (e.key === 'Enter') e.preventDefault()
+				onKeyDown={(event) => {
+					if (event.key !== 'Enter' || event.isComposing) return
+					event.preventDefault()
 				}}
 			/>
 		</div>
