@@ -1,8 +1,13 @@
-import { getUnsupportedFontReason, type UnsupportedFontReason } from '@/modules/engine'
+import {
+	getUnsupportedFontReason,
+	isFontCapacityError,
+	type UnsupportedFontReason,
+} from '@/modules/engine'
 
 export type FailureCode =
 	| 'example-loading'
 	| 'font-processing'
+	| 'font-processing-limit'
 	| 'font-replacement'
 	| 'subsetting'
 	| 'system-font'
@@ -28,6 +33,11 @@ export const FAILURE_DEFINITIONS = {
 	'font-processing': {
 		message:
 			'This font couldn’t be opened. It may be damaged or use an unsupported format. Try another TTF, OTF, or WOFF2 file.',
+		severity: 'error',
+	},
+	'font-processing-limit': {
+		message:
+			'This font is too large or complex for the browser to process. Try a smaller font or select fewer glyphs.',
 		severity: 'error',
 	},
 	'font-replacement': {
@@ -66,6 +76,8 @@ export const FAILURE_DEFINITIONS = {
 } as const satisfies Record<FailureCode, { message: string; severity: 'warn' | 'error' }>
 
 export function failureCodeFromError(error: unknown, fallback: FailureCode): FailureCode {
+	if (isFontCapacityError(error)) return 'font-processing-limit'
+
 	const reason = getUnsupportedFontReason(error)
 	if (reason) return UNSUPPORTED_FONT_CODES[reason]
 

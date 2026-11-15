@@ -1,3 +1,5 @@
+import { FontCapacityError } from './errors'
+
 type Woff2Exports = {
 	memory: WebAssembly.Memory
 	malloc(size: number): number
@@ -112,7 +114,7 @@ function convertWoff2(
 	if (inputPointer === 0 || outputSizePointer === 0) {
 		if (inputPointer !== 0) exports.free(inputPointer)
 		if (outputSizePointer !== 0) exports.free(outputSizePointer)
-		throw new Error('WOFF2 WASM ran out of memory')
+		throw new FontCapacityError()
 	}
 
 	try {

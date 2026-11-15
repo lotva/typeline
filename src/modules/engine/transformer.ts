@@ -5,6 +5,7 @@ import pLimit from 'p-limit'
 import { URLS } from '@/common/config'
 
 import { toSfnt, toWoff2, type FontFormat } from './converter'
+import { FontCapacityError } from './errors'
 
 type VariationAxisRange = {
 	min: number
@@ -86,16 +87,26 @@ export async function subsetFont(
 	const fontData = await toSfnt(originalFontBuffer)
 
 	const input = hb.hb_subset_input_create_or_fail()
-	if (input === 0) throw new Error('HarfBuzz: Failed to create input')
+	if (input === 0) throw new FontCapacityError()
 
-	const fontPtr = hb.malloc(fontData.byteLength)
-	heapu8.set(fontData, fontPtr)
-
-	const blob = hb.hb_blob_create(fontPtr, fontData.byteLength, 2, 0, 0)
-	const face = hb.hb_face_create(blob, 0)
-	hb.hb_blob_destroy(blob)
-
+	let fontPtr = 0
+	let face = 0
 	try {
+		fontPtr = hb.malloc(fontData.byteLength)
+		if (fontPtr === 0) throw new FontCapacityError()
+
+		heapu8.set(fontData, fontPtr)
+
+		const blob = hb.hb_blob_create(fontPtr, fontData.byteLength, 2, 0, 0)
+		if (blob === 0) throw new FontCapacityError()
+
+		try {
+			face = hb.hb_face_create(blob, 0)
+		} finally {
+			hb.hb_blob_destroy(blob)
+		}
+		if (face === 0) throw new FontCapacityError()
+
 		const layoutFeatures = hb.hb_subset_input_set(input, 6)
 		hb.hb_set_clear(layoutFeatures)
 		hb.hb_set_invert(layoutFeatures)
@@ -147,25 +158,28 @@ export async function subsetFont(
 		const subsetFace = hb.hb_subset_or_fail(face, input)
 		if (subsetFace === 0) throw new Error('HarfBuzz: Subsetting failed')
 
+		let subsetResult: Uint8Array
 		try {
 			const resultBlob = hb.hb_face_reference_blob(subsetFace)
-			const offset = hb.hb_blob_get_data(resultBlob, 0)
-			const length = hb.hb_blob_get_length(resultBlob)
+			if (resultBlob === 0) throw new FontCapacityError()
 
-			const subsetResult = heapu8.slice(offset, offset + length)
+			try {
+				const offset = hb.hb_blob_get_data(resultBlob, 0)
+				const length = hb.hb_blob_get_length(resultBlob)
 
-			hb.hb_blob_destroy(resultBlob)
+				subsetResult = heapu8.slice(offset, offset + length)
+			} finally {
+				hb.hb_blob_destroy(resultBlob)
+			}
+		} finally {
 			hb.hb_face_destroy(subsetFace)
-
-			return targetFormat === 'woff2' ? await toWoff2(subsetResult) : subsetResult
-		} catch (e) {
-			if (subsetFace !== 0) hb.hb_face_destroy(subsetFace)
-			throw e
 		}
+
+		return targetFormat === 'woff2' ? await toWoff2(subsetResult) : subsetResult
 	} finally {
 		hb.hb_subset_input_destroy(input)
-		hb.hb_face_destroy(face)
-		hb.free(fontPtr)
+		if (face !== 0) hb.hb_face_destroy(face)
+		if (fontPtr !== 0) hb.free(fontPtr)
 	}
 }
 

@@ -1,5 +1,6 @@
 import { URLS } from '@/common/config'
 
+import { FontCapacityError } from './errors'
 import { getWoff2 } from './woff2'
 
 export type FontInput = ArrayBuffer | Uint8Array
@@ -88,6 +89,6 @@ export async function toSfnt(input: FontInput): Promise<Uint8Array> {
 export async function toWoff2(sfnt: Uint8Array): Promise<Uint8Array> {
 	const woff2 = await getWoff2(URLS.WOFF2_WASM)
 	const result = woff2.compress(sfnt)
-	if (!result) throw new Error('Failed to compress the font data.')
+	if (!result) throw new FontCapacityError()
 	return result
 }
