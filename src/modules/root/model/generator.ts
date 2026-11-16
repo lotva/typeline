@@ -1,5 +1,6 @@
 import { computed, createModel, effect, signal, type ReadonlySignal } from '@preact/signals'
 
+import { trackEvent } from '@/common/lib/analytics'
 import {
 	cancelTransform,
 	getFontTransformer,
@@ -140,6 +141,7 @@ export const GeneratorModel = createModel<GeneratorStore, GeneratorArgs>((inputs
 		}
 
 		const requestId = ++nextRequestId
+		const startedAt = Date.now()
 		startGeneration(requestId)
 		clearFailure?.()
 
@@ -155,6 +157,14 @@ export const GeneratorModel = createModel<GeneratorStore, GeneratorArgs>((inputs
 				if (!isCurrent(requestId)) return
 
 				completeGeneration(requestId, resultBuffer)
+				trackEvent('subset-generated', {
+					droppedFeatures: droppedFeatures.length,
+					durationMs: Date.now() - startedAt,
+					inputBytes: buffer.byteLength,
+					outputBytes: resultBuffer.byteLength,
+					selectedAxes: Object.keys(selectedAxes).length,
+					selectedCharacters: selectedCodePoints.size,
+				})
 			} catch (error: unknown) {
 				if (!isCurrent(requestId)) return
 
@@ -165,7 +175,15 @@ export const GeneratorModel = createModel<GeneratorStore, GeneratorArgs>((inputs
 
 				const failure = failureCodeFromError(error, 'subsetting')
 				failGeneration(requestId)
-				reportFailure?.(failure, error)
+				reportFailure?.(failure, error, {
+					droppedFeatures: droppedFeatures.length,
+					durationMs: Date.now() - startedAt,
+					inputBytes: buffer.byteLength,
+					operation: 'subset-generation',
+					selectedAxes: Object.keys(selectedAxes).length,
+					selectedCharacters: selectedCodePoints.size,
+					stage: 'font-transform',
+				})
 			}
 		})()
 

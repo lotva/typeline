@@ -1,3 +1,6 @@
+import { useEffect, useRef } from 'preact/hooks'
+
+import { trackEvent } from '@/common/lib/analytics'
 import { RangeField } from '@/common/ui/slider'
 
 import type { Axis } from '../lib/types'
@@ -10,7 +13,27 @@ import section from './section.module.css'
 
 function AxisRange({ axis, variation }: { axis: Axis; variation: VariationStore }) {
 	const selection = variation.selections.value[axis.tag]
+	const changeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+	useEffect(
+		() => () => {
+			if (changeTimer.current !== null) clearTimeout(changeTimer.current)
+		},
+		[],
+	)
+
 	if (!selection) return null
+
+	function handleRangeChange(range: [number, number]) {
+		variation.setRange(axis.tag, range)
+		if (changeTimer.current !== null) clearTimeout(changeTimer.current)
+
+		changeTimer.current = setTimeout(() => {
+			trackEvent('variable-axis-range-changed', {
+				axes: Object.keys(variation.selections.value).length,
+			})
+		}, 600)
+	}
 
 	return (
 		<RangeField
@@ -21,8 +44,14 @@ function AxisRange({ axis, variation }: { axis: Axis; variation: VariationStore 
 			step={axisStep(axis)}
 			value={[selection.min, selection.max]}
 			pinned={selection.pinned}
-			onChange={(range) => variation.setRange(axis.tag, range)}
-			onPinnedChange={(pinned) => variation.setPinned(axis.tag, pinned)}
+			onChange={handleRangeChange}
+			onPinnedChange={(pinned) => {
+				variation.setPinned(axis.tag, pinned)
+				trackEvent('variable-axis-pinned', {
+					axes: Object.keys(variation.selections.value).length,
+					pinned,
+				})
+			}}
 		/>
 	)
 }

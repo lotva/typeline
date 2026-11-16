@@ -1,5 +1,7 @@
 import { signal, useSignalEffect, type ReadonlySignal } from '@preact/signals'
 
+import { trackFailure } from '@/common/lib/analytics'
+
 import { workspaceStore } from '../model/workspace'
 
 const PREVIEW_FACE = {
@@ -31,7 +33,13 @@ export function usePreviewFontFace() {
 				fontFamily.value = family
 			})
 			.catch((error) => {
-				if (!canceled) console.error('Preview font loading failed:', error)
+				if (canceled) return
+				console.error('Preview font loading failed:', error)
+				trackFailure('font-preview', error, {
+					format: workspaceStore.fontMeta.value?.format ?? 'unknown',
+					operation: 'font-preview',
+					stage: 'font-face-load',
+				})
 			})
 
 		return () => {

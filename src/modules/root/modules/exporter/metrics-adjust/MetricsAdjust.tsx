@@ -3,7 +3,7 @@ import { useEffect, useId } from 'preact/hooks'
 
 import type { FontMeta, VariationAxes } from '@/modules/engine'
 
-import { trackEvent } from '@/common/lib/analytics'
+import { trackEvent, trackFailure } from '@/common/lib/analytics'
 import { merge } from '@/common/lib/merge'
 
 import { CodeBlock } from '../ui/CodeBlock'
@@ -114,6 +114,13 @@ export function MetricsAdjust({
 			.catch((error) => {
 				if (canceled) return
 				console.error('Font metrics measurement failed:', error)
+				trackFailure('font-metrics', error, {
+					axes: Object.keys(variationAxes).length,
+					format: meta.format,
+					operation: 'font-metrics',
+					stage: 'measure',
+					variable: meta.isVariable,
+				})
 				measurement.value = { status: 'failed' }
 			})
 

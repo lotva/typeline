@@ -1,5 +1,6 @@
 import { useCallback, useRef } from 'preact/hooks'
 
+import { trackEvent } from '@/common/lib/analytics'
 import { usePointerPath } from '@/common/lib/usePointerPath'
 import { selectionStore } from '@/modules/root/model/workspace'
 
@@ -48,7 +49,10 @@ export function useSelectionDrag({
 		}
 
 		if (commit && ctx.pendingChanges.size > 0) {
+			const characters = ctx.pendingChanges.size
 			selectionStore.toggleCodePointsBatch(ctx.pendingChanges, ctx.targetMode)
+
+			trackEvent('glyph-selection-changed', { characters, selected: ctx.targetMode })
 		} else if (!commit) {
 			lastAnchorRef.current = ctx.previousAnchor
 		}
@@ -125,7 +129,13 @@ export function useSelectionDrag({
 					const max = Math.max(startIndex, endIndex)
 					const batchSet = new Set<number>()
 					for (let i = min; i <= max; i++) batchSet.add(codePoints[i])
+
 					selectionStore.toggleCodePointsBatch(batchSet, targetMode)
+					trackEvent('glyph-selection-changed', {
+						characters: batchSet.size,
+						selected: targetMode,
+					})
+
 					return false
 				}
 			}
@@ -175,6 +185,7 @@ export function useSelectionDrag({
 
 		lastAnchorRef.current = codePoint
 		selectionStore.toggleCodePointsBatch(new Set([codePoint]), !currentState)
+		trackEvent('glyph-selection-changed', { characters: 1, selected: !currentState })
 	}, [])
 
 	return { onKeyDown, onPointerDown }

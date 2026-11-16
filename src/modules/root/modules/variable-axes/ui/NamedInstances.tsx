@@ -1,3 +1,5 @@
+import { trackEvent } from '@/common/lib/analytics'
+
 import type { VariationStore } from '../model/variation'
 
 import s from './NamedInstances.module.css'
@@ -26,7 +28,15 @@ export function NamedInstances({ variation }: { variation: VariationStore }) {
 						type="button"
 						class={s.instance}
 						aria-pressed={variation.activeInstance.value === index}
-						onClick={() => variation.toggleInstance(index)}
+						onClick={() => {
+							const selected = variation.activeInstance.value !== index
+							variation.toggleInstance(index)
+							trackEvent('variable-axis-instance-selected', {
+								axes: Object.keys(variation.selections.value).length,
+								instances: instances.length,
+								selected,
+							})
+						}}
 					>
 						<span>{instance.name}</span>
 					</button>

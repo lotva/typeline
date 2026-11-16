@@ -16,7 +16,9 @@ export type FailureCode =
 	| 'unsupported-font-legacy'
 	| 'unsupported-font-tables'
 
-export type FailureReporter = (code: FailureCode, cause: unknown) => void
+export type FailureContext = Record<string, boolean | number | string>
+
+export type FailureReporter = (code: FailureCode, cause: unknown, context?: FailureContext) => void
 
 const UNSUPPORTED_FONT_CODES = {
 	'empty-cmap': 'unsupported-font-cmap',

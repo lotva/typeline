@@ -3,7 +3,7 @@ import type { ComponentChildren } from 'preact'
 import { useComputed, useSignal } from '@preact/signals'
 import { useEffect, useRef } from 'preact/hooks'
 
-import { trackEvent } from '@/common/lib/analytics'
+import { trackEvent, trackFailure } from '@/common/lib/analytics'
 import { HighlightedCode } from '@/common/ui/HighlightedCode'
 
 import s from './CodeBlock.module.css'
@@ -40,6 +40,11 @@ export function CodeBlock({
 			}, 1500)
 		} catch (error) {
 			console.error('Code copy failed:', error)
+			trackFailure('export-copy', error, {
+				operation: 'export-copy',
+				snippet,
+				stage: 'clipboard-write',
+			})
 		}
 	}
 

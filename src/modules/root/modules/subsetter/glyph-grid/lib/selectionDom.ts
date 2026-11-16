@@ -1,5 +1,6 @@
 import { effect } from '@preact/signals'
 
+import { trackEvent } from '@/common/lib/analytics'
 import { selectionStore } from '@/modules/root/model/workspace'
 
 import { EXCLUDED_CLASS, EXCLUDED_TITLE_SUFFIX, HIGHLIGHTED_CLASS } from '../config/constants'
@@ -85,5 +86,8 @@ export function handleGlyphPointerUp(event: PointerEvent) {
 	if (!Number.isInteger(codePoint)) return
 
 	const isActive = selectionStore.activeCodePoints.peek().has(codePoint)
-	selectionStore.toggleCodePointsBatch(new Set([codePoint]), !isActive)
+	const selected = !isActive
+
+	selectionStore.toggleCodePointsBatch(new Set([codePoint]), selected)
+	trackEvent('glyph-selection-changed', { characters: 1, selected })
 }

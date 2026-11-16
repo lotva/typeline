@@ -1,5 +1,6 @@
 import { useComputed } from '@preact/signals'
 
+import { trackEvent } from '@/common/lib/analytics'
 import { merge } from '@/common/lib/merge'
 import { CheckboxOption } from '@/common/ui/CheckboxOption'
 import { CheckboxOptionList } from '@/common/ui/CheckboxOptionList'
@@ -26,7 +27,14 @@ function FeatureOption({ feature }: { feature: LayoutFeature }) {
 					? 'This feature is required in at least one script or language system.'
 					: undefined
 			}
-			onChange={() => workspaceStore.layoutFeatures.toggle(feature.tag)}
+			onChange={() => {
+				const selected = !workspaceStore.layoutFeatures.selected.value.has(feature.tag)
+				workspaceStore.layoutFeatures.toggle(feature.tag)
+				trackEvent('layout-feature-toggled', {
+					selected,
+					selectedFeatures: workspaceStore.layoutFeatures.selected.value.size,
+				})
+			}}
 		>
 			<code>{feature.tag}</code>
 		</CheckboxOption>
@@ -57,8 +65,20 @@ export function FeaturesSelection() {
 					allDisabled={allDisabled}
 					class="mt-1g"
 					clearDisabled={clearDisabled}
-					onSelectAll={workspaceStore.layoutFeatures.selectAll}
-					onClear={workspaceStore.layoutFeatures.clear}
+					onSelectAll={() => {
+						workspaceStore.layoutFeatures.selectAll()
+						trackEvent('layout-features-reset', {
+							mode: 'all',
+							selectedFeatures: workspaceStore.layoutFeatures.selected.value.size,
+						})
+					}}
+					onClear={() => {
+						workspaceStore.layoutFeatures.clear()
+						trackEvent('layout-features-reset', {
+							mode: 'clear',
+							selectedFeatures: workspaceStore.layoutFeatures.selected.value.size,
+						})
+					}}
 				/>
 			</fieldset>
 

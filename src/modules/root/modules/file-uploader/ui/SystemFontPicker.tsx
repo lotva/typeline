@@ -1,7 +1,7 @@
 import { useSignal } from '@preact/signals'
 import { useEffect, useRef } from 'preact/hooks'
 
-import { trackEvent } from '@/common/lib/analytics'
+import { trackEvent, trackFailure } from '@/common/lib/analytics'
 import { merge } from '@/common/lib/merge'
 import { Select } from '@/common/ui/Select'
 import { workspaceStore } from '@/modules/root/model/workspace'
@@ -79,7 +79,15 @@ export function SystemFontPicker({
 		} catch (error: any) {
 			if (error.name === 'NotAllowedError' || error.name === 'SecurityError') {
 				permission.value = 'denied'
-				trackEvent('system-font-access-denied')
+				trackEvent('system-font-access-denied', {
+					errorType: error.name,
+					stage: 'query-local-fonts',
+				})
+			} else {
+				trackFailure('system-font-query', error, {
+					operation: 'system-font-picker',
+					stage: 'query-local-fonts',
+				})
 			}
 			console.error('Failed to load system fonts:', error)
 		} finally {
