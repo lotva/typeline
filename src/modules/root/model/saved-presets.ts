@@ -4,7 +4,6 @@ import { trackEvent } from '@/common/lib/analytics'
 import { readLocalStorage, writeLocalStorage } from '@/common/lib/localStorage'
 
 import { parseUnicodeRange, serializeUnicodeRange } from '../lib/unicode-range'
-import { selectionStore, workspaceStore } from './workspace'
 
 const STORAGE_KEY = 'typeline.saved-presets'
 const STORAGE_VERSION = 1
@@ -37,8 +36,13 @@ export interface SavedPresetStore {
 
 	load(): void
 	remove(id: string): void
-	saveCurrentSelection(): void
+	save(draft: SavedPresetDraft): void
 	subscribe(): () => void
+}
+
+export interface SavedPresetDraft {
+	codePoints: ReadonlySet<number>
+	presetLabels: readonly string[]
 }
 
 function isStoredPreset(value: unknown): value is StoredPreset {
@@ -87,7 +91,13 @@ function announce(message: string) {
 	announcement.value = { id: ++announcementId, message }
 }
 
-function addPreset(label: string, codePoints: ReadonlySet<number>) {
+function addPreset({ codePoints, presetLabels }: SavedPresetDraft) {
+	if (codePoints.size === 0) return
+
+	const abbreviations = presetLabels
+		.slice(0, 2)
+		.map((label) => Array.from(label).slice(0, 3).join(''))
+	const label = [`${codePoints.size} chars`, abbreviations.join(', ')].filter(Boolean).join(' · ')
 	const next = [
 		...presets.value,
 		{
@@ -137,21 +147,7 @@ export const savedPresetStore: SavedPresetStore = {
 		trackEvent('custom-preset-deleted', { characters: removed.codePoints.size })
 	},
 
-	saveCurrentSelection() {
-		const activeCodePoints = selectionStore.activeCodePoints.value
-		if (activeCodePoints.size === 0) return
-
-		const abbreviations = workspaceStore.fontData.value?.presets
-			.filter((preset) => selectionStore.activePresets.value.has(preset.id))
-			.slice(0, 2)
-			.map((preset) => Array.from(preset.label).slice(0, 3).join(''))
-
-		const label = [`${activeCodePoints.size} chars`, abbreviations?.join(', ')]
-			.filter(Boolean)
-			.join(' · ')
-
-		addPreset(label, activeCodePoints)
-	},
+	save: addPreset,
 
 	subscribe() {
 		const onStorage = (event: StorageEvent) => {

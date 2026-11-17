@@ -99,6 +99,19 @@ function UnicodeRangeInput({
 	)
 }
 
+function saveSelectionAsPreset() {
+	const activePresets = selectionStore.activePresets.value
+	const presetLabels =
+		workspaceStore.fontData.value?.presets
+			.filter((preset) => activePresets.has(preset.id))
+			.map((preset) => preset.label) ?? []
+
+	savedPresetStore.save({
+		codePoints: selectionStore.activeCodePoints.value,
+		presetLabels,
+	})
+}
+
 export function Filters() {
 	const isExcludeUnicodeRangeInvalid = useSignal(false)
 	const isIncludeUnicodeRangeInvalid = useSignal(false)
@@ -138,7 +151,7 @@ export function Filters() {
 							data-add-preset=""
 							modifier="inline"
 							aria-label="Save current selection as preset"
-							onClick={savedPresetStore.saveCurrentSelection}
+							onClick={saveSelectionAsPreset}
 						>
 							<span aria-hidden="true">+</span>
 						</Button>
