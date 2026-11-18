@@ -187,16 +187,17 @@ export function Filters() {
 				</output>
 			</fieldset>
 
-			<fieldset class={merge(s.fieldset, 'mbs-0.5g')}>
-				<legend class={merge(s.legend, 'has-compensator')}>Selection</legend>
+			<fieldset class={merge(s.fieldset, s.actions)}>
+				<legend class="visually-hidden">Character selection</legend>
 
 				<SelectionActions
 					allDisabled={
 						selectionStore.activeCodePoints.value.size ===
 						workspaceStore.fontMeta.value?.codePoints.length
 					}
-					class="mt-1g"
 					clearDisabled={selectionStore.activeCodePoints.value.size === 0}
+					selectAllAriaLabel="Select all characters"
+					clearAriaLabel="Clear character selection"
 					onSelectAll={() => {
 						isExcludeUnicodeRangeInvalid.value = false
 						isIncludeUnicodeRangeInvalid.value = false

@@ -59,12 +59,27 @@ export function FeaturesSelection() {
 	return (
 		<div class={s.sidebar}>
 			<fieldset class={s.section}>
-				<legend class={merge(s.legend, 'has-compensator')}>Selection</legend>
+				<legend class={merge(s.legend, 'has-compensator')}>Features</legend>
+
+				<CheckboxOptionList
+					class={s.features}
+					columns={columns}
+					style={columns === 3 ? { '--rows': Math.ceil(featureList.length / columns) } : undefined}
+				>
+					{featureList.map((feature) => (
+						<FeatureOption
+							key={feature.tag}
+							feature={feature}
+						/>
+					))}
+				</CheckboxOptionList>
 
 				<SelectionActions
 					allDisabled={allDisabled}
-					class="mt-1g"
+					class="mt-1.75g"
 					clearDisabled={clearDisabled}
+					selectAllAriaLabel="Select all layout features"
+					clearAriaLabel="Clear selected layout features"
 					onSelectAll={() => {
 						workspaceStore.layoutFeatures.selectAll()
 						trackEvent('layout-features-reset', {
@@ -80,23 +95,6 @@ export function FeaturesSelection() {
 						})
 					}}
 				/>
-			</fieldset>
-
-			<fieldset class={s.section}>
-				<legend class={merge(s.legend, 'has-compensator')}>Features</legend>
-
-				<CheckboxOptionList
-					class={s.features}
-					columns={columns}
-					style={columns === 3 ? { '--rows': Math.ceil(featureList.length / columns) } : undefined}
-				>
-					{featureList.map((feature) => (
-						<FeatureOption
-							key={feature.tag}
-							feature={feature}
-						/>
-					))}
-				</CheckboxOptionList>
 			</fieldset>
 		</div>
 	)
