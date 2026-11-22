@@ -4,7 +4,7 @@ import { trackEvent } from '@/common/lib/analytics'
 
 import { workspaceStore } from '../model/workspace'
 import { ExportView } from '../modules/exporter'
-import { type DragAndDropController, FilePicker } from '../modules/file-uploader'
+import { FilePicker, type DragAndDropController } from '../modules/file-uploader'
 import {
 	editorTabId,
 	Footer,
@@ -44,7 +44,12 @@ export function FontEditor({
 		<section class={s.editor}>
 			<Header
 				activeTab={activeTab.value}
-				leading={<FilePicker dragAndDrop={dragAndDrop} />}
+				leading={
+					<FilePicker
+						class={s.picker}
+						dragAndDrop={dragAndDrop}
+					/>
+				}
 				onTabChange={selectTab}
 			/>
 
@@ -97,7 +102,7 @@ export function FontEditor({
 				</TabPanel>
 			</div>
 
-			<Footer class="mt-3g" />
+			<Footer class={s.footer} />
 		</section>
 	)
 }

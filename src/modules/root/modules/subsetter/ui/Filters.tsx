@@ -9,6 +9,7 @@ import { Textarea } from '@/common/ui/Textarea'
 import { savedPresetStore } from '@/modules/root/model/saved-presets'
 import { selectionStore, workspaceStore } from '@/modules/root/model/workspace'
 import { SelectionActions } from '@/modules/root/ui/SelectionActions'
+import workspaceCard from '@/modules/root/ui/WorkspaceCard.module.css'
 
 import { isValidUnicodeRange, parseUnicodeRange } from '../../../lib/unicode-range'
 import { EXCLUDE_UNICODES_INPUT_ID } from '../lib/exclude-unicodes'
@@ -135,27 +136,30 @@ export function Filters() {
 				Character controls
 			</h2>
 
-			<fieldset class={s.fieldset}>
-				<legend class="visually-hidden">Presets</legend>
+			<fieldset class={merge(s.fieldset, workspaceCard.card)}>
+				<legend class="visually-hidden">Character selection</legend>
 				<div class={s['preset-header']}>
-					<span
-						class={merge(s.legend, 'has-compensator')}
-						aria-hidden="true"
-					>
-						Presets
-					</span>
+					<span class={merge(s.legend, 'has-compensator')}>Presets</span>
 
-					{selectionStore.activeCodePoints.value.size > 0 && (
-						<Button
-							class={s['add-preset']}
-							data-add-preset=""
-							modifier="inline"
-							aria-label="Save current selection as preset"
-							onClick={saveSelectionAsPreset}
+					<Button
+						class={s['add-preset']}
+						data-add-preset=""
+						size="s"
+						color="secondary"
+						modifier="inline-on-desktop"
+						blockBleed
+						aria-label="Save current selection as preset"
+						onClick={saveSelectionAsPreset}
+						disabled={selectionStore.activeCodePoints.value.size === 0}
+					>
+						<span aria-hidden="true">+</span>{' '}
+						<span
+							class={s['add-preset-text']}
+							aria-hidden="true"
 						>
-							<span aria-hidden="true">+</span>
-						</Button>
-					)}
+							Preset
+						</span>
+					</Button>
 				</div>
 
 				<CheckboxOptionList class={s.presets}>
@@ -185,10 +189,6 @@ export function Filters() {
 						</span>
 					)}
 				</output>
-			</fieldset>
-
-			<fieldset class={merge(s.fieldset, s.actions)}>
-				<legend class="visually-hidden">Character selection</legend>
 
 				<SelectionActions
 					allDisabled={

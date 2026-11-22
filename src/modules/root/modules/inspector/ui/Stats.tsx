@@ -1,12 +1,17 @@
 import { useComputed, type ReadonlySignal } from '@preact/signals'
 import { useRef } from 'preact/hooks'
 
+import { merge } from '@/common/lib/merge'
 import { Crossfade } from '@/common/ui/Crossfade'
 import { formatFilesize } from '@/modules/root/lib/format'
 import { generatorStore, selectionStore, workspaceStore } from '@/modules/root/model/workspace'
 import { retainedAxisRangePercent } from '@/modules/root/modules/variable-axes'
 
-import s from './Footer.module.css'
+import s from './Stats.module.css'
+
+function plural(count: number, singular: string) {
+	return count === 1 ? singular : `${singular}s`
+}
 
 export function Stats({ isGeneratingDelayed }: { isGeneratingDelayed: ReadonlySignal<boolean> }) {
 	const stats = useComputed(() => {
@@ -25,8 +30,10 @@ export function Stats({ isGeneratingDelayed }: { isGeneratingDelayed: ReadonlySi
 			: null
 
 		return {
-			chars: `${selectedChars} / ${totalChars} chars`,
-			features: totalFeatures > 0 ? `${activeFeatures} / ${totalFeatures} features` : null,
+			activeFeatures: totalFeatures > 0 ? activeFeatures : null,
+			selectedChars,
+			totalChars,
+			totalFeatures,
 			variable: variablePercent == null ? null : `${variablePercent}% variable`,
 		}
 	})
@@ -63,29 +70,43 @@ export function Stats({ isGeneratingDelayed }: { isGeneratingDelayed: ReadonlySi
 
 		return String(cappedPercent)
 	})()
+	const savingsSign = savingsPercent.startsWith('+') ? '+' : '−'
+	const savingsValue = savingsPercent.replace(/^\+/, '')
 
 	return (
 		<div class={s.stats}>
-			<span>{stats.value.chars}</span>
+			<span>
+				{stats.value.selectedChars}
+				<span class={s.total}> / {stats.value.totalChars}</span>
+				<span class={s.total}> {plural(stats.value.totalChars, 'char')}</span>
+				<span class={s.selected}> {plural(stats.value.selectedChars, 'char')}</span>
+			</span>
 
-			{stats.value.features && <span>{stats.value.features}</span>}
-			{stats.value.variable && <span>{stats.value.variable}</span>}
+			{stats.value.activeFeatures !== null && (
+				<span>
+					{stats.value.activeFeatures}
+					<span class={s.total}> / {stats.value.totalFeatures}</span>
+					<span class={s.total}> {plural(stats.value.totalFeatures, 'feature')}</span>
+					<span class={s.selected}> {plural(stats.value.activeFeatures, 'feature')}</span>
+				</span>
+			)}
+
+			{stats.value.variable && <span class={s.axis}>{stats.value.variable}</span>}
 
 			<span>
-				<span class="whitespace-nowrap">
+				<span class={merge(s.comparison, s['no-wrap'])}>
 					<Crossfade contentKey={`${source.value}-${source.unit}`}>{source.value}</Crossfade>
 					{!hasSharedUnit && ` ${source.unit}`}
 					{' → '}
 					<Crossfade contentKey={`${result.value}-${result.unit}`}>{result.value}</Crossfade>
 					{` ${result.unit}`}
+				</span>{' '}
+				<span class={s['no-wrap']}>
+					<span class={s.punctuation}>(</span>
+					{savingsSign}
+					<Crossfade contentKey={savingsValue}>{savingsValue}</Crossfade>%
+					<span class={s.punctuation}>)</span>
 				</span>
-
-				<>
-					{' '}
-					<span class="whitespace-nowrap">
-						(−<Crossfade contentKey={savingsPercent}>{savingsPercent}</Crossfade>%)
-					</span>
-				</>
 			</span>
 		</div>
 	)

@@ -57,6 +57,10 @@ function uniqueFeatureTags(meta: FontMeta) {
 	]
 }
 
+function formatCommand(parts: string[]) {
+	return parts.join(' \\\n  ')
+}
+
 export function createFontFace({
 	codePoints,
 	fontName,
@@ -108,7 +112,8 @@ export function createPyftsubsetCommand({
 	const changedAxes = Object.entries(variationAxes)
 	const extension = sourceName.match(/\.[^/.]+$/)?.[0] ?? '.ttf'
 	const intermediateName = `${fontName.replace(/\.woff2$/i, '')}-axes${extension}`
-	const instancer =
+
+	const instancerArgs =
 		changedAxes.length === 0
 			? null
 			: [
@@ -119,12 +124,12 @@ export function createPyftsubsetCommand({
 							`${tag}=${typeof value === 'number' ? value : `${value.min}:${value.default}:${value.max}`}`,
 						),
 					),
-					'-o',
-					shellArgument(intermediateName),
-				].join(' ')
+					`-o ${shellArgument(intermediateName)}`,
+				]
+
 	const args = [
 		'pyftsubset',
-		shellArgument(instancer ? intermediateName : sourceName),
+		shellArgument(instancerArgs ? intermediateName : sourceName),
 		`--output-file=${shellArgument(fontName)}`,
 		'--flavor=woff2',
 		...(features.length > 0 || selectedFeatures !== undefined
@@ -133,5 +138,7 @@ export function createPyftsubsetCommand({
 		`--unicodes=${shellArgument(serializeUnicodeRange(codePoints).replaceAll(', ', ','))}`,
 	]
 
-	return instancer ? `${instancer} && ${args.join(' ')}` : args.join(' ')
+	return instancerArgs
+		? `${formatCommand(instancerArgs)} && \\\n${formatCommand(args)}`
+		: formatCommand(args)
 }

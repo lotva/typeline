@@ -89,7 +89,10 @@ export const WorkspaceModel = createModel<WorkspaceStore, [WorkspaceDeps?]>((dep
 		if (severity === 'warn') console.warn(logMessage, cause)
 		else console.error(logMessage, cause)
 
-		failure.value = code
+		batch(() => {
+			isAnalyzing.value = false
+			failure.value = code
+		})
 		trackFailure(code, cause, { operation: 'font-operation', ...context })
 	}
 

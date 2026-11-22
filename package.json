@@ -77,7 +77,7 @@
 		{
 			"name": "CSS",
 			"path": "dist/_astro/*.css",
-			"limit": "10 kB"
+			"limit": "12 kB"
 		},
 		{
 			"name": "script-meta",

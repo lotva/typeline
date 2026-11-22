@@ -3,9 +3,9 @@
 	container-type: inline-size;
 	display: flex;
 	flex-wrap: wrap;
-	gap: gap(3) gap(2);
+	gap: gap(0.5) gap(2);
 
-	@media (--desktop) {
+	@media (--desktop) and (--hover) {
 		&:has(> .sidebar:hover) > .content {
 			--animation__duration: 0s;
 		}

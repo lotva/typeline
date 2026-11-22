@@ -1,20 +1,12 @@
 .input {
-	--control-padding-block: gap(0.75);
-	--control-padding-inline: gap();
-
 	@mixin rounded;
 
-	min-block-size: calc(1lh + 2 * var(--control-padding-block));
-	padding: var(--control-padding-block) var(--control-padding-inline);
+	min-block-size: var(--typography__control-height);
+	padding-block-end: var(--typography__surface-capital-compensator);
+	padding-inline: gap();
 	border: 1px var(--color__control-border) solid;
 
-	background-color: var(--color__control--input);
-
 	text-box: auto;
-
-	@media (--desktop) {
-		--control-padding-block: gap(0.5);
-	}
 
 	&::placeholder {
 		color: var(--color__control-placeholder);

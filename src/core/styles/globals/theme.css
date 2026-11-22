@@ -4,6 +4,7 @@ html {
 	font-size-adjust: var(--typography__adjust);
 	line-height: var(--typography__leading);
 	color: var(--color__foreground);
+	letter-spacing: var(--typography__tracking);
 
 	background-color: var(--color__background);
 }
@@ -16,7 +17,7 @@ a,
 	text-decoration-thickness: var(--decoration__thickness);
 	text-underline-offset: var(--decoration__offset);
 
-	@media (prefers-reduced-motion: no-preference) {
+	@media (--hover) and (prefers-reduced-motion: no-preference) {
 		transition:
 			color var(--animation__duration) var(--animation__ease),
 			background-color var(--animation__duration) var(--animation__ease),
@@ -25,21 +26,29 @@ a,
 			font-weight var(--animation__duration) var(--animation__ease);
 	}
 
-	&:hover,
-	&:focus-visible {
-		font-weight: var(--typography__font-weight--strong);
-		color: var(--color__link--hover);
-		text-decoration-color: var(--color__link-border--hover);
+	@media (--hover) {
+		&:hover {
+			font-weight: var(--typography__font-weight--strong);
+			color: var(--color__link--hover);
+			text-decoration-color: var(--color__link-border--hover);
 
-		@media (prefers-reduced-motion: no-preference) {
-			transition-property: text-decoration-thickness;
+			@media (prefers-reduced-motion: no-preference) {
+				transition-property: text-decoration-thickness;
+			}
 		}
 	}
 
 	&:focus-visible {
+		font-weight: var(--typography__font-weight--strong);
+		color: var(--color__link--hover);
 		text-decoration-color: var(--color__primary);
 		text-decoration-thickness: var(--typography__outline-thickness);
+
 		outline: none;
+
+		@media (prefers-reduced-motion: no-preference) {
+			transition-property: text-decoration-thickness;
+		}
 	}
 }
 
@@ -74,7 +83,7 @@ input,
 textarea,
 pre,
 summary {
-	@media (prefers-reduced-motion: no-preference) {
+	@media (--hover) and (prefers-reduced-motion: no-preference) {
 		transition:
 			color var(--animation__duration) var(--animation__ease),
 			background-color var(--animation__duration) var(--animation__ease),
@@ -82,10 +91,11 @@ summary {
 			border-color var(--animation__duration) var(--animation__ease);
 	}
 
-	&:hover,
-	&:focus-visible {
-		@media (prefers-reduced-motion: no-preference) {
-			transition: none;
+	@media (--hover) {
+		&:hover {
+			@media (prefers-reduced-motion: no-preference) {
+				transition-duration: 0s;
+			}
 		}
 	}
 
@@ -93,11 +103,15 @@ summary {
 		z-index: 1;
 		outline: var(--typography__outline-thickness) solid var(--color__outline);
 		outline-offset: var(--typography__outline-thickness);
+
+		@media (prefers-reduced-motion: no-preference) {
+			transition-duration: 0s;
+		}
 	}
 }
 
 summary {
-	@mixin rounded;
+	@mixin rounded var(--radius--s);
 
 	&:focus-visible {
 		outline-offset: calc(var(--typography__outline-thickness) * 3);

@@ -20,12 +20,17 @@
 	min-inline-size: 0;
 }
 
+.number,
+.lock {
+	min-block-size: var(--typography__control-height);
+}
+
 .number {
 	flex: 1;
 
 	min-inline-size: 0;
-	block-size: gap(3);
-	padding: gap(0.5);
+	padding-block-end: var(--typography__surface-capital-compensator);
+	padding-inline: gap(0.5);
 
 	font-size: var(--fs-s);
 	font-variant-numeric: tabular-nums;
@@ -62,15 +67,16 @@
 	flex: none;
 	place-items: center;
 
-	inline-size: gap(3);
-	block-size: gap(3);
+	aspect-ratio: 1/1;
 	border: 1px solid var(--color__control-border);
 
 	color: var(--color__foreground--muted);
 
-	&:hover {
-		color: var(--color__foreground--strong);
-		background-color: var(--color__control);
+	@media (--hover) {
+		&:hover {
+			color: var(--color__foreground--strong);
+			background-color: var(--color__control);
+		}
 	}
 
 	&:focus-visible {
@@ -78,7 +84,7 @@
 	}
 
 	&[aria-pressed='true'] {
-		@mixin surface__primary;
+		@mixin control;
 	}
 }
 

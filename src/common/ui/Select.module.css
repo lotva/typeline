@@ -1,5 +1,5 @@
 .root {
-	--container-inline-padding: gap(1.5);
+	--container-inline-padding: gap(1.75);
 
 	position: relative;
 	display: inline-flex;
@@ -11,10 +11,7 @@
 }
 
 .select {
-	--ascender-compensate: calc(-0.3em - (1lh - 1em) / 2);
-	--descender-compensate: calc(-0.1em - (1lh - 1em) / 2);
-
-	@mixin rounded;
+	@mixin rounded 100vi;
 
 	anchor-name: --select-anchor;
 
@@ -22,11 +19,10 @@
 	align-items: center;
 
 	inline-size: 100%;
-	padding: calc(
-			gap(1.25) + var(--typography__surface-capital-compensator) + var(--ascender-compensate)
-		)
-		calc(var(--container-inline-padding) + var(--gap) * 1.75)
-		calc(gap(1.25) + var(--descender-compensate)) var(--container-inline-padding);
+	min-block-size: var(--typography__control-height);
+	padding-block-start: var(--typography__surface-capital-compensator);
+	padding-inline: var(--container-inline-padding)
+		calc(var(--container-inline-padding) + gapRelative(1.75));
 	border: none;
 
 	font: inherit;
@@ -38,10 +34,14 @@
 	background-color: var(--color__control);
 
 	@media (--desktop) {
-		padding-block: calc(
-				gap() + var(--typography__surface-capital-compensator) + var(--ascender-compensate)
-			)
-			calc(gap() + var(--descender-compensate));
+		@mixin rounded;
+	}
+
+	@media (--hover) {
+		&:hover {
+			background-color: var(--color__control--hover);
+			outline: none;
+		}
 	}
 
 	&,
@@ -103,7 +103,7 @@
 		opacity: 1;
 	}
 
-	&:is(:hover, :focus) {
+	&:focus {
 		background-color: var(--color__control--hover);
 		outline: none;
 	}
@@ -125,14 +125,14 @@
 }
 
 .option {
-	@mixin rounded calc(var(--radius) - var(--typography__outline-thickness));
+	@mixin rounded calc(var(--radius--s) - var(--typography__outline-thickness));
 
 	overflow: hidden;
 	display: block;
 
 	min-inline-size: 0;
-	padding-block: gap(0.6);
-	padding-inline: gap(0.5);
+	padding-block: gap(0.75);
+	padding-inline: gap(1.5);
 
 	color: inherit;
 	text-overflow: ellipsis;
@@ -141,11 +141,13 @@
 	outline-color: transparent;
 	outline-style: solid;
 
-	transition:
-		background-color var(--animation__duration) var(--animation__ease),
-		box-shadow var(--animation__duration--fast) var(--animation__ease-in-out);
-
 	text-box: auto;
+
+	@media (--hover) {
+		&:hover:not(:disabled) {
+			background-color: var(--color__control);
+		}
+	}
 
 	&::checkmark {
 		content: '';
@@ -158,10 +160,5 @@
 
 	&:focus {
 		background-color: var(--color__control--active);
-	}
-
-	&:hover:not(:disabled) {
-		background-color: var(--color__control);
-		transition: none;
 	}
 }

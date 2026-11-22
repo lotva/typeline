@@ -1,7 +1,7 @@
 import { merge } from '@/common/lib/merge'
 import { useDelayedValue } from '@/common/lib/useDelayedValue'
-import { generatorStore } from '@/modules/root/model/workspace'
 
+import { generatorStore } from '../../../model/workspace'
 import { DownloadAction } from './DownloadAction'
 import s from './Footer.module.css'
 import { Stats } from './Stats'

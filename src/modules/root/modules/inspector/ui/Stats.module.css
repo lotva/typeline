@@ -1,0 +1,32 @@
+.stats {
+	display: flex;
+	gap: gap(1.5);
+
+	@media (--mobile) {
+		justify-content: center;
+		inline-size: 100%;
+		text-align: center;
+		white-space: nowrap;
+	}
+}
+
+.selected {
+	display: none;
+
+	@media (--mobile) {
+		display: inline;
+	}
+}
+
+.total,
+.axis,
+.comparison,
+.punctuation {
+	@media (--mobile) {
+		display: none;
+	}
+}
+
+.no-wrap {
+	white-space: nowrap;
+}

@@ -1,9 +1,9 @@
 .panel {
 	opacity: 1;
-	transition: opacity var(--animation__duration) cubic-bezier(0.16, 1, 0.3, 1);
+	transition: opacity var(--animation__duration--fast) ease-out;
 
 	@starting-style {
-		opacity: 0;
+		opacity: 0.35;
 	}
 
 	&[hidden] {

@@ -1,0 +1,24 @@
+.card {
+	@media (--mobile) {
+		@mixin card;
+
+		&:has(> .legend) {
+			position: relative;
+			padding-block-start: gap(3);
+		}
+	}
+}
+
+.legend {
+	color: var(--color__foreground--muted);
+
+	@media (--mobile) {
+		position: absolute;
+		inset-block-start: calc(var(--gap) * 2.25);
+		inset-inline: calc(var(--gap) * 2);
+	}
+
+	@media (--desktop) {
+		font-size: var(--fs-s);
+	}
+}

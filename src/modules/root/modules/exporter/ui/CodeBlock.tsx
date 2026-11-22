@@ -1,9 +1,9 @@
 import type { ComponentChildren } from 'preact'
 
 import { useComputed, useSignal } from '@preact/signals'
-import { useEffect, useRef } from 'preact/hooks'
+import { useEffect, useId, useRef } from 'preact/hooks'
 
-import { trackEvent, trackFailure } from '@/common/lib/analytics'
+import { Button } from '@/common/ui/Button'
 import { HighlightedCode } from '@/common/ui/HighlightedCode'
 
 import s from './CodeBlock.module.css'
@@ -12,18 +12,23 @@ export function CodeBlock({
 	children,
 	footer,
 	language,
-	snippet,
+	onCopy,
+	onCopyError,
 	title,
 }: {
 	children: string
 	footer?: ComponentChildren
 	language: 'css' | 'powershell'
-	snippet: 'font-face' | 'font-metrics' | 'fonttools' | 'unicode-range'
+	onCopy?: () => void
+	onCopyError?: (error: unknown) => void
 	title: string
 }) {
+	const titleId = useId()
 	const copied = useSignal(false)
+
 	const copyIcon = useComputed(() => (copied.value ? 'i-ph-check-bold' : 'i-ph-copy-bold'))
 	const copyLabel = useComputed(() => (copied.value ? 'Copied' : 'Copy'))
+
 	const resetTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
 	useEffect(() => () => clearTimeout(resetTimer.current), [])
@@ -31,7 +36,7 @@ export function CodeBlock({
 	const copy = async () => {
 		try {
 			await navigator.clipboard.writeText(children)
-			trackEvent('export-snippet-copied', { snippet })
+			onCopy?.()
 			copied.value = true
 
 			clearTimeout(resetTimer.current)
@@ -40,11 +45,7 @@ export function CodeBlock({
 			}, 1500)
 		} catch (error) {
 			console.error('Code copy failed:', error)
-			trackFailure('export-copy', error, {
-				operation: 'export-copy',
-				snippet,
-				stage: 'clipboard-write',
-			})
+			onCopyError?.(error)
 		}
 	}
 
@@ -54,10 +55,19 @@ export function CodeBlock({
 			data-syntax-theme="min"
 		>
 			<header class={s.header}>
-				<h2 class={s.title}>{title}</h2>
-				<button
+				<h2
+					id={titleId}
+					class={s.title}
+				>
+					{title}
+				</h2>
+
+				<Button
 					class={s.copy}
-					type="button"
+					color="secondary"
+					size="s"
+					blockBleed
+					modifier="inline-on-desktop"
 					onClick={copy}
 				>
 					<span
@@ -65,12 +75,14 @@ export function CodeBlock({
 						aria-hidden="true"
 					/>{' '}
 					<span>{copyLabel}</span>
-				</button>
+				</Button>
 			</header>
 
 			<HighlightedCode
 				class={s.pre}
 				language={language}
+				tabIndex={0}
+				aria-labelledby={titleId}
 			>
 				{children}
 			</HighlightedCode>

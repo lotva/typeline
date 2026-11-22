@@ -1,6 +1,7 @@
 import { EditorWorkspace } from '@/modules/root/ui/EditorWorkspace'
 
 import { GlyphGrid } from '../glyph-grid'
+import s from './CharactersView.module.css'
 import { Filters } from './Filters'
 
 export function CharactersView() {
@@ -10,7 +11,7 @@ export function CharactersView() {
 				<Filters />
 			</EditorWorkspace.Sidebar>
 			<EditorWorkspace.Content>
-				<GlyphGrid />
+				<GlyphGrid class={s.glyphs} />
 			</EditorWorkspace.Content>
 		</EditorWorkspace>
 	)

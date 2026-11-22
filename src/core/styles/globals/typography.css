@@ -2,7 +2,7 @@ a {
 	padding-block: 0.4em;
 	text-decoration-skip-ink: none;
 
-	@media (hover: hover) and (pointer: fine) {
+	@media (--hover) {
 		&[href*='://'] {
 			cursor: alias;
 		}
@@ -68,6 +68,7 @@ select,
 input,
 textarea {
 	font: inherit;
+	letter-spacing: inherit;
 }
 
 button {

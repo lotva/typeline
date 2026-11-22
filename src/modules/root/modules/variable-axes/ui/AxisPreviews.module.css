@@ -5,15 +5,11 @@
 }
 
 .card {
-	@mixin rounded var(--radius--lg);
+	@mixin card;
 
 	display: grid;
 	row-gap: gap(2);
-
 	min-inline-size: 0;
-	padding: gap(1.5);
-
-	background-color: var(--color__surface);
 }
 
 .heading {
@@ -36,5 +32,5 @@
 
 .slider {
 	max-inline-size: 24rem;
-	margin-block-start: gap(-0.5);
+	margin-block-start: gap(0.5);
 }

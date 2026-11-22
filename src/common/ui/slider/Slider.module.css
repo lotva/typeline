@@ -5,7 +5,7 @@
 }
 
 .tooltip {
-	@mixin rounded;
+	@mixin rounded var(--radius--s);
 
 	pointer-events: none;
 
@@ -46,12 +46,18 @@
 
 	overflow: hidden;
 
-	block-size: gap(3);
+	min-block-size: var(--typography__control-height);
 	border: 1px solid var(--color__control-border);
 
 	font-size: var(--fs-s);
 
-	&:is(:hover, :active, :focus-within) {
+	@media (--hover) {
+		&:hover {
+			color: var(--color__foreground--strong);
+		}
+	}
+
+	&:is(:active, :focus-within) {
 		color: var(--color__foreground--strong);
 	}
 
@@ -96,19 +102,27 @@
 
 	inline-size: calc(var(--range-upper) - var(--range-lower));
 
-	background-color: var(--color__selection);
+	background-color: var(--color__control-raised);
 }
 
 .handle {
 	pointer-events: none;
 
 	position: absolute;
-	inset-block: gap(0.75);
+	inset-block-start: 50%;
+	translate: 0 -50%;
 
 	inline-size: var(--handle-width);
+	block-size: calc(var(--gap) * 1.5);
 	border-radius: 100vi;
 
 	background-color: var(--color__foreground--muted);
+
+	@media (--hover) {
+		.track:hover & {
+			block-size: calc(var(--gap) * 1.5 + 2px);
+		}
+	}
 
 	&[data-edge='lower'] {
 		inset-inline-start: clamp(
@@ -126,8 +140,8 @@
 		);
 	}
 
-	.track:is(:hover, :active, :focus-within) & {
-		inset-block: calc(gap(0.75) - 1px);
+	.track:is(:active, :focus-within) & {
+		block-size: calc(var(--gap) * 1.5 + 2px);
 	}
 }
 
@@ -174,12 +188,18 @@
 	.track {
 		transition: color var(--animation__duration) var(--animation__ease);
 
-		&:is(:hover, :active, :focus-within) {
-			transition: none;
+		@media (--hover) {
+			&:hover {
+				transition-duration: 0s;
+			}
+		}
+
+		&:is(:active, :focus-within) {
+			transition-duration: 0s;
 		}
 
 		&[data-dragging] :is(.fill, .handle) {
-			transition-duration: 0ms;
+			transition-duration: 0s;
 		}
 	}
 

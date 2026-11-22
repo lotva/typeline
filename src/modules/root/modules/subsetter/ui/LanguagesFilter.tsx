@@ -12,6 +12,7 @@ import { CheckboxOption } from '@/common/ui/CheckboxOption'
 import { CheckboxOptionList } from '@/common/ui/CheckboxOptionList'
 import { Input } from '@/common/ui/Input'
 import { selectionStore } from '@/modules/root/model/workspace'
+import workspaceCard from '@/modules/root/ui/WorkspaceCard.module.css'
 
 import s from './Filters.module.css'
 
@@ -93,7 +94,7 @@ function LanguageGroup({
 
 			{!query && !group.showAll && hiddenCount > 0 && (
 				<Button
-					class={merge(s.action, 'mt-1.5g')}
+					class={s.action}
 					modifier="inline"
 					onClick={() => onToggleExpanded(group.presetId)}
 				>
@@ -203,8 +204,8 @@ export function LanguagesFilter({ groups }: { groups: ScriptGroup[] }) {
 	const isSearching = useComputed(() => searchQuery.value.trim() !== '')
 
 	return (
-		<fieldset class={s.fieldset}>
-			<legend class={merge(s.legend, 'has-compensator')}>Languages</legend>
+		<fieldset class={merge(s.fieldset, workspaceCard.card)}>
+			<legend class={merge(s.legend, 'has-compensator', workspaceCard.legend)}>Languages</legend>
 
 			<SearchInput searchQuery={searchQuery} />
 

@@ -21,7 +21,7 @@ export function SelectionActions({
 	onClear(): void
 }) {
 	return (
-		<div class={merge('flex gap-0.25g', className)}>
+		<div class={merge('flex gap-0.5g', className)}>
 			<Button
 				class="flex-1 flex-auto"
 				color="secondary"

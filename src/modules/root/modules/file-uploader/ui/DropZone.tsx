@@ -24,6 +24,11 @@ export function DropZone({ class: className, dragAndDrop }: Props) {
 		minHoldMs: 800,
 	})
 
+	const hasFailure = workspaceStore.failure.value !== null
+	const isLoadingVisible = isAnalyzingDelayed.value && !hasFailure
+	const isAnalyzingActive =
+		!hasFailure && (workspaceStore.isAnalyzing.value || isAnalyzingDelayed.value)
+
 	return (
 		<div class="grid">
 			<div
@@ -32,7 +37,7 @@ export function DropZone({ class: className, dragAndDrop }: Props) {
 					className,
 					'clickable-area',
 					zoneDragOver.value && s['_is-drag-over'],
-					(workspaceStore.isAnalyzing.value || isAnalyzingDelayed.value) && s['_is-analyzing'],
+					isAnalyzingActive && s['_is-analyzing'],
 				)}
 				onClick={(e) => {
 					e.stopPropagation()
@@ -61,18 +66,19 @@ export function DropZone({ class: className, dragAndDrop }: Props) {
 
 				<FontFileInput filePicker={filePicker} />
 
-				{isAnalyzingDelayed.value && (
-					<span class="animate-spin h-0.85ex absolute top-1.5g right-1.5g">
-						<span aria-hidden="true">*</span>
-					</span>
-				)}
+				<span
+					class={merge(s.spinner, isLoadingVisible && s['_is-visible'])}
+					aria-hidden="true"
+				>
+					*
+				</span>
 
 				<span
 					class="visually-hidden"
 					aria-live="polite"
 					aria-atomic="true"
 				>
-					{isAnalyzingDelayed.value ? 'Analyzing...' : ''}
+					{isLoadingVisible ? 'Analyzing...' : ''}
 				</span>
 			</div>
 

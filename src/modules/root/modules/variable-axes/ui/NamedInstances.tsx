@@ -1,4 +1,6 @@
 import { trackEvent } from '@/common/lib/analytics'
+import { merge } from '@/common/lib/merge'
+import workspaceCard from '@/modules/root/ui/WorkspaceCard.module.css'
 
 import type { VariationStore } from '../model/variation'
 
@@ -11,7 +13,7 @@ export function NamedInstances({ variation }: { variation: VariationStore }) {
 
 	return (
 		<section
-			class={section.section}
+			class={merge(section.section, workspaceCard.card)}
 			aria-labelledby="named-instances-heading"
 		>
 			<h2

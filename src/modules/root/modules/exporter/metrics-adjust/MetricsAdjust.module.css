@@ -7,16 +7,31 @@
 .option {
 	@mixin rounded;
 
+	user-select: none;
+
 	position: relative;
 
 	display: inline-flex;
+	align-items: center;
 
-	padding: calc(gap(0.75) + var(--typography__surface-capital-compensator)) gap() gap(0.75);
+	block-size: var(--typography__control-height--s);
+	padding: var(--typography__surface-capital-compensator) gap(1.25) 0;
 
 	font-size: var(--fs-s);
 	color: var(--color__control-foreground);
+	word-spacing: -0.15em;
 
-	background-color: var(--color__background);
+	background-color: var(--color__control);
+
+	@media (--desktop) {
+		padding-inline: gap();
+	}
+
+	@media (--hover) {
+		&:hover:not(:has(.input:checked)) {
+			background-color: var(--color__control--hover);
+		}
+	}
 
 	&:has(.input:checked) {
 		color: var(--color__primary-foreground);
@@ -26,9 +41,5 @@
 	&:has(.input:focus-visible) {
 		outline: var(--typography__outline-thickness) solid var(--color__outline);
 		outline-offset: var(--typography__outline-thickness);
-	}
-
-	&:hover:not(:has(.input:checked)) {
-		background-color: var(--color__control--hover);
 	}
 }

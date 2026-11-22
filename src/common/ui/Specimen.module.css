@@ -8,6 +8,7 @@
 	font-optical-sizing: none;
 	font-synthesis: none;
 	text-wrap: pretty;
+	letter-spacing: normal;
 	overflow-wrap: anywhere;
 
 	&._nowrap {

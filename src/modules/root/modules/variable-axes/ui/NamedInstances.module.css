@@ -1,19 +1,31 @@
 .instances {
-	display: flex;
-	flex-wrap: wrap;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, gap(7.5)), 1fr));
 	gap: gap(0.5);
 	font-size: var(--fs-s);
+
+	@media (--desktop) {
+		display: flex;
+		flex-wrap: wrap;
+	}
 }
 
 .instance {
 	@mixin rounded;
-	@mixin surface__control;
+
+	@mixin control;
 
 	display: inline-flex;
-	block-size: fit-content;
-	padding: calc(gap(0.75) + var(--typography__surface-capital-compensator)) gap() gap(0.75);
+	align-items: center;
+	justify-content: center;
 
-	&[aria-pressed='true'] {
-		@mixin surface__primary;
+	min-block-size: var(--typography__control-height);
+	padding: var(--typography__surface-capital-compensator) gap(1.25) 0;
+
+	word-spacing: -0.15em;
+
+	@media (--desktop) {
+		min-block-size: var(--typography__control-height--s);
+		padding-inline: gap();
 	}
 }

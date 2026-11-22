@@ -22,8 +22,14 @@
 	}
 }
 
-.tab-panel {
+.picker {
 	@media (--mobile) {
+		display: none;
+	}
+}
+
+.footer {
+	@media (--desktop) {
 		margin-block-start: gap(3);
 	}
 }

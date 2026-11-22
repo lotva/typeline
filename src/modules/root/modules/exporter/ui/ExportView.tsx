@@ -2,6 +2,7 @@ import { useComputed } from '@preact/signals'
 
 import type { EditorTabId } from '@/modules/root/modules/inspector'
 
+import { trackEvent, trackFailure } from '@/common/lib/analytics'
 import { merge } from '@/common/lib/merge'
 import { Button } from '@/common/ui/Button'
 import { sortLayoutFeatures } from '@/modules/engine'
@@ -218,8 +219,15 @@ function ExportContent({
 					</small>
 				}
 				language="css"
-				snippet="font-face"
 				title="Web font CSS"
+				onCopy={() => trackEvent('export-snippet-copied', { snippet: 'font-face' })}
+				onCopyError={(error) =>
+					trackFailure('export-copy', error, {
+						operation: 'export-copy',
+						snippet: 'font-face',
+						stage: 'clipboard-write',
+					})
+				}
 			>
 				{createFontFace({ codePoints, fontName, meta, variationAxes })}
 			</CodeBlock>
@@ -232,8 +240,15 @@ function ExportContent({
 
 			<CodeBlock
 				language="powershell"
-				snippet="fonttools"
 				title="Reproduce with FontTools CLI"
+				onCopy={() => trackEvent('export-snippet-copied', { snippet: 'fonttools' })}
+				onCopyError={(error) =>
+					trackFailure('export-copy', error, {
+						operation: 'export-copy',
+						snippet: 'fonttools',
+						stage: 'clipboard-write',
+					})
+				}
 			>
 				{createPyftsubsetCommand({
 					codePoints,
@@ -248,8 +263,15 @@ function ExportContent({
 			{codePoints.size > 0 && (
 				<CodeBlock
 					language="css"
-					snippet="unicode-range"
 					title="Unicode range"
+					onCopy={() => trackEvent('export-snippet-copied', { snippet: 'unicode-range' })}
+					onCopyError={(error) =>
+						trackFailure('export-copy', error, {
+							operation: 'export-copy',
+							snippet: 'unicode-range',
+							stage: 'clipboard-write',
+						})
+					}
 				>
 					{serializeUnicodeRange(codePoints)}
 				</CodeBlock>
@@ -269,7 +291,7 @@ export function ExportView({
 }) {
 	return (
 		<EditorWorkspace>
-			<EditorWorkspace.Sidebar>
+			<EditorWorkspace.Sidebar class={s.sidebar}>
 				<ExportSummary onEdit={onTabChange} />
 			</EditorWorkspace.Sidebar>
 			<EditorWorkspace.Content>

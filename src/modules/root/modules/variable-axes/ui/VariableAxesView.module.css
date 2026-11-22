@@ -1,4 +1,8 @@
 .sidebar {
 	display: grid;
-	gap: gap(2);
+	gap: gap(0.5);
+
+	@media (--desktop) {
+		gap: gap(2);
+	}
 }

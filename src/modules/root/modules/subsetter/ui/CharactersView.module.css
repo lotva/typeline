@@ -1,0 +1,5 @@
+.glyphs {
+	@media (--mobile) {
+		margin-block-start: gap(2.75);
+	}
+}

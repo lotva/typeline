@@ -1,5 +1,5 @@
 .overlay {
-	@mixin rounded var(--radius--lg);
+	@mixin rounded;
 
 	pointer-events: none;
 

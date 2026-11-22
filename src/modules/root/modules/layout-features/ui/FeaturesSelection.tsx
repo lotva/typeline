@@ -7,6 +7,7 @@ import { CheckboxOptionList } from '@/common/ui/CheckboxOptionList'
 import { sortLayoutFeatures, type LayoutFeature } from '@/modules/engine'
 import { workspaceStore } from '@/modules/root/model/workspace'
 import { SelectionActions } from '@/modules/root/ui/SelectionActions'
+import workspaceCard from '@/modules/root/ui/WorkspaceCard.module.css'
 
 import s from './FeaturesSelection.module.css'
 
@@ -58,8 +59,8 @@ export function FeaturesSelection() {
 
 	return (
 		<div class={s.sidebar}>
-			<fieldset class={s.section}>
-				<legend class={merge(s.legend, 'has-compensator')}>Features</legend>
+			<fieldset class={merge(s.section, workspaceCard.card)}>
+				<legend class={merge('has-compensator', workspaceCard.legend)}>Features</legend>
 
 				<CheckboxOptionList
 					class={s.features}
@@ -76,7 +77,7 @@ export function FeaturesSelection() {
 
 				<SelectionActions
 					allDisabled={allDisabled}
-					class="mt-1.75g"
+					class={s.actions}
 					clearDisabled={clearDisabled}
 					selectAllAriaLabel="Select all layout features"
 					clearAriaLabel="Clear selected layout features"

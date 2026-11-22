@@ -12,10 +12,16 @@
 	color: var(--color__foreground--muted);
 	word-spacing: -0.15em;
 
-	&:hover,
+	@media (--hover) {
+		&:hover {
+			border-color: var(--color__link-border);
+			transition-duration: 0s;
+		}
+	}
+
 	&:focus-visible {
 		border-color: var(--color__link-border);
-		transition: none;
+		transition-duration: 0s;
 	}
 
 	&._is-drag-over {
