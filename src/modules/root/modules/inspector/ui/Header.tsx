@@ -47,6 +47,17 @@ export function Header({
 	})
 	const availableTabs = tabs.value
 
+	const scrollTabIntoView = (tab: HTMLElement) => {
+		if (!matchMedia('(width < 640px)').matches) return
+
+		tab.scrollIntoView({
+			block: 'nearest',
+			inline: 'center',
+			container: 'nearest',
+			behavior: 'smooth',
+		} as ScrollIntoViewOptions)
+	}
+
 	const onTabKeyDown = (event: TargetedKeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
 		let nextIndex: number | undefined
 
@@ -70,7 +81,10 @@ export function Header({
 		onTabChange(availableTabs[nextIndex].id)
 
 		const nextTab = event.currentTarget.parentElement?.children.item(nextIndex)
-		if (nextTab instanceof HTMLButtonElement) nextTab.focus()
+
+		if (!(nextTab instanceof HTMLButtonElement)) return
+		nextTab.focus()
+		scrollTabIntoView(nextTab)
 	}
 
 	return (
@@ -104,7 +118,10 @@ export function Header({
 								aria-controls={getTabPanelId(tab.id)}
 								aria-selected={selected}
 								tabIndex={selected ? 0 : -1}
-								onClick={() => onTabChange(tab.id)}
+								onClick={(event) => {
+									onTabChange(tab.id)
+									scrollTabIntoView(event.currentTarget)
+								}}
 								onKeyDown={(event) => onTabKeyDown(event, index)}
 							>
 								{tab.label}

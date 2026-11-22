@@ -9,12 +9,15 @@ html {
 }
 
 :root {
-	--base-min: 15;
-	--base-max: 18;
+	--base-min: 14;
+	--base-max: 17;
 	--ratio-min: 1.5;
 	--ratio-max: 1.667;
+
 	--leading-min: 1.35;
 	--leading-max: 1.4;
+	--tracking-min: -0.015;
+	--tracking-max: 0;
 
 	--vw-min: 320;
 	--vw-max: 640;
@@ -27,6 +30,9 @@ html {
 	--base: calc(var(--base-min) + (var(--base-max) - var(--base-min)) * var(--progress));
 	--ratio: calc(var(--ratio-min) + (var(--ratio-max) - var(--ratio-min)) * var(--progress));
 	--leading: calc(var(--leading-min) + (var(--leading-max) - var(--leading-min)) * var(--progress));
+	--tracking: calc(
+		var(--tracking-min) + (var(--tracking-max) - var(--tracking-min)) * var(--progress)
+	);
 
 	--steps: 5;
 	--step: calc(1 / var(--steps));

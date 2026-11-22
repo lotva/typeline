@@ -37,26 +37,26 @@ export function FeatureCard({ feature }: { feature: LayoutFeature }) {
 	return (
 		<article class={merge(s.card, !isLocked && 'clickable-area')}>
 			<header class={s.heading}>
-				<div class={s.identity}>
-					<Checkbox
-						class={s.checkbox}
-						checked={checked}
-						disabled={isLocked}
-						id={`layout-feature-${feature.tag}`}
-						onChange={() => workspaceStore.layoutFeatures.toggle(feature.tag)}
-					/>
-					<h2 class={s.name}>
-						<label
-							class={merge(s.label, !isLocked && 'clickable-area-trigger')}
-							htmlFor={`layout-feature-${feature.tag}`}
-							title={title}
-						>
-							<span>{feature.name} </span>
-							<code class={s.tag}>{feature.tag}</code>
-						</label>
-					</h2>
-				</div>
-				<div class={s.metadata}>
+				<Checkbox
+					class={s.checkbox}
+					checked={checked}
+					disabled={isLocked}
+					id={`layout-feature-${feature.tag}`}
+					onChange={() => workspaceStore.layoutFeatures.toggle(feature.tag)}
+				/>
+
+				<h2 class={s.name}>
+					<label
+						class={merge(s.label, !isLocked && 'clickable-area-trigger')}
+						htmlFor={`layout-feature-${feature.tag}`}
+						title={title}
+					>
+						<span>{feature.name} </span>
+						<code class={s.tag}>{feature.tag}</code>
+					</label>
+				</h2>
+
+				<div class={merge(s.metadata, 'has-compensator')}>
 					{feature.context && <span>{feature.context.label}</span>}
 					<span class={s['default-state']}>
 						{isLocked

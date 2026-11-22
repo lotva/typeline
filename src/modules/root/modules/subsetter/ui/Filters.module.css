@@ -1,21 +1,28 @@
 .root {
 	display: grid;
-	row-gap: gap(2);
+	row-gap: gap(0.5);
 	align-content: start;
+
+	@media (--desktop) {
+		row-gap: gap(2);
+	}
 }
 
 .unicodes {
 	display: grid;
 	row-gap: gap(2);
-	margin-block-start: gap();
+
+	@media (--mobile) {
+		@mixin card;
+	}
+
+	@media (--desktop) {
+		margin-block-start: gap(0.5);
+	}
 }
 
 .fieldset {
 	display: grid;
-}
-
-.actions {
-	margin-block-start: gap(-0.5);
 }
 
 .unicode-range {
@@ -24,8 +31,11 @@
 
 .legend,
 .field-label {
-	font-size: var(--fs-s);
 	color: var(--color__foreground--muted);
+
+	@media (--desktop) {
+		font-size: var(--fs-s);
+	}
 }
 
 .preset-header {
@@ -35,34 +45,50 @@
 }
 
 .add-preset {
+	gap: gap(0.5);
 	font-size: var(--fs-s);
 
-	@media (hover: hover) {
+	@media (--hover) {
 		opacity: 0;
 
 		&:focus-visible,
 		.fieldset:hover & {
 			opacity: 1;
-			transition: none;
+			transition-duration: 0s;
 		}
 	}
 }
 
+.add-preset-text {
+	@media (--desktop) {
+		display: none;
+	}
+}
+
 .presets {
-	margin-block-start: gap(1.5);
+	margin-block-start: var(--checkbox-option-list-row-gap);
+	margin-block-end: max(gap(3), var(--checkbox-option-list-row-gap));
+
+	@media (--desktop) {
+		margin-block-end: var(--checkbox-option-list-row-gap);
+	}
 }
 
 .search-label {
 	position: relative;
 	display: block;
-	margin-block-start: gap();
+	margin-block-start: gap(1.5);
+
+	@media (--desktop) {
+		margin-block-start: gap();
+	}
 }
 
 .icon {
 	pointer-events: none;
 
 	position: absolute;
-	inset-block-start: 50%;
+	inset-block-start: calc(50% - var(--typography__surface-capital-compensator) / 2);
 	inset-inline-start: gap(0.75);
 	translate: 0 -50%;
 
@@ -78,9 +104,8 @@
 }
 
 .languages {
-	--checkbox-option-list-row-gap: gap(2.25);
-
-	margin-block-start: gap(1.5);
+	row-gap: max(var(--checkbox-option-list-row-gap), gap(2.25));
+	margin-block: var(--checkbox-option-list-row-gap) gap(0.5);
 }
 
 .note {
@@ -95,8 +120,8 @@
 	}
 
 	&._sub {
-		row-gap: gap(1.5);
-		margin-block-start: gap(1.5);
+		row-gap: var(--checkbox-option-list-row-gap);
+		margin-block-start: var(--checkbox-option-list-row-gap);
 	}
 }
 
@@ -136,4 +161,5 @@
 	);
 
 	display: block;
+	margin-block-start: var(--checkbox-option-list-row-gap);
 }

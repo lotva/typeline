@@ -47,12 +47,16 @@
 
 .grid {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(min(100%, gap(3.5)), 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, gap(4.25)), 1fr));
 	gap: gap(0.25);
+
+	@media (--desktop) {
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, gap(3.75)), 1fr));
+	}
 }
 
 .cell {
-	@mixin rounded;
+	@mixin rounded var(--radius--s);
 
 	cursor: pointer;
 
@@ -61,23 +65,31 @@
 	flex-direction: column;
 	gap: gap(0.9);
 
-	block-size: gap(5);
+	block-size: gap(5.5);
 	padding-block-start: gap(1);
 
 	color: var(--color__foreground--muted);
 
 	background-color: var(--color__control);
 
-	&:hover {
-		background-color: var(--color__control--hover);
+	@media (--desktop) {
+		block-size: gap(5);
+	}
+
+	@media (--hover) {
+		&:hover {
+			background-color: var(--color__control--hover);
+		}
 	}
 
 	&[class*='_is-highlighted'] {
 		color: var(--color__foreground);
-		background-color: var(--color__control--active);
+		background-color: var(--color__control--selected);
 
-		&:hover {
-			background-color: var(--color__control--active-hover);
+		@media (--hover) {
+			&:hover {
+				background-color: var(--color__control--selected-hover);
+			}
 		}
 	}
 
@@ -92,7 +104,7 @@
 	}
 
 	.root[class*='_is-dragging'] & {
-		transition: none;
+		transition-duration: 0s;
 	}
 }
 

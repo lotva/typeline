@@ -1,10 +1,18 @@
 .section {
 	display: grid;
-	gap: gap();
+	gap: gap(2);
+
+	@media (--desktop) {
+		gap: gap();
+	}
 }
 
 .caption {
-	font-size: var(--fs-s);
+	font-size: var(--fs);
 	font-weight: inherit;
 	color: var(--color__foreground--muted);
+
+	@media (--desktop) {
+		font-size: var(--fs-s);
+	}
 }

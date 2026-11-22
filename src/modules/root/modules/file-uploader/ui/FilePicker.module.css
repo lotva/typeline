@@ -7,15 +7,21 @@
 
 	padding: calc(gap(0.75) + var(--typography__surface-capital-compensator) - 1px) gapRelative(1.5)
 		calc(gap(0.75) - 1px);
-	border: 1px dashed var(--color__rule);
+	border: 1px dashed var(--color__control-border);
 
 	color: var(--color__foreground--muted);
 	word-spacing: -0.15em;
 
-	&:hover,
+	@media (--hover) {
+		&:hover {
+			border-color: var(--color__link-border);
+			transition-duration: 0s;
+		}
+	}
+
 	&:focus-visible {
 		border-color: var(--color__link-border);
-		transition: none;
+		transition-duration: 0s;
 	}
 
 	&._is-drag-over {

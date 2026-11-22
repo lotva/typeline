@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'preact/hooks'
 
 import { trackEvent } from '@/common/lib/analytics'
+import { merge } from '@/common/lib/merge'
 import { RangeField } from '@/common/ui/slider'
+import workspaceCard from '@/modules/root/ui/WorkspaceCard.module.css'
 
 import type { Axis } from '../lib/types'
 import type { VariationStore } from '../model/variation'
@@ -59,7 +61,7 @@ function AxisRange({ axis, variation }: { axis: Axis; variation: VariationStore 
 export function AxisRanges({ axes, variation }: { axes: Axis[]; variation: VariationStore }) {
 	return (
 		<section
-			class={section.section}
+			class={merge(section.section, workspaceCard.card)}
 			aria-labelledby="axis-ranges-heading"
 		>
 			<h2

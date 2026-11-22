@@ -1,18 +1,32 @@
 .checkbox {
-	@mixin rounded var(--radius--sm);
+	@mixin rounded var(--radius--xs);
 
 	position: relative;
 	inset-block-end: -0.15cap;
 
+	aspect-ratio: 1 / 1;
 	inline-size: 1.15cap;
-	block-size: 1.15cap;
 	margin-block: -1cap;
 	margin-inline: 0;
 
 	appearance: none;
-	background-color: light-dark(var(--color__control--active), var(--color__control));
-	outline: 1px solid var(--color__rule);
+	outline: 1px solid var(--color__control-border);
 	outline-offset: -1px;
+
+	@media (pointer: coarse) {
+		inset-block-end: -0.25cap;
+		inline-size: 1.5cap;
+	}
+
+	@media (--hover) {
+		&:hover:not(:disabled) {
+			background-color: var(--color__control);
+		}
+
+		&:checked:hover:not(:disabled) {
+			background-color: var(--color__primary--active);
+		}
+	}
 
 	&::before {
 		content: '';
@@ -42,13 +56,5 @@
 
 	&:disabled {
 		opacity: var(--color__disabled-state-opacity);
-	}
-
-	&:hover:not(:disabled) {
-		background-color: light-dark(var(--color__control--active-hover), var(--color__control--hover));
-	}
-
-	&:checked:hover:not(:disabled) {
-		background-color: var(--color__primary--active);
 	}
 }

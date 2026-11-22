@@ -1,4 +1,6 @@
 .textarea {
+	--textarea-padding-block: max(0px, calc((var(--typography__control-height) - 1lh - 2px) / 2));
+
 	resize: block;
 
 	overflow-block: auto;
@@ -6,7 +8,8 @@
 
 	field-sizing: content;
 	inline-size: 100%;
-	max-block-size: calc(6lh + 2 * var(--control-padding-block));
+	max-block-size: calc(6lh + 2 * var(--textarea-padding-block) + 2px);
+	padding-block: var(--textarea-padding-block);
 
 	overflow-wrap: break-word;
 }

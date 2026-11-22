@@ -1,3 +1,4 @@
+/* stylelint-disable no-invalid-position-declaration */
 /* stylelint-disable nesting-selector-no-missing-scoping-root */
 
 @define-mixin rounded $radius: var(--radius) {
@@ -10,28 +11,50 @@
 	}
 }
 
-@define-mixin surface__control {
+@define-mixin card {
+	--container-padding-inline: gap(2);
+	--color__control: var(--color__control-raised);
+	--color__control--hover: var(--color__control-raised--hover);
+	--color__control--active: var(--color__control-raised--active);
+
+	@mixin rounded var(--radius--l);
+
+	padding: gap(2.25) var(--container-padding-inline) gap(2);
+	background-color: var(--color__surface);
+
+	@media (--desktop) {
+		--container-padding-inline: gap(1.5);
+
+		padding: gap(1.5);
+	}
+}
+
+@define-mixin control {
 	color: var(--color__control-foreground);
 	background-color: var(--color__control);
 
-	&:hover {
-		background-color: var(--color__control--hover);
+	@media (--hover) {
+		&:hover {
+			background-color: var(--color__control--hover);
+		}
 	}
 
 	&:active {
 		background-color: var(--color__control--active);
 	}
-}
 
-@define-mixin surface__primary {
-	color: var(--color__primary-foreground);
-	background-color: var(--color__primary);
+	&[aria-pressed='true'] {
+		color: var(--color__primary-foreground);
+		background-color: var(--color__primary);
 
-	&:hover {
-		background-color: var(--color__primary--hover);
-	}
+		@media (--hover) {
+			&:hover {
+				background-color: var(--color__primary--hover);
+			}
+		}
 
-	&:active {
-		background-color: var(--color__primary--active);
+		&:active {
+			background-color: var(--color__primary--active);
+		}
 	}
 }

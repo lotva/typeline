@@ -127,7 +127,7 @@ test('creates a reproducible pyftsubset command', () => {
 			meta,
 			sourceName: "example's font.woff2",
 		}),
-		"pyftsubset 'example'\"'\"'s font.woff2' --output-file='example-subset.woff2' --flavor=woff2 --layout-features='liga,kern' --unicodes='U+41-42,U+44'",
+		"pyftsubset \\\n  'example'\"'\"'s font.woff2' \\\n  --output-file='example-subset.woff2' \\\n  --flavor=woff2 \\\n  --layout-features='liga,kern' \\\n  --unicodes='U+41-42,U+44'",
 	)
 })
 
@@ -140,7 +140,7 @@ test('exports only the selected layout features', () => {
 			selectedFeatures: new Set(['kern']),
 			sourceName: 'example.woff2',
 		}),
-		"pyftsubset 'example.woff2' --output-file='example-subset.woff2' --flavor=woff2 --layout-features='kern' --unicodes='U+41-42,U+44'",
+		"pyftsubset \\\n  'example.woff2' \\\n  --output-file='example-subset.woff2' \\\n  --flavor=woff2 \\\n  --layout-features='kern' \\\n  --unicodes='U+41-42,U+44'",
 	)
 
 	deepStrictEqual(
@@ -151,7 +151,7 @@ test('exports only the selected layout features', () => {
 			selectedFeatures: new Set(),
 			sourceName: 'example.woff2',
 		}),
-		"pyftsubset 'example.woff2' --output-file='example-subset.woff2' --flavor=woff2 --layout-features='' --unicodes='U+41-42,U+44'",
+		"pyftsubset \\\n  'example.woff2' \\\n  --output-file='example-subset.woff2' \\\n  --flavor=woff2 \\\n  --layout-features='' \\\n  --unicodes='U+41-42,U+44'",
 	)
 })
 
@@ -222,7 +222,7 @@ test('exports the selected axis range and its matching FontTools commands', () =
 	match(css, /font-weight: 500 600;/)
 	deepStrictEqual(
 		command,
-		"fonttools varLib.instancer 'example.woff2' 'wght=500:500:600' -o 'example-subset-axes.woff2' && pyftsubset 'example-subset-axes.woff2' --output-file='example-subset.woff2' --flavor=woff2 --layout-features='liga,kern' --unicodes='U+41-42,U+44'",
+		"fonttools varLib.instancer \\\n  'example.woff2' \\\n  'wght=500:500:600' \\\n  -o 'example-subset-axes.woff2' && \\\npyftsubset \\\n  'example-subset-axes.woff2' \\\n  --output-file='example-subset.woff2' \\\n  --flavor=woff2 \\\n  --layout-features='liga,kern' \\\n  --unicodes='U+41-42,U+44'",
 	)
 
 	const pinned = createFontFace({

@@ -7,13 +7,19 @@ import { useFilePicker } from '../lib/useFilePicker'
 import s from './FilePicker.module.css'
 import { FontFileInput } from './FontFileInput'
 
-export function FilePicker({ dragAndDrop }: { dragAndDrop: DragAndDropController }) {
+export function FilePicker({
+	class: className,
+	dragAndDrop,
+}: {
+	class?: string
+	dragAndDrop: DragAndDropController
+}) {
 	const filePicker = useFilePicker()
 
 	return (
 		<>
 			<button
-				class={merge(s.button, dragAndDrop.zoneDragOver.value && s['_is-drag-over'])}
+				class={merge(s.button, dragAndDrop.zoneDragOver.value && s['_is-drag-over'], className)}
 				type="button"
 				aria-label="Choose another file"
 				aria-busy={workspaceStore.isAnalyzing.value || undefined}

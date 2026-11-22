@@ -16,6 +16,6 @@
 	flex-shrink: 0;
 
 	[class*='_is-dragging'] & {
-		transition: none;
+		transition-duration: 0s;
 	}
 }

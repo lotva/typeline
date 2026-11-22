@@ -2,7 +2,7 @@
 	--syntax-background: var(--color__surface);
 	--syntax-foreground: var(--color__foreground);
 
-	@mixin rounded var(--radius--lg);
+	@mixin card;
 
 	overflow: clip;
 	display: grid;
@@ -12,7 +12,10 @@
 
 	color: var(--syntax-foreground);
 
-	background-color: var(--syntax-background);
+	&:has(.pre:focus-visible) {
+		outline: var(--typography__outline-thickness) solid var(--color__outline);
+		outline-offset: var(--typography__outline-thickness);
+	}
 }
 
 .header {
@@ -21,10 +24,14 @@
 	align-items: baseline;
 	justify-content: space-between;
 
-	margin-inline: gap(1.5);
-	padding-block: gap(1.5) gap(1);
+	@media (--mobile) {
+		padding-block-end: calc(var(--gap) * 2);
+		border-block-end: 1px solid var(--color__rule);
+	}
 
-	font-size: var(--fs-s);
+	@media (--desktop) {
+		font-size: var(--fs-s);
+	}
 }
 
 .title {
@@ -32,43 +39,44 @@
 }
 
 .pre {
+	scrollbar-width: none;
+
 	min-inline-size: 0;
-	padding: gap(1.5) gap(1.5) gap(2.25);
+	margin-block-start: gap(0.5);
+	margin-block-end: gap(-2);
+	margin-inline: calc(var(--container-padding-inline) * -1);
+	padding: gap(2) var(--container-padding-inline) gap(2.5);
+
 	line-height: var(--typography__leading--loose);
-	background-color: var(--color__surface);
+
+	mask-image: linear-gradient(
+		90deg,
+		transparent 0,
+		#00000040 gap(1),
+		#000 calc(var(--container-padding-inline) + gap(0.25)),
+		#000 calc(100% - var(--container-padding-inline) - gap(0.25)),
+		#00000040 calc(100% - gap(1)),
+		transparent
+	);
+
+	code {
+		white-space: pre;
+	}
 
 	&:has(+ .footer) {
-		padding-block-end: gap(3);
+		padding-block-end: gap(1);
+
+		@media (--desktop) {
+			padding-block-end: gap(1.5);
+		}
 	}
 }
 
 .footer {
 	min-inline-size: 0;
-	padding: 0 gap(1.5) gap(1.5);
+	margin-block-start: gap(3.5);
 }
 
 .copy {
-	@mixin rounded;
-
-	position: relative;
-
 	flex-shrink: 0;
-
-	margin-block: gap(-0.5);
-	margin-inline-end: gap(-0.5);
-	padding: gap(0.5);
-
-	color: var(--color__foreground--muted);
-	word-spacing: -0.25em;
-
-	&::before {
-		content: '';
-		position: absolute;
-		inset: gap(-1.5);
-	}
-
-	&:hover,
-	&:focus-visible {
-		color: var(--color__foreground);
-	}
 }

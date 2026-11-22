@@ -1,28 +1,24 @@
 .card {
-	@mixin rounded var(--radius--lg);
+	@mixin card;
 
+	overflow: clip;
 	display: grid;
-	row-gap: gap(3);
-	padding: gap(1.5) gap(1.5) gap(2);
-	background-color: var(--color__surface);
+	row-gap: gap(4);
+	padding-block-end: gap(2.5);
 }
 
 .heading {
-	display: flex;
-	gap: gap();
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: gap(1.25) gap(1);
 	align-items: baseline;
-	justify-content: space-between;
 
-	min-inline-size: 0;
-
-	font-size: var(--fs-s);
-}
-
-.identity {
-	display: flex;
-	gap: gap(0.75);
-	align-items: baseline;
-	min-inline-size: 0;
+	@media (--desktop) {
+		display: flex;
+		gap: gap();
+		align-items: baseline;
+		font-size: var(--fs-s);
+	}
 }
 
 .checkbox {
@@ -49,9 +45,14 @@
 
 .metadata {
 	display: flex;
+	grid-column: 2;
 	flex-shrink: 0;
 	gap: gap();
 	align-items: baseline;
+
+	@media (--desktop) {
+		margin-inline-start: auto;
+	}
 }
 
 .default-state {

@@ -1,5 +1,5 @@
 .drop-zone {
-	@mixin rounded var(--radius--lg);
+	@mixin rounded var(--radius--l);
 
 	cursor: copy;
 
@@ -12,7 +12,7 @@
 
 	inline-size: 100%;
 	max-inline-size: 70em;
-	min-block-size: min(50vb, 30em);
+	min-block-size: min(45vb, 30em);
 	padding-inline: gap();
 	border: 1px dashed var(--color__rule);
 
@@ -21,11 +21,13 @@
 		opacity var(--animation__duration) var(--animation__ease);
 
 	@supports selector(:has(select:open)) {
-		&:not(:has(select:open)) {
-			&:hover,
-			&:has(.button:hover) {
-				border-color: var(--color__link-border);
-				transition: none;
+		@media (--hover) {
+			&:not(:has(select:open)) {
+				&:hover,
+				&:has(.button:hover) {
+					border-color: var(--color__link-border);
+					transition-duration: 0s;
+				}
 			}
 		}
 	}
@@ -34,16 +36,18 @@
 		grid-auto-flow: column;
 	}
 
-	&._is-analyzing {
-		opacity: var(--color__disabled-state-opacity);
+	@media (--hover) {
+		&:not(._is-analyzing) {
+			&:hover,
+			&:has(.button:hover) {
+				border-color: var(--color__link-border);
+				transition-duration: 0s;
+			}
+		}
 	}
 
-	&:not(._is-analyzing) {
-		&:hover,
-		&:has(.button:hover) {
-			border-color: var(--color__link-border);
-			transition: none;
-		}
+	&._is-analyzing {
+		opacity: var(--color__disabled-state-opacity);
 	}
 
 	&._is-drag-over {
@@ -63,6 +67,32 @@
 
 .button {
 	cursor: copy;
+}
+
+.spinner {
+	position: absolute;
+	inset-block-start: gap(1.5);
+	inset-inline-end: gap(1.5);
+
+	block-size: 0.85ex;
+
+	opacity: 0;
+
+	transition: opacity var(--animation__duration--fast) var(--animation__ease-out);
+
+	&._is-visible {
+		opacity: 1;
+
+		@media (prefers-reduced-motion: no-preference) {
+			animation: drop-zone-spinner-rotation 1s linear infinite;
+		}
+	}
+}
+
+@keyframes drop-zone-spinner-rotation {
+	to {
+		transform: rotate(1turn);
+	}
 }
 
 .hint {

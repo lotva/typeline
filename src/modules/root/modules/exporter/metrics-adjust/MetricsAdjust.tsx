@@ -133,8 +133,15 @@ export function MetricsAdjust({
 		<CodeBlock
 			footer={<MetricPicker metric={metric} />}
 			language="css"
-			snippet="font-metrics"
 			title="Reduce layout shift with fallback metrics"
+			onCopy={() => trackEvent('export-snippet-copied', { snippet: 'font-metrics' })}
+			onCopyError={(error) =>
+				trackFailure('export-copy', error, {
+					operation: 'export-copy',
+					snippet: 'font-metrics',
+					stage: 'clipboard-write',
+				})
+			}
 		>
 			{output.value}
 		</CodeBlock>

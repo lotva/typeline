@@ -1,5 +1,5 @@
 .toast {
-	@mixin rounded var(--radius--lg);
+	@mixin rounded;
 
 	pointer-events: none;
 
@@ -84,7 +84,7 @@
 }
 
 .dismiss {
-	@mixin rounded var(--radius--sm);
+	@mixin rounded var(--radius--xs);
 
 	flex-shrink: 0;
 
@@ -94,12 +94,14 @@
 
 	font-weight: var(--typography__font-weight--strong);
 
-	&:hover,
-	&:focus-visible {
-		border-color: currentColor;
+	@media (--hover) {
+		&:hover {
+			border-color: currentColor;
+		}
 	}
 
 	&:focus-visible {
+		border-color: currentColor;
 		outline-color: currentColor;
 	}
 }

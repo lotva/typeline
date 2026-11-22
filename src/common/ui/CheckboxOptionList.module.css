@@ -1,7 +1,17 @@
 .list {
+	--checkbox-option-list-row-gap: gap(2.5);
+
 	display: grid;
-	row-gap: var(--checkbox-option-list-row-gap, gap(1.5));
+	row-gap: var(--checkbox-option-list-row-gap);
 	min-inline-size: 0;
+
+	@media (--desktop) {
+		--checkbox-option-list-row-gap: gap(1.5);
+	}
+
+	@media (--desktop) and (pointer: coarse) {
+		--checkbox-option-list-row-gap: gap(2);
+	}
 
 	&[data-columns='3'] {
 		grid-auto-flow: column;

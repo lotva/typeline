@@ -78,13 +78,13 @@ function CombinedPreview({
 			fontFamily={fontFamily}
 			settings={settings}
 			text={text}
-			title="Preview"
+			title="All axes"
 		>
 			<Slider
 				class={s.slider}
 				disabled={fixed}
 				formatValue={(value) => `${value}%`}
-				label="Across all axes"
+				label="Preview"
 				readout
 				value={position.value}
 				onChange={(next) => {

@@ -1,17 +1,55 @@
-.button {
-	@mixin rounded;
+/* stylelint-disable nesting-selector-no-missing-scoping-root */
 
-	padding: calc(gap(1.25) + var(--typography__surface-capital-compensator)) gap(1.5) gap(1.25)
-		gap(1.5);
+@define-mixin inline {
+	--button-color: transparent;
+	--button-color--hover: transparent;
+	--button-color--active: transparent;
+	--button-color--disabled: transparent;
+
+	position: relative;
+
+	flex-shrink: 0;
+
+	min-block-size: 0;
+	padding: 0;
+
+	color: var(--color__foreground--muted);
+
+	@media (--hover) {
+		&:not(:disabled):hover {
+			color: var(--color__foreground);
+		}
+	}
+
+	&:not(:disabled):focus-visible {
+		color: var(--color__foreground);
+	}
+
+	&::before {
+		content: '';
+		position: absolute;
+		inset: gap(-1.5);
+	}
+}
+
+.button {
+	@mixin rounded 100vi;
+
+	padding-block-start: var(--typography__surface-capital-compensator);
 	color: var(--button-color-foreground);
 	word-spacing: -0.15em;
 	background-color: var(--button-color);
 
 	@media (--desktop) {
-		padding-block: calc(gap() + var(--typography__surface-capital-compensator)) gap();
+		@mixin rounded;
 	}
 
-	&:hover,
+	@media (--hover) {
+		&:hover {
+			background-color: var(--button-color--hover);
+		}
+	}
+
 	&:focus-visible {
 		background-color: var(--button-color--hover);
 	}
@@ -32,8 +70,27 @@
 		background-color: var(--button-color);
 	}
 
-	&._compensate-icon {
-		padding-inline-start: gap();
+	&._block-bleed {
+		margin-block: gap(-3);
+	}
+
+	&._size-s {
+		min-block-size: var(--typography__control-height--s);
+		padding-inline: gap(1);
+		font-size: var(--fs-s);
+
+		&._compensate-icon {
+			padding-inline-start: gap(0.5);
+		}
+	}
+
+	&._size-m {
+		min-block-size: var(--typography__control-height);
+		padding-inline: gap(1.75);
+
+		&._compensate-icon {
+			padding-inline-start: gap(1.25);
+		}
 	}
 
 	&._color-primary {
@@ -53,24 +110,12 @@
 	}
 
 	&._inline {
-		--button-color: transparent;
-		--button-color--hover: transparent;
-		--button-color--active: transparent;
-		--button-color--disabled: transparent;
+		@mixin inline;
+	}
 
-		position: relative;
-		flex-shrink: 0;
-		padding: 0;
-		color: var(--color__foreground--muted);
-
-		&:not(:disabled):is(:hover, :focus-visible) {
-			color: var(--color__foreground);
-		}
-
-		&::before {
-			content: '';
-			position: absolute;
-			inset: gap(-1.5);
+	&._inline-on-desktop {
+		@media (--desktop) {
+			@mixin inline;
 		}
 	}
 }

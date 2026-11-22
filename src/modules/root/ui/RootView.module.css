@@ -2,4 +2,9 @@
 	--header-height: gap(6);
 	--footer-height: gap(5.5);
 	--additional-scroll-padding: var(--gap);
+
+	@media (--mobile) {
+		--header-height: gap(10);
+		--footer-height: calc(6.5rem + max(gap(), env(safe-area-inset-bottom, 0px)));
+	}
 }

@@ -1,3 +1,9 @@
+.sidebar {
+	@media (--mobile) {
+		order: 1;
+	}
+}
+
 .summary,
 .blocks {
 	display: grid;
@@ -7,12 +13,7 @@
 }
 
 .empty {
-	--color__control: var(--color__background);
-
-	@mixin rounded var(--radius--lg);
-
-	padding: gap(1.5) gap(1.5) gap(2.25);
-	background-color: var(--color__surface);
+	@mixin card;
 }
 
 .title {
@@ -25,6 +26,7 @@
 }
 
 .action {
+	display: block;
 	justify-self: start;
 	margin-block-start: gap(2);
 }
@@ -36,7 +38,9 @@
 	margin-block: gap(-2) gap(-1.5);
 	padding-block: gap(2);
 
+	line-height: var(--typography__leading--loose);
 	color: var(--color__foreground--muted);
+	text-wrap: balance;
 }
 
 .hint-link {
@@ -45,8 +49,12 @@
 
 .values {
 	display: grid;
-	row-gap: gap(1.25);
+	row-gap: gap(2);
 	overflow-wrap: anywhere;
+
+	@media (--desktop) {
+		row-gap: gap(1.25);
+	}
 
 	&[data-columns='3'] {
 		grid-auto-flow: column;
@@ -57,16 +65,17 @@
 }
 
 .card {
-	@mixin rounded var(--radius--lg);
+	@mixin card;
 
 	display: grid;
-	row-gap: gap(1.25);
+	row-gap: gap(2.5);
+	padding-block-end: gap(2.5);
 
-	padding: gap(1.25) gap() gap(1.75);
-
-	font-size: var(--fs-s);
-
-	background-color: var(--color__surface);
+	@media (--desktop) {
+		row-gap: gap(1.25);
+		padding-block-end: gap(1.75);
+		font-size: var(--fs-s);
+	}
 }
 
 .card-header {
@@ -77,8 +86,7 @@
 }
 
 .legend {
-	font-size: var(--fs-s);
-	font-weight: inherit;
+	font: inherit;
 	color: var(--color__foreground--muted);
 }
 
@@ -90,11 +98,16 @@
 }
 
 .edit {
-	@mixin rounded;
+	@mixin rounded var(--radius--s);
 
 	color: var(--color__foreground--muted);
 
-	&:hover,
+	@media (--hover) {
+		&:hover {
+			color: var(--color__foreground);
+		}
+	}
+
 	&:focus-visible {
 		color: var(--color__foreground);
 	}

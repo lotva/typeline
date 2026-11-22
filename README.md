@@ -11,7 +11,7 @@ Typeline subsets and optimizes web fonts in the browser. Drop in a TTF, OTF, or 
 [Open Typeline](https://typeline.lotva.ru/)
 
 <a href="https://typeline.lotva.ru/">
-	<img width="3648" height="2156" alt="Typeline interface" src="./.github/assets/preview.webp">
+	<img width="3192" height="1900" alt="Typeline interface" src="./.github/assets/preview.png">
 </a>
 
 ## Why subset fonts

@@ -3,7 +3,8 @@ import { useEffect, useRef } from 'preact/hooks'
 
 import { Button } from '@/common/ui/Button'
 import { Crossfade } from '@/common/ui/Crossfade'
-import { generatorStore, workspaceStore } from '@/modules/root/model/workspace'
+import { formatFilesize } from '@/modules/root/lib/format'
+import { generatorStore, selectionStore, workspaceStore } from '@/modules/root/model/workspace'
 
 import s from './Footer.module.css'
 
@@ -16,6 +17,16 @@ export function DownloadAction({
 	const ariaDisabled = useComputed(
 		() => !generatorStore.result.value || generatorStore.isGenerating.value,
 	)
+	const lastBuiltSize = useRef<number | null>(null)
+	const isSelectionEmpty = selectionStore.activeCodePoints.value.size === 0
+
+	if (isSelectionEmpty) {
+		lastBuiltSize.current = null
+	} else if (!isGeneratingDelayed.value && generatorStore.result.value) {
+		lastBuiltSize.current = generatorStore.resultSize.value
+	}
+
+	const fileSize = formatFilesize(lastBuiltSize.current ?? generatorStore.sourceSize.value)
 
 	useEffect(function handleKeyboardShortcut() {
 		const handler = (e: KeyboardEvent) => {
@@ -70,6 +81,14 @@ export function DownloadAction({
 					</span>
 				)}
 			</Crossfade>
+			{generatorStore.sourceSize.value > 0 && (
+				<span class={s['action-size']}>
+					{' · '}
+					<Crossfade contentKey={`${fileSize.value} ${fileSize.unit}`}>
+						{fileSize.value} {fileSize.unit}
+					</Crossfade>
+				</span>
+			)}
 		</Button>
 	)
 }
