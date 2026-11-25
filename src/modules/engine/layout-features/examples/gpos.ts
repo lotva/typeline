@@ -1,20 +1,19 @@
-import type { CmapTable, LayoutLookup } from 'lib-font'
+import type { LayoutLookup } from 'lib-font'
 
+import { MAX_LOOKUP_EXAMPLES } from '../config/limits'
 import {
-	addGlyphContext,
-	classOfGlyph,
-	glyphsFromCmap,
+	glyphIdsFromCharacters,
+	type GlyphCharacterMap,
 	mappedCharacters,
-	readClassDefinition,
-	readCoverage,
 	unicodeForGlyph,
-} from './readers'
+} from './cmap-characters'
+import { addGlyphContext } from './context'
+import { classOfGlyph, readClassDefinition, readCoverage } from './opentype-readers'
 
 export function collectGposExamples(
 	lookup: LayoutLookup,
 	index: number,
-	cmap: CmapTable | null | undefined,
-	cache: Map<number, string | null>,
+	cache: GlyphCharacterMap,
 	examples: Set<string>,
 ) {
 	const data = lookup.parser?.data
@@ -39,22 +38,30 @@ export function collectGposExamples(
 	}
 
 	if (type === 2) {
-		collectPairExamples(start, format, data, cmap, cache, examples)
+		collectPairExamples(start, format, data, cache, examples)
 		return
 	}
 
 	if (type === 4) {
-		collectMarkToBaseExamples(start, format, data, cmap, cache, examples)
+		collectMarkToBaseExamples(start, format, data, cache, examples)
 		return
 	}
 
-	if (type === 5 || type === 6) return
+	if (type === 5) {
+		collectMarkToLigatureExamples(start, format, data, cache, examples)
+		return
+	}
+
+	if (type === 6) {
+		collectMarkToMarkExamples(start, format, data, cache, examples)
+		return
+	}
 
 	const coverageOffset = data.getUint16(start + 2)
 	const glyphIds = readCoverage(data, start + coverageOffset)
-	for (const character of mappedCharacters(glyphIds, cmap, cache)) {
+	for (const character of mappedCharacters(glyphIds, cache)) {
 		examples.add(character)
-		if (examples.size >= 32) return
+		if (examples.size >= MAX_LOOKUP_EXAMPLES) return
 	}
 }
 
@@ -62,8 +69,7 @@ function collectPairExamples(
 	start: number,
 	format: number,
 	data: DataView,
-	cmap: CmapTable | null | undefined,
-	cache: Map<number, string | null>,
+	cache: GlyphCharacterMap,
 	examples: Set<string>,
 ) {
 	const coverage = readCoverage(data, start + data.getUint16(start + 2))
@@ -92,9 +98,9 @@ function collectPairExamples(
 					valueRecordHasAdjustment(data, value1, valueFormat1) ||
 					valueRecordHasAdjustment(data, value2, valueFormat2)
 				) {
-					addGlyphContext([coverage[setIndex], secondGlyph], cmap, cache, examples)
+					addGlyphContext([coverage[setIndex], secondGlyph], cache, examples)
 				}
-				if (examples.size >= 32) return
+				if (examples.size >= MAX_LOOKUP_EXAMPLES) return
 			}
 		}
 
@@ -110,9 +116,11 @@ function collectPairExamples(
 	const classRecords = start + 16
 	const glyphsByClass = new Map<number, number>()
 
-	for (const glyphId of glyphsFromCmap(cmap)) {
+	for (const glyphId of glyphIdsFromCharacters(cache)) {
 		const classId = classOfGlyph(class2, glyphId)
-		if (!glyphsByClass.has(classId)) glyphsByClass.set(classId, glyphId)
+		if (classId >= class2Count || glyphsByClass.has(classId)) continue
+		glyphsByClass.set(classId, glyphId)
+		if (glyphsByClass.size === class2Count) break
 	}
 
 	for (const firstGlyph of coverage) {
@@ -132,8 +140,8 @@ function collectPairExamples(
 				continue
 			}
 
-			addGlyphContext([firstGlyph, secondGlyph], cmap, cache, examples)
-			if (examples.size >= 32) return
+			addGlyphContext([firstGlyph, secondGlyph], cache, examples)
+			if (examples.size >= MAX_LOOKUP_EXAMPLES) return
 		}
 	}
 }
@@ -163,8 +171,7 @@ function collectMarkToBaseExamples(
 	start: number,
 	format: number,
 	data: DataView,
-	cmap: CmapTable | null | undefined,
-	cache: Map<number, string | null>,
+	cache: GlyphCharacterMap,
 	examples: Set<string>,
 ) {
 	if (format !== 1) return
@@ -183,7 +190,7 @@ function collectMarkToBaseExamples(
 		const markAnchorOffset = data.getUint16(markRecord + 2)
 		if (markClass >= classCount || markAnchorOffset === 0) continue
 
-		const markCharacter = unicodeForGlyph(cmap, marks[markIndex], cache)
+		const markCharacter = unicodeForGlyph(marks[markIndex], cache)
 		if (!markCharacter || !/\p{M}/u.test(markCharacter)) continue
 
 		for (let baseIndex = 0; baseIndex < baseCount; baseIndex++) {
@@ -191,11 +198,94 @@ function collectMarkToBaseExamples(
 			const baseAnchorOffset = data.getUint16(baseRecord + markClass * 2)
 			if (baseAnchorOffset === 0) continue
 
-			const baseCharacter = unicodeForGlyph(cmap, bases[baseIndex], cache)
+			const baseCharacter = unicodeForGlyph(bases[baseIndex], cache)
 			if (!baseCharacter || /\p{M}/u.test(baseCharacter)) continue
 
 			examples.add(`${baseCharacter}${markCharacter}`)
-			if (examples.size >= 32) return
+			if (examples.size >= MAX_LOOKUP_EXAMPLES) return
+		}
+	}
+}
+
+function collectMarkToLigatureExamples(
+	start: number,
+	format: number,
+	data: DataView,
+	cache: GlyphCharacterMap,
+	examples: Set<string>,
+) {
+	if (format !== 1) return
+
+	const marks = readCoverage(data, start + data.getUint16(start + 2))
+	const ligatures = readCoverage(data, start + data.getUint16(start + 4))
+	const classCount = data.getUint16(start + 6)
+	const markArray = start + data.getUint16(start + 8)
+	const ligatureArray = start + data.getUint16(start + 10)
+	const markCount = Math.min(data.getUint16(markArray), marks.length)
+	const ligatureCount = Math.min(data.getUint16(ligatureArray), ligatures.length)
+
+	for (let markIndex = 0; markIndex < markCount; markIndex++) {
+		const record = markArray + 2 + markIndex * 4
+		const markClass = data.getUint16(record)
+		if (markClass >= classCount || data.getUint16(record + 2) === 0) continue
+
+		const markCharacter = unicodeForGlyph(marks[markIndex], cache)
+		if (!markCharacter || !/\p{M}/u.test(markCharacter)) continue
+
+		for (let ligatureIndex = 0; ligatureIndex < ligatureCount; ligatureIndex++) {
+			const attachOffset = data.getUint16(ligatureArray + 2 + ligatureIndex * 2)
+			if (attachOffset === 0) continue
+
+			const attach = ligatureArray + attachOffset
+			const componentCount = data.getUint16(attach)
+			const ligatureCharacter = unicodeForGlyph(ligatures[ligatureIndex], cache)
+			if (!ligatureCharacter) continue
+
+			for (let component = 0; component < componentCount; component++) {
+				const componentRecord = attach + 2 + component * classCount * 2
+				if (data.getUint16(componentRecord + markClass * 2) === 0) continue
+
+				examples.add(`${ligatureCharacter}${markCharacter}`)
+				if (examples.size >= MAX_LOOKUP_EXAMPLES) return
+			}
+		}
+	}
+}
+
+function collectMarkToMarkExamples(
+	start: number,
+	format: number,
+	data: DataView,
+	cache: GlyphCharacterMap,
+	examples: Set<string>,
+) {
+	if (format !== 1) return
+
+	const mark1 = readCoverage(data, start + data.getUint16(start + 2))
+	const mark2 = readCoverage(data, start + data.getUint16(start + 4))
+	const classCount = data.getUint16(start + 6)
+	const mark1Array = start + data.getUint16(start + 8)
+	const mark2Array = start + data.getUint16(start + 10)
+	const mark1Count = Math.min(data.getUint16(mark1Array), mark1.length)
+	const mark2Count = Math.min(data.getUint16(mark2Array), mark2.length)
+
+	for (let mark1Index = 0; mark1Index < mark1Count; mark1Index++) {
+		const record = mark1Array + 2 + mark1Index * 4
+		const markClass = data.getUint16(record)
+		if (markClass >= classCount || data.getUint16(record + 2) === 0) continue
+
+		const mark1Character = unicodeForGlyph(mark1[mark1Index], cache)
+		if (!mark1Character || !/\p{M}/u.test(mark1Character)) continue
+
+		for (let mark2Index = 0; mark2Index < mark2Count; mark2Index++) {
+			const record = mark2Array + 2 + mark2Index * classCount * 2
+			if (data.getUint16(record + markClass * 2) === 0) continue
+
+			const mark2Character = unicodeForGlyph(mark2[mark2Index], cache)
+			if (!mark2Character || !/\p{M}/u.test(mark2Character)) continue
+
+			examples.add(`${mark2Character}${mark1Character}`)
+			if (examples.size >= MAX_LOOKUP_EXAMPLES) return
 		}
 	}
 }

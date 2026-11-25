@@ -25,8 +25,7 @@
 	justify-content: space-between;
 
 	@media (--mobile) {
-		padding-block-end: calc(var(--gap) * 2);
-		border-block-end: 1px solid var(--color__rule);
+		padding-block-end: gap(0.75);
 	}
 
 	@media (--desktop) {

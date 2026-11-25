@@ -1,6 +1,14 @@
-import type { LayoutScriptTable, LayoutTable } from 'lib-font'
+import type { LayoutFeatureLookupTable, LayoutScriptTable, LayoutTable } from 'lib-font'
 
-import type { FeatureUsage } from './types'
+export type FeatureUsage = {
+	table: LayoutFeatureLookupTable
+	tableName: 'GSUB' | 'GPOS'
+	script: string
+	language: string
+	priority: number
+	lookups: number[]
+	required: boolean
+}
 
 const BCP47_LANGUAGES: Record<string, string> = {
 	'ARA ': 'ar',

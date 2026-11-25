@@ -5,6 +5,7 @@ import type { FontData } from '../src/modules/corpus/types'
 import type { FontMeta } from '../src/modules/engine'
 
 import { WorkspaceModel } from '../src/modules/root/model/workspace'
+import { waitFor } from './helpers/wait-for.ts'
 import './silence-console-error.ts'
 
 const fontDataFixture: FontData = {
@@ -54,16 +55,6 @@ function idleTransformer() {
 
 function fileFromBytes(name: string, bytes = new Uint8Array([0, 1, 0, 0])) {
 	return new File([bytes], name, { type: 'font/ttf' })
-}
-
-function waitFor(predicate: () => boolean) {
-	return new Promise<void>((resolve) => {
-		const tick = () => {
-			if (predicate()) resolve()
-			else queueMicrotask(tick)
-		}
-		tick()
-	})
 }
 
 function fontDataFor(codePoint: number): FontData {
@@ -118,7 +109,7 @@ test('opens a font and prepares a subset', async () => {
 	})
 
 	await workspace.processFile(fileFromBytes('family.ttf'), 'file-picker')
-	await waitFor(() => workspace.generator.result.value !== null)
+	await waitFor(() => workspace.generator.result.value !== null, 'the initial subset result')
 
 	deepStrictEqual(workspace.failure.value, null)
 	deepStrictEqual(workspace.fontMeta.value, fontMetaFixture)
@@ -151,14 +142,14 @@ test('regenerates the subset when a variable axis is constrained', async () => {
 	})
 
 	await workspace.processFile(fileFromBytes('variable.ttf'), 'file-picker')
-	await waitFor(() => received.length === 1)
+	await waitFor(() => received.length === 1, 'the initial variable-font subset')
 	workspace.variation.setRange('wght', [500, 600])
-	await waitFor(() => received.length === 2)
+	await waitFor(() => received.length === 2, 'the constrained-axis subset')
 	deepStrictEqual(received[1], { wght: { default: 500, max: 600, min: 500 } })
 
 	const beforePin = received.length
 	workspace.variation.setRange('wght', [550, 550])
-	await waitFor(() => received.length === beforePin + 1)
+	await waitFor(() => received.length === beforePin + 1, 'the single-value axis subset')
 	deepStrictEqual(received.at(-1), { wght: 550 })
 })
 

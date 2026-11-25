@@ -5,16 +5,7 @@ import { test } from 'node:test'
 import type { FailureCode } from '../src/modules/root/model/failure'
 
 import { GeneratorModel } from '../src/modules/root/model/generator'
-
-function waitFor(predicate: () => boolean) {
-	return new Promise<void>((resolve) => {
-		const tick = () => {
-			if (predicate()) resolve()
-			else queueMicrotask(tick)
-		}
-		tick()
-	})
-}
+import { waitFor } from './helpers/wait-for.ts'
 
 test('removes the previous download when rebuilding fails', async () => {
 	const failures: FailureCode[] = []
@@ -57,18 +48,18 @@ test('removes the previous download when rebuilding fails', async () => {
 		},
 	)
 
-	await waitFor(() => resolveFirst !== undefined)
+	await waitFor(() => resolveFirst !== undefined, 'the first transform to start')
 	resolveFirst?.(new Uint8Array([1, 2, 3]))
-	await waitFor(() => generator.result.value !== null)
+	await waitFor(() => generator.result.value !== null, 'the first subset result')
 
 	deepStrictEqual([...generator.result.value!], [1, 2, 3])
 
 	codePoints.value = new Set([0x42])
-	await waitFor(() => rejectSecond !== undefined)
+	await waitFor(() => rejectSecond !== undefined, 'the rebuild transform to start')
 
 	rejectSecond?.(new Error('HarfBuzz: Subsetting failed'))
 	await reportedGate
-	await waitFor(() => !generator.isGenerating.value)
+	await waitFor(() => !generator.isGenerating.value, 'the failed rebuild to finish')
 
 	deepStrictEqual(failures, ['subsetting'])
 	deepStrictEqual(generator.result.value, null)
@@ -102,15 +93,15 @@ test('keeps the latest subset when selection changes during generation', async (
 			},
 		},
 	)
-	await waitFor(() => pending.length === 1)
+	await waitFor(() => pending.length === 1, 'the first transform to start')
 	deepStrictEqual(generator.isGenerating.value, true)
 
 	codePoints.value = new Set([0x42])
-	await waitFor(() => pending.length === 2)
+	await waitFor(() => pending.length === 2, 'the second transform to start')
 
 	pending[0].reject(new Error('Worker was terminated'))
 	pending[1].resolve(new Uint8Array([0x42]))
-	await waitFor(() => generator.result.value !== null)
+	await waitFor(() => generator.result.value !== null, 'the latest subset result')
 
 	deepStrictEqual(
 		pending.map((process) => process.codePoints),
@@ -146,11 +137,11 @@ test('keeps the previous result when the worker terminates during a rebuild', as
 		},
 	)
 
-	await waitFor(() => generator.result.value !== null)
+	await waitFor(() => generator.result.value !== null, 'the initial subset result')
 	codePoints.value = new Set([0x42])
-	await waitFor(() => rejectSecond !== undefined)
+	await waitFor(() => rejectSecond !== undefined, 'the rebuild transform to start')
 	rejectSecond?.(new Error('Worker was terminated'))
-	await waitFor(() => !generator.isGenerating.value)
+	await waitFor(() => !generator.isGenerating.value, 'the terminated rebuild to finish')
 
 	deepStrictEqual([...generator.result.value!], [1])
 	deepStrictEqual(failures, [])
@@ -177,7 +168,7 @@ test('reset cancels a running generation and ignores its eventual result', async
 		},
 	)
 
-	await waitFor(() => resolvePending !== undefined)
+	await waitFor(() => resolvePending !== undefined, 'the transform to start')
 	generator.reset()
 	resolvePending?.(new Uint8Array([1]))
 	await new Promise((resolve) => setTimeout(resolve, 0))
@@ -205,8 +196,8 @@ test('passes deselected layout features to the font subsetter', async () => {
 		},
 	)
 
-	await waitFor(() => options !== undefined)
-	await waitFor(() => generator.result.value !== null)
+	await waitFor(() => options !== undefined, 'the transform options to be received')
+	await waitFor(() => generator.result.value !== null, 'the subset result')
 	deepStrictEqual([...generator.result.value!], [1])
 	deepStrictEqual(options?.dropFeatures, ['salt'])
 })

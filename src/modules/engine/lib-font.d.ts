@@ -163,6 +163,7 @@ declare module 'lib-font' {
 		parser?: { data?: DataView }
 		getCoverageTable?(): CoverageTable | undefined
 		getCoverageFromOffset?(offset: number): CoverageTable | undefined
+		getSubstTable?(): GsubSubtable | undefined
 		getLigatureSet?(index: number): LigatureSet
 		getSubRuleSet?(index: number): SubRuleSet
 		getSubClassSet?(index: number): SubClassSet

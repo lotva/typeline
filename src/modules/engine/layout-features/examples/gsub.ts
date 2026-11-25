@@ -1,67 +1,70 @@
-import type { CmapTable, GsubSubtable } from 'lib-font'
+import type { GsubSubtable } from 'lib-font'
 
+import { MAX_LOOKUP_EXAMPLES } from '../config/limits'
+import { glyphIdsFromCharacters, type GlyphCharacterMap, mappedCharacters } from './cmap-characters'
+import { addContextExamples, addGlyphContext } from './context'
 import {
-	addContextExamples,
-	addGlyphContext,
 	classOfGlyph,
-	glyphsFromCmap,
 	glyphsFromCoverage,
 	glyphsInClass,
-	mappedCharacters,
 	readClassDefinition,
 	readCoverage,
-} from './readers'
+} from './opentype-readers'
 
 // Map covered glyphs back through cmap and retain context for substitutions.
 export function collectGsubExamples(
 	subtable: GsubSubtable,
-	cmap: CmapTable | null | undefined,
-	cache: Map<number, string | null>,
+	cache: GlyphCharacterMap,
 	examples: Set<string>,
 ) {
+	if (subtable.type === 7) {
+		const extension = subtable.getSubstTable?.()
+		if (extension && extension.type !== 7) collectGsubExamples(extension, cache, examples)
+		return
+	}
+
 	const coverage = subtable.getCoverageTable?.()
 	const glyphIds = glyphsFromCoverage(coverage)
 
-	if (subtable.type === 4 && coverage?.glyphArray) {
+	if (subtable.type === 4) {
 		const getLigatureSet = subtable.getLigatureSet
 		if (!getLigatureSet) return
+		const firstGlyphs = glyphIds
 
 		for (let setIndex = 0; setIndex < (subtable.ligatureSetOffsets?.length ?? 0); setIndex++) {
+			const firstGlyph = firstGlyphs[setIndex]
+			if (firstGlyph === undefined) continue
+
 			const ligatures = getLigatureSet.call(subtable, setIndex)
 			for (let ligatureIndex = 0; ligatureIndex < ligatures.ligatureCount; ligatureIndex++) {
 				const ligature = ligatures.getLigature(ligatureIndex)
-				const sequence = mappedCharacters(
-					[coverage.glyphArray[setIndex], ...ligature.componentGlyphIDs],
-					cmap,
-					cache,
-				)
+				const sequence = mappedCharacters([firstGlyph, ...ligature.componentGlyphIDs], cache)
 				if (sequence.length === ligature.componentCount) examples.add(sequence.join(''))
-				if (examples.size >= 32) return
+				if (examples.size >= MAX_LOOKUP_EXAMPLES) return
 			}
 		}
 		return
 	}
 
 	if (subtable.type === 5) {
-		collectContextualExamples(subtable, cmap, cache, examples)
+		collectContextualExamples(subtable, cache, examples)
 		return
 	}
 
 	if (subtable.type === 6) {
-		collectChainedExamples(subtable, cmap, cache, examples)
+		collectChainedExamples(subtable, cache, examples)
 		return
 	}
 
-	for (const character of mappedCharacters(glyphIds, cmap, cache)) {
+	for (const character of mappedCharacters(glyphIds, cache)) {
 		examples.add(character)
-		if (examples.size >= 32) return
+		if (examples.size >= MAX_LOOKUP_EXAMPLES) return
 	}
 }
 
 function collectContextualExamples(
 	subtable: GsubSubtable,
-	cmap: CmapTable | null | undefined,
-	cache: Map<number, string | null>,
+	cache: GlyphCharacterMap,
 	examples: Set<string>,
 ) {
 	if (subtable.format === 1) {
@@ -77,8 +80,8 @@ function collectContextualExamples(
 			const rules = getSubRuleSet.call(subtable, setIndex)
 			for (let ruleIndex = 0; ruleIndex < rules.subRuleCount; ruleIndex++) {
 				const rule = rules.getSubRule(ruleIndex)
-				addGlyphContext([firstGlyph, ...rule.inputSequence], cmap, cache, examples)
-				if (examples.size >= 32) return
+				addGlyphContext([firstGlyph, ...rule.inputSequence], cache, examples)
+				if (examples.size >= MAX_LOOKUP_EXAMPLES) return
 			}
 		}
 
@@ -102,7 +105,7 @@ function collectContextualExamples(
 		}
 		const coverage = glyphsFromCoverage(getCoverageTable.call(subtable))
 		const classDefinition = readClassDefinition(data, start + classDefOffset)
-		const cmapGlyphs = glyphsFromCmap(cmap)
+		const cmapGlyphs = glyphIdsFromCharacters(cache)
 
 		for (let setIndex = 0; setIndex < (subtable.subClassSetCount ?? 0); setIndex++) {
 			if (subtable.subClassSetOffsets?.[setIndex] === 0) continue
@@ -116,13 +119,13 @@ function collectContextualExamples(
 			for (let ruleIndex = 0; ruleIndex < rules.subClassRuleCount; ruleIndex++) {
 				const rule = rules.getSubClass(ruleIndex)
 				const input = [
-					mappedCharacters([firstGlyph], cmap, cache),
+					mappedCharacters([firstGlyph], cache),
 					...rule.inputSequence.map((classId: number) =>
-						mappedCharacters(glyphsInClass(classDefinition, classId, cmapGlyphs), cmap, cache),
+						mappedCharacters(glyphsInClass(classDefinition, classId, cmapGlyphs), cache),
 					),
 				]
 				addContextExamples([], input, [], examples)
-				if (examples.size >= 32) return
+				if (examples.size >= MAX_LOOKUP_EXAMPLES) return
 			}
 		}
 
@@ -133,7 +136,7 @@ function collectContextualExamples(
 		const { coverageOffsets, start } = subtable
 		if (start === undefined) return
 		const input = (coverageOffsets ?? []).map((offset) =>
-			mappedCharacters(readCoverage(data, start + offset), cmap, cache),
+			mappedCharacters(readCoverage(data, start + offset), cache),
 		)
 		addContextExamples([], input, [], examples)
 	}
@@ -141,33 +144,22 @@ function collectContextualExamples(
 
 function collectChainedExamples(
 	subtable: GsubSubtable,
-	cmap: CmapTable | null | undefined,
-	cache: Map<number, string | null>,
+	cache: GlyphCharacterMap,
 	examples: Set<string>,
 ) {
 	if (subtable.format === 3) {
 		const getCoverageFromOffset = subtable.getCoverageFromOffset
 		if (!getCoverageFromOffset) return
 		const input = (subtable.inputCoverageOffsets ?? []).map((offset: number) =>
-			mappedCharacters(
-				glyphsFromCoverage(getCoverageFromOffset.call(subtable, offset)),
-				cmap,
-				cache,
-			),
+			mappedCharacters(glyphsFromCoverage(getCoverageFromOffset.call(subtable, offset)), cache),
 		)
-		const backtrack = (subtable.backtrackCoverageOffsets ?? []).map((offset: number) =>
-			mappedCharacters(
-				glyphsFromCoverage(getCoverageFromOffset.call(subtable, offset)),
-				cmap,
-				cache,
-			),
-		)
+		const backtrack = (subtable.backtrackCoverageOffsets ?? [])
+			.toReversed()
+			.map((offset: number) =>
+				mappedCharacters(glyphsFromCoverage(getCoverageFromOffset.call(subtable, offset)), cache),
+			)
 		const lookahead = (subtable.lookaheadCoverageOffsets ?? []).map((offset: number) =>
-			mappedCharacters(
-				glyphsFromCoverage(getCoverageFromOffset.call(subtable, offset)),
-				cmap,
-				cache,
-			),
+			mappedCharacters(glyphsFromCoverage(getCoverageFromOffset.call(subtable, offset)), cache),
 		)
 
 		addContextExamples(backtrack, input, lookahead, examples)
@@ -189,13 +181,18 @@ function collectChainedExamples(
 			const rules = getChainSubRuleSet.call(subtable, setIndex)
 			for (let ruleIndex = 0; ruleIndex < rules.chainSubRuleCount; ruleIndex++) {
 				const rule = rules.getSubRule(ruleIndex)
-				const input = mappedCharacters([firstGlyphs[setIndex], ...rule.inputSequence], cmap, cache)
-				const backtrack = mappedCharacters(rule.backtrackSequence, cmap, cache)
-				const lookahead = mappedCharacters(rule.lookaheadSequence, cmap, cache)
+				const input = mappedCharacters([firstGlyphs[setIndex], ...rule.inputSequence], cache)
+				const backtrack = mappedCharacters(rule.backtrackSequence.toReversed(), cache)
+				const lookahead = mappedCharacters(rule.lookaheadSequence, cache)
 				if (input.length === rule.inputGlyphCount) {
-					addContextExamples([backtrack], [input], [lookahead], examples)
+					addContextExamples(
+						backtrack.length ? [backtrack] : [],
+						[input],
+						lookahead.length ? [lookahead] : [],
+						examples,
+					)
 				}
-				if (examples.size >= 32) return
+				if (examples.size >= MAX_LOOKUP_EXAMPLES) return
 			}
 		}
 		return
@@ -220,35 +217,37 @@ function collectChainedExamples(
 		const inputClasses = getInputClassDef.call(subtable)
 		const backtrackClasses = getBacktrackClassDef.call(subtable)
 		const lookaheadClasses = getLookaheadClassDef.call(subtable)
-		const cmapGlyphs = glyphsFromCmap(cmap)
+		const cmapGlyphs = glyphIdsFromCharacters(cache)
 
 		for (let setIndex = 0; setIndex < (subtable.chainSubClassSetCount ?? 0); setIndex++) {
-			if (
-				firstGlyphs[setIndex] === undefined ||
-				subtable.chainSubClassSetOffsets?.[setIndex] === 0
-			) {
+			const firstGlyph = firstGlyphs.find(
+				(glyphId) => classOfGlyph(inputClasses, glyphId) === setIndex,
+			)
+			if (firstGlyph === undefined || subtable.chainSubClassSetOffsets?.[setIndex] === 0) {
 				continue
 			}
 			const rules = getChainSubClassSet.call(subtable, setIndex)
 
 			for (let ruleIndex = 0; ruleIndex < rules.chainSubClassRuleCount; ruleIndex++) {
 				const rule = rules.getSubClass(ruleIndex)
-				const firstInput = mappedCharacters([firstGlyphs[setIndex]], cmap, cache)
+				const firstInput = mappedCharacters([firstGlyph], cache)
 				const input = [
 					firstInput,
 					...rule.inputSequence.map((classId: number) =>
-						mappedCharacters(glyphsInClass(inputClasses, classId, cmapGlyphs), cmap, cache),
+						mappedCharacters(glyphsInClass(inputClasses, classId, cmapGlyphs), cache),
 					),
 				]
-				const backtrack = rule.backtrackSequence.map((classId: number) =>
-					mappedCharacters(glyphsInClass(backtrackClasses, classId, cmapGlyphs), cmap, cache),
-				)
+				const backtrack = rule.backtrackSequence
+					.toReversed()
+					.map((classId: number) =>
+						mappedCharacters(glyphsInClass(backtrackClasses, classId, cmapGlyphs), cache),
+					)
 				const lookahead = rule.lookaheadSequence.map((classId: number) =>
-					mappedCharacters(glyphsInClass(lookaheadClasses, classId, cmapGlyphs), cmap, cache),
+					mappedCharacters(glyphsInClass(lookaheadClasses, classId, cmapGlyphs), cache),
 				)
 
 				addContextExamples(backtrack, input, lookahead, examples)
-				if (examples.size >= 32) return
+				if (examples.size >= MAX_LOOKUP_EXAMPLES) return
 			}
 		}
 	}

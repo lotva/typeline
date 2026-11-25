@@ -1,19 +1,11 @@
-import type { CmapTable, ClassDefinition, CoverageTable } from 'lib-font'
+import type { ClassDefinition, CoverageTable } from 'lib-font'
 
-const cmapGlyphCache = new WeakMap<object, number[]>()
+import { MAX_COVERAGE_GLYPHS } from '../config/limits'
 
-export function unicodeForGlyph(
-	cmap: CmapTable | null | undefined,
-	glyphId: number,
-	cache: Map<number, string | null>,
+export function glyphsFromCoverage(
+	coverage: CoverageTable | undefined,
+	limit = MAX_COVERAGE_GLYPHS,
 ) {
-	if (cache.has(glyphId)) return cache.get(glyphId) ?? null
-	const character = cmap?.reverse?.(glyphId)?.unicode ?? null
-	cache.set(glyphId, character)
-	return character
-}
-
-export function glyphsFromCoverage(coverage: CoverageTable | undefined, limit = 80): number[] {
 	if (coverage?.glyphArray) return coverage.glyphArray.slice(0, limit)
 	if (!coverage?.rangeRecords) return []
 
@@ -27,17 +19,6 @@ export function glyphsFromCoverage(coverage: CoverageTable | undefined, limit = 
 	return glyphs
 }
 
-export function mappedCharacters(
-	glyphIds: number[],
-	cmap: CmapTable | null | undefined,
-	cache: Map<number, string | null>,
-) {
-	return glyphIds.flatMap((glyphId) => {
-		const character = unicodeForGlyph(cmap, glyphId, cache)
-		return character && character.codePointAt(0) !== 0 ? [character] : []
-	})
-}
-
 export function glyphsInClass(
 	classDefinition: ClassDefinition,
 	classId: number,
@@ -48,14 +29,18 @@ export function glyphsInClass(
 		for (const glyphId of candidates) {
 			if (classOfGlyph(classDefinition, glyphId) !== 0) continue
 			glyphs.push(glyphId)
-			if (glyphs.length >= 80) break
+			if (glyphs.length >= MAX_COVERAGE_GLYPHS) break
 		}
 
 		return glyphs
 	}
 
 	if (classDefinition.classFormat === 1) {
-		for (let index = 0; index < classDefinition.glyphCount && glyphs.length < 80; index++) {
+		for (
+			let index = 0;
+			index < classDefinition.glyphCount && glyphs.length < MAX_COVERAGE_GLYPHS;
+			index++
+		) {
 			if (classDefinition.classValueArray[index] === classId) {
 				glyphs.push(classDefinition.startGlyphID + index)
 			}
@@ -70,12 +55,12 @@ export function glyphsInClass(
 
 			for (
 				let glyphId = record.startGlyphID;
-				glyphId <= record.endGlyphID && glyphs.length < 80;
+				glyphId <= record.endGlyphID && glyphs.length < MAX_COVERAGE_GLYPHS;
 				glyphId++
 			) {
 				glyphs.push(glyphId)
 			}
-			if (glyphs.length >= 80) return glyphs
+			if (glyphs.length >= MAX_COVERAGE_GLYPHS) return glyphs
 		}
 	}
 
@@ -134,85 +119,21 @@ export function classOfGlyph(classDefinition: ClassDefinition, glyphId: number) 
 	return 0
 }
 
-export function glyphsFromCmap(cmap: CmapTable | null | undefined): number[] {
-	if (!cmap || typeof cmap !== 'object') return []
-
-	const cached = cmapGlyphCache.get(cmap)
-	if (cached) return cached
-
-	const glyphs = new Set<number>()
-	for (const { platformID, encodingID } of cmap.getSupportedEncodings?.() ?? []) {
-		const ranges = cmap.getSupportedCharCodes?.(platformID, encodingID)
-		if (!Array.isArray(ranges)) continue
-
-		for (const range of ranges) {
-			const start = range.start ?? range.startCharCode ?? range.startCode
-			const end = range.end ?? range.endCharCode ?? range.endCode
-			if (start === undefined || end === undefined) continue
-
-			for (let codePoint = start; codePoint <= end && glyphs.size < 4096; codePoint++) {
-				const glyphId = cmap.getGlyphId?.(codePoint)
-				if (glyphId) glyphs.add(glyphId)
-			}
-
-			if (glyphs.size >= 4096) break
-		}
-
-		if (glyphs.size >= 4096) break
-	}
-
-	const result = [...glyphs]
-	cmapGlyphCache.set(cmap, result)
-	return result
-}
-
-export function addContextExamples(
-	backtrack: string[][],
-	input: string[][],
-	lookahead: string[][],
-	examples: Set<string>,
-) {
-	const prefix = backtrack.map((values) => values[0] ?? '').join('')
-	const middle = input.map((values) => values[0] ?? '').join('')
-	const suffix = lookahead.map((values) => values[0] ?? '').join('')
-	const example = `${prefix}${middle}${suffix}`
-	if (example && ![...backtrack, ...input, ...lookahead].some((values) => values.length === 0)) {
-		examples.add(example)
-	}
-}
-
-export function addGlyphContext(
-	glyphIds: number[],
-	cmap: CmapTable | null | undefined,
-	cache: Map<number, string | null>,
-	examples: Set<string>,
-) {
-	const characters = mappedCharacters(glyphIds, cmap, cache)
-	if (characters.length !== glyphIds.length) return
-
-	addContextExamples(
-		[],
-		characters.map((character) => [character]),
-		[],
-		examples,
-	)
-}
-
 export function readCoverage(data: DataView, offset: number): number[] {
 	const format = data.getUint16(offset)
 	const count = data.getUint16(offset + 2)
 	const glyphs: number[] = []
 
 	if (format === 1) {
-		for (let index = 0; index < count && glyphs.length < 80; index++) {
+		for (let index = 0; index < count && glyphs.length < MAX_COVERAGE_GLYPHS; index++) {
 			glyphs.push(data.getUint16(offset + 4 + index * 2))
 		}
 	} else if (format === 2) {
-		for (let index = 0; index < count && glyphs.length < 80; index++) {
+		for (let index = 0; index < count && glyphs.length < MAX_COVERAGE_GLYPHS; index++) {
 			const record = offset + 4 + index * 6
 			const start = data.getUint16(record)
 			const end = data.getUint16(record + 2)
-			for (let glyphId = start; glyphId <= end && glyphs.length < 80; glyphId++) {
+			for (let glyphId = start; glyphId <= end && glyphs.length < MAX_COVERAGE_GLYPHS; glyphId++) {
 				glyphs.push(glyphId)
 			}
 		}

@@ -1,0 +1,3 @@
+export const MAX_COVERAGE_GLYPHS = 80
+export const MAX_FEATURE_EXAMPLES = 12
+export const MAX_LOOKUP_EXAMPLES = 32
