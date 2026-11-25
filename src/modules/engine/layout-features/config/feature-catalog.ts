@@ -1,24 +1,8 @@
 import type { LayoutFeatureTable, NameTable } from 'lib-font'
 
-type DefaultState = 'fixed' | 'on' | 'off'
+import type { LayoutFeature, LayoutFeatureContext } from '../layout-feature'
 
-export interface LayoutFeature {
-	tag: string
-	script: string | null
-	language: string | null
-	lang: string | null
-	name: string
-	defaultState: DefaultState
-	context: LayoutFeatureContext | null
-	examples: string[]
-}
-
-interface LayoutFeatureContext {
-	label: string
-	writingMode?: 'vertical-rl'
-}
-
-type FeatureDefinition = readonly [name: string, defaultState: DefaultState]
+type FeatureDefinition = readonly [name: string, defaultState: LayoutFeature['defaultState']]
 const FEATURE_DEFINITIONS: Record<string, FeatureDefinition> = {
 	aalt: ['Access All Alternates', 'off'],
 	abvf: ['Above-base Forms', 'fixed'],
@@ -44,6 +28,7 @@ const FEATURE_DEFINITIONS: Record<string, FeatureDefinition> = {
 	dist: ['Distances', 'fixed'],
 	dlig: ['Discretionary Ligatures', 'off'],
 	dnom: ['Denominators', 'off'],
+	dpng: ['Diphthongs (obsolete)', 'off'],
 	expt: ['Expert Forms', 'off'],
 	falt: ['Final Glyph on Line Alternates', 'off'],
 	fin2: ['Terminal Forms 2', 'fixed'],
@@ -100,6 +85,8 @@ const FEATURE_DEFINITIONS: Record<string, FeatureDefinition> = {
 	psts: ['Post-base Substitutions', 'fixed'],
 	pwid: ['Proportional Widths', 'off'],
 	qwid: ['Quarter Widths', 'off'],
+	// Uppercase tags are vendor-private; OpenType defines no standard meaning for REQD.
+	REQD: ['Vendor-specific feature', 'off'],
 	rand: ['Randomize', 'on'],
 	rclt: ['Required Contextual Forms', 'fixed'],
 	rkrf: ['Rakar Forms', 'fixed'],
@@ -128,6 +115,7 @@ const FEATURE_DEFINITIONS: Record<string, FeatureDefinition> = {
 	unic: ['Unicase', 'off'],
 	valt: ['Alternate Vertical Metrics', 'fixed'],
 	vatu: ['Vattu Variants', 'fixed'],
+	vchw: ['Vertical Contextual Half-width Spacing', 'off'],
 	vert: ['Vertical Writing', 'fixed'],
 	vhal: ['Alternate Vertical Half Metrics', 'off'],
 	vjmo: ['Vowel Jamo Forms', 'fixed'],
@@ -135,11 +123,25 @@ const FEATURE_DEFINITIONS: Record<string, FeatureDefinition> = {
 	vkrn: ['Vertical Kerning', 'on'],
 	vpal: ['Proportional Alternate Vertical Metrics', 'off'],
 	vrt2: ['Vertical Alternates and Rotation', 'fixed'],
+	vrtr: ['Vertical Alternates for Rotation', 'off'],
 	zero: ['Slashed Zero', 'off'],
 }
 
+const VERTICAL_CONTEXT: LayoutFeatureContext = {
+	label: 'Vertical text',
+	writingMode: 'vertical-rl',
+}
+
 const FEATURE_CONTEXTS: Partial<Record<string, LayoutFeatureContext>> = {
-	vkrn: { label: 'Vertical text', writingMode: 'vertical-rl' },
+	valt: VERTICAL_CONTEXT,
+	vchw: VERTICAL_CONTEXT,
+	vert: VERTICAL_CONTEXT,
+	vhal: VERTICAL_CONTEXT,
+	vkna: VERTICAL_CONTEXT,
+	vkrn: VERTICAL_CONTEXT,
+	vpal: VERTICAL_CONTEXT,
+	vrt2: VERTICAL_CONTEXT,
+	vrtr: VERTICAL_CONTEXT,
 }
 
 export function featureContext(tag: string) {

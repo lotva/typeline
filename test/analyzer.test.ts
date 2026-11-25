@@ -1,13 +1,20 @@
-import { deepStrictEqual } from 'node:assert/strict'
+import type { CmapTable } from 'lib-font'
+
+import { deepStrictEqual, rejects } from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 
-import { getFontMeta } from '../src/modules/engine/analyzer'
+import { extractCodePoints, getFontMeta } from '../src/modules/engine/analyzer'
 
 const PUBLIC_DIR = new URL('../public/', import.meta.url)
+const FIXTURES_DIR = new URL('./fixtures/', import.meta.url)
 
 async function readPublicAsset(name: string) {
 	return new Uint8Array(await readFile(new URL(name, PUBLIC_DIR)))
+}
+
+async function readFixture(name: string) {
+	return new Uint8Array(await readFile(new URL(name, FIXTURES_DIR)))
 }
 
 async function withPublicFetch<T>(run: () => Promise<T>): Promise<T> {
@@ -46,7 +53,7 @@ test('reads the characters and metadata from a WOFF2 font', async () => {
 	deepStrictEqual(contextualAlternates?.name, 'Contextual Alternates')
 	deepStrictEqual(contextualAlternates?.defaultState, 'on')
 	deepStrictEqual(
-		contextualAlternates?.examples.some((example) => example.length > 1),
+		contextualAlternates?.examples.some((example: string) => example.length > 1),
 		true,
 	)
 
@@ -56,4 +63,61 @@ test('reads the characters and metadata from a WOFF2 font', async () => {
 		{ coordinates: { wght: 600 }, name: 'SemiBold' },
 		{ coordinates: { wght: 700 }, name: 'Bold' },
 	])
+})
+
+test('extracts representative feature examples from Fira Code', async () => {
+	const meta = await getFontMeta(await readFixture('fira-code.ttf'))
+	const feature = (tag: string) => meta.layoutFeatures.find((item) => item.tag === tag)
+
+	deepStrictEqual(feature('cv27')?.examples.slice(0, 2), ['[]', ']'])
+	deepStrictEqual(feature('cv28')?.examples.slice(0, 2), ['{.', '.}'])
+	deepStrictEqual(feature('ss06')?.examples[0], '\\')
+	deepStrictEqual(feature('tnum')?.examples.slice(0, 2), ['1111 0000', '0123456789'])
+})
+
+test('finds mark-to-mark samples in Source Serif 4', async () => {
+	const meta = await getFontMeta(await readFixture('source-serif-4.ttf'))
+	const markToMark = meta.layoutFeatures.find((item) => item.tag === 'mkmk')
+	const standardLigatures = meta.layoutFeatures.find((item) => item.tag === 'liga')
+	const composition = meta.layoutFeatures.find((item) => item.tag === 'ccmp')
+
+	deepStrictEqual(
+		markToMark?.examples.some((example: string) => /^\p{L}\p{M}{2,}$/u.test(example)),
+		true,
+	)
+	deepStrictEqual(standardLigatures?.examples[0], 'ffi')
+	deepStrictEqual(
+		composition?.examples.every((example: string) =>
+			Array.from(example).some((character) => /\p{Script=Latin}/u.test(character)),
+		),
+		true,
+	)
+})
+
+test('reads supplementary code points from a full-repertoire cmap', () => {
+	const cmap: CmapTable = {
+		encodingRecords: [
+			{
+				encodingID: 1,
+				platformID: 3,
+				table: { format: 4, segments: [{ endCode: 65, startCode: 65 }] },
+			},
+			{
+				encodingID: 10,
+				platformID: 3,
+				table: {
+					format: 12,
+					groups: [{ endCharCode: 0x1f600, startCharCode: 0x1f600 }],
+				},
+			},
+		],
+	}
+
+	deepStrictEqual(extractCodePoints(cmap), [0x1f600])
+})
+
+test('rejects TTC collections before cmap extraction', async () => {
+	const collection = new Uint8Array([0x74, 0x74, 0x63, 0x66, 0, 0, 0, 0])
+
+	await rejects(() => getFontMeta(collection), /font-collection/)
 })

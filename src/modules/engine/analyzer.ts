@@ -74,7 +74,13 @@ export async function getFontMeta(buffer: ArrayBuffer | Uint8Array): Promise<Fon
 		format: extractFormat(font, buffer),
 		fullName: extractName(tables.name, 4),
 		isVariable: tables.fvar != null,
-		layoutFeatures: extractLayoutFeatures(tables.GSUB, tables.GPOS, tables.cmap, tables.name),
+		layoutFeatures: extractLayoutFeatures(
+			tables.GSUB,
+			tables.GPOS,
+			tables.cmap,
+			tables.name,
+			codePoints,
+		),
 		namedInstances: extractNamedInstances(tables.fvar, tables.name),
 		style: extractStyle(tables['OS/2'], tables.post),
 		subfamilyName: extractName(tables.name, 2),
@@ -94,10 +100,12 @@ function extractStyle(os2: Os2Table | undefined, post: PostTable | undefined): F
 	return 'normal'
 }
 
-function extractCodePoints(cmap: CmapTable | undefined): number[] {
+export function extractCodePoints(cmap: CmapTable | undefined): number[] {
 	if (!cmap?.encodingRecords) return []
 
 	const PREFERRED: [number, number][] = [
+		[3, 10],
+		[0, 4],
 		[3, 1],
 		[0, 3],
 		[0, 1],

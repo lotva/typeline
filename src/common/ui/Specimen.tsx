@@ -36,6 +36,7 @@ export function Specimen({
 	return (
 		<p
 			class={merge(s.specimen, layout === 'nowrap' ? s._nowrap : s._wrap, className)}
+			dir="auto"
 			lang={lang ?? undefined}
 			style={style.value}
 			onCopy={(event) => event.preventDefault()}

@@ -1,10 +1,11 @@
-import { effect } from '@preact/signals'
+import { signal } from '@preact/signals'
 import { deepStrictEqual } from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 
 import { getFontMeta } from '../src/modules/engine/analyzer'
 import { subsetFont } from '../src/modules/engine/transformer'
+import { GeneratorModel } from '../src/modules/root/model/generator'
 import { VariationModel } from '../src/modules/root/modules/variable-axes'
 import {
 	axisStep,
@@ -12,6 +13,7 @@ import {
 } from '../src/modules/root/modules/variable-axes/lib/effective'
 import { previewRangeVariationSettings } from '../src/modules/root/modules/variable-axes/lib/preview'
 import { formatAxisValue } from '../src/modules/root/modules/variable-axes/lib/selection'
+import { waitFor } from './helpers/wait-for.ts'
 
 const PUBLIC_DIR = new URL('../public/', import.meta.url)
 
@@ -21,6 +23,41 @@ const instances = [
 	{ coordinates: { wght: 400 }, name: 'Regular' },
 	{ coordinates: { wght: 700 }, name: 'Bold' },
 ]
+
+test('pinning an axis at its default value does not rerun subsetting', async () => {
+	const source = signal<ArrayBuffer | null>(new ArrayBuffer(8))
+	const codePoints = signal<ReadonlySet<number>>(new Set([0x41]))
+	let subsetRuns = 0
+
+	using variation = new VariationModel()
+	variation.initialize([weight])
+	using generator = new GeneratorModel(
+		{
+			codePoints,
+			dropFeatures: signal<string[]>([]),
+			source,
+			variationAxes: variation.subsetAxes,
+		},
+		{
+			cancelTransform() {},
+			getFontTransformer: async () => ({
+				processFile: async () => {
+					subsetRuns++
+					return new Uint8Array([subsetRuns])
+				},
+			}),
+		},
+	)
+
+	await waitFor(() => subsetRuns === 1, 'the initial subset')
+	variation.setRange('wght', [400, 400])
+	await waitFor(() => subsetRuns === 2, 'the subset at the default axis value')
+
+	variation.setPinned('wght', true)
+	await new Promise((resolve) => setTimeout(resolve, 0))
+
+	deepStrictEqual(subsetRuns, 2)
+})
 
 async function withPublicFetch<T>(run: () => Promise<T>): Promise<T> {
 	const originalFetch = globalThis.fetch
@@ -88,23 +125,6 @@ test('pinning sets the axis default and unpinning restores the range', () => {
 	deepStrictEqual(variation.subsetAxes.value, {
 		wght: { default: 400, max: 700, min: 300 },
 	})
-})
-
-test('pinning an already default single value does not retrigger subsetAxes', () => {
-	using variation = new VariationModel()
-	variation.initialize([weight])
-
-	let runs = 0
-	const stop = effect(() => {
-		void variation.subsetAxes.value
-		runs++
-	})
-
-	variation.setRange('wght', [400, 400])
-	variation.setPinned('wght', true)
-
-	deepStrictEqual(runs, 2)
-	stop()
 })
 
 test('selects a named instance and restores the full range on unpin', () => {

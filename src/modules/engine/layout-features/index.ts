@@ -1,12 +1,12 @@
 import type { CmapTable, LayoutFeatureTable, LayoutTable, NameTable } from 'lib-font'
 
-import type { FeatureUsage } from './layout-features/types'
+import type { LayoutFeature } from './layout-feature'
 
-import { featureContext, featureDefinition, type LayoutFeature } from './layout-features/catalog'
-import { examplesForFeature } from './layout-features/examples'
-import { collectFeatureUsages } from './layout-features/usages'
+import { featureContext, featureDefinition } from './config/feature-catalog'
+import { examplesForFeature, glyphCharactersFromCodePoints, type PreviewContext } from './examples'
+import { collectFeatureUsages, type FeatureUsage } from './usages'
 
-export type { LayoutFeature } from './layout-features/catalog'
+export type { LayoutFeature } from './layout-feature'
 
 export function sortLayoutFeatures(features: LayoutFeature[]) {
 	return features.toSorted(
@@ -19,13 +19,18 @@ export function extractLayoutFeatures(
 	gpos: LayoutTable | null | undefined,
 	cmap: CmapTable | null | undefined,
 	nameTable: NameTable | null | undefined,
+	codePoints: number[] = [],
 ): LayoutFeature[] {
 	const tables: { table: LayoutTable; tableName: FeatureUsage['tableName'] }[] = []
 	if (gsub) tables.push({ table: gsub, tableName: 'GSUB' })
 	if (gpos) tables.push({ table: gpos, tableName: 'GPOS' })
 
 	const usages = new Map<string, FeatureUsage[]>()
-	const glyphCharacterCache = new Map<number, string | null>()
+	const context: PreviewContext = {
+		cmap,
+		glyphCharacters: glyphCharactersFromCodePoints(cmap, codePoints),
+		lookupCache: new Map(),
+	}
 
 	for (const { table, tableName } of tables) {
 		for (const [tag, featureUsages] of collectFeatureUsages(table, tableName)) {
@@ -45,7 +50,7 @@ export function extractLayoutFeatures(
 		const [name, catalogState] = featureDefinition(tag, feature, nameTable)
 		const isRequired = usages.get(tag)?.some((usage) => usage.required) ?? false
 		const defaultState = isRequired ? 'fixed' : catalogState
-		const exampleSet = examplesForFeature(tag, usages, cmap, glyphCharacterCache)
+		const exampleSet = examplesForFeature(tag, usages, context)
 		return {
 			context: featureContext(tag),
 			defaultState,
