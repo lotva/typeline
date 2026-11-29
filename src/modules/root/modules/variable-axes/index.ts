@@ -1,4 +1,4 @@
-export { VariationModel, type VariationStore } from './model/variation'
+export { VariationModel, variationCodec, type VariationStore } from './model/variation'
 export {
 	effectiveAxisBounds,
 	effectiveAxisDefault,

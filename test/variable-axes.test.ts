@@ -24,6 +24,29 @@ const instances = [
 	{ coordinates: { wght: 700 }, name: 'Bold' },
 ]
 
+test('axis preferences survive absent axes and clamp without losing the saved range', () => {
+	using variation = new VariationModel()
+	variation.initialize([weight])
+	variation.setRange('wght', [200, 800])
+	variation.initialize([])
+	variation.initialize([{ ...weight, max: 700, min: 300 }])
+	deepStrictEqual(variation.subsetAxes.value, {})
+	variation.initialize([weight])
+	deepStrictEqual(variation.subsetAxes.value, { wght: { default: 400, max: 800, min: 200 } })
+})
+
+test('unpinning on a narrower font preserves the wider saved range', () => {
+	using variation = new VariationModel()
+	variation.initialize([weight])
+	variation.setRange('wght', [200, 800])
+	variation.initialize([{ ...weight, max: 700, min: 300 }])
+	variation.setPinned('wght', true)
+	variation.setPinned('wght', false)
+	variation.initialize([weight])
+
+	deepStrictEqual(variation.subsetAxes.value, { wght: { default: 400, max: 800, min: 200 } })
+})
+
 test('pinning an axis at its default value does not rerun subsetting', async () => {
 	const source = signal<ArrayBuffer | null>(new ArrayBuffer(8))
 	const codePoints = signal<ReadonlySet<number>>(new Set([0x41]))

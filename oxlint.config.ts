@@ -37,6 +37,7 @@ export default defineConfig({
 		'no-shadow': 'off',
 		'no-shadow-restricted-names': 'error',
 		'no-this-before-super': 'error',
+		'no-underscore-dangle': 'off',
 		'no-unneeded-ternary': 'error',
 		'no-unused-vars': [
 			'warn',
@@ -44,6 +45,7 @@ export default defineConfig({
 				args: 'after-used',
 				argsIgnorePattern: '^_',
 				ignoreRestSiblings: true,
+				varsIgnorePattern: '^_',
 			},
 		],
 		'no-useless-call': 'warn',

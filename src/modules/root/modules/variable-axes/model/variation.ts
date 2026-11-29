@@ -1,18 +1,59 @@
-import { batch, computed, createModel, signal, type ReadonlySignal } from '@preact/signals'
+import { computed, createModel, signal, type ReadonlySignal } from '@preact/signals'
 
 import type { FontMeta, NamedInstance, VariationAxes } from '@/modules/engine'
 
 import { clamp } from '@/common/lib/clamp'
+import { isFiniteNumber, isRecord } from '@/common/lib/guards'
+import { jsonCodec } from '@/common/lib/storage-codec'
 
 import type { AxisSelection, AxisSelections } from '../lib/types'
 
-import { isSingleValue } from '../lib/selection'
+import { withDefaultInstance } from '../lib/instances'
+import { axisSubsetLimits, matchesInstance, resolveAxisSelection } from '../lib/selection'
+
+export type VariationSettings = Record<
+	string,
+	{ min: number; max: number; pinned: boolean; restore?: readonly [number, number] }
+>
+
+function isRange(value: unknown): value is readonly [number, number] {
+	if (!Array.isArray(value) || value.length !== 2) return false
+
+	const [min, max]: unknown[] = value
+
+	return isFiniteNumber(min) && isFiniteNumber(max) && min <= max
+}
+
+function isVariationSettings(value: unknown): value is VariationSettings {
+	return (
+		isRecord(value) &&
+		Object.values(value).every((axis) => {
+			if (!isRecord(axis)) return false
+			if (
+				!isFiniteNumber(axis.min) ||
+				!isFiniteNumber(axis.max) ||
+				typeof axis.pinned !== 'boolean'
+			) {
+				return false
+			}
+
+			return axis.min <= axis.max && (axis.restore === undefined || isRange(axis.restore))
+		})
+	)
+}
+
+export const variationCodec = jsonCodec(isVariationSettings)
 
 export interface VariationStore {
+	settings: ReadonlySignal<VariationSettings>
+
+	applySettings(settings: VariationSettings): void
+
 	activeInstance: ReadonlySignal<number | null>
 	instances: ReadonlySignal<NamedInstance[]>
 	selections: ReadonlySignal<AxisSelections>
 	subsetAxes: ReadonlySignal<VariationAxes>
+
 	initialize(axes: FontMeta['variableAxes'], instances?: NamedInstance[]): void
 	toggleInstance(index: number): void
 	setRange(tag: string, range: [number, number]): void
@@ -20,17 +61,19 @@ export interface VariationStore {
 }
 
 export const VariationModel = createModel<VariationStore>(() => {
+	const settings = signal<VariationSettings>({})
+
 	const axes = signal<FontMeta['variableAxes']>([])
 	const instances = signal<NamedInstance[]>([])
-	const selections = signal<AxisSelections>({})
+	const selections = computed<AxisSelections>(() =>
+		Object.fromEntries(
+			axes.value.map((axis) => [axis.tag, resolveAxisSelection(axis, settings.value[axis.tag])]),
+		),
+	)
 
 	const activeInstance = computed(() => {
 		const index = instances.value.findIndex((instance) =>
-			axes.value.every((axis) => {
-				const sel = selections.value[axis.tag]
-				const target = clamp(instance.coordinates[axis.tag] ?? axis.default, axis.min, axis.max)
-				return sel?.min === target && sel.max === target
-			}),
+			matchesInstance(axes.value, selections.value, instance),
 		)
 
 		return index === -1 ? null : index
@@ -44,17 +87,12 @@ export const VariationModel = createModel<VariationStore>(() => {
 
 		for (const axis of axes.value) {
 			const selected = selectedAxes[axis.tag]
+
 			if (!selected) continue
 
-			if (isSingleValue(selected)) {
-				result[axis.tag] = selected.min
-			} else if (selected.min !== axis.min || selected.max !== axis.max) {
-				result[axis.tag] = {
-					default: clamp(axis.default, selected.min, selected.max),
-					max: selected.max,
-					min: selected.min,
-				}
-			}
+			const limit = axisSubsetLimits(axis, selected)
+
+			if (limit !== undefined) result[axis.tag] = limit
 		}
 
 		return JSON.stringify(result)
@@ -62,57 +100,105 @@ export const VariationModel = createModel<VariationStore>(() => {
 
 	const subsetAxes = computed((): VariationAxes => JSON.parse(subsetAxesKey.value))
 
-	function patch(tag: string, next: AxisSelection) {
-		selections.value = { ...selections.peek(), [tag]: next }
+	function saveAxisSelection(tag: string, next: AxisSelection) {
+		const axis = axes.value.find((item) => item.tag === tag)
+
+		if (!axis) return
+
+		const preferences = { ...settings.value }
+		const fullRange = !next.pinned && next.min === axis.min && next.max === axis.max
+		const previous = preferences[tag]
+		const restore =
+			previous?.pinned && previous.restore
+				? previous.restore
+				: previous
+					? [previous.min, previous.max]
+					: [axis.min, axis.max]
+		const preservesWiderRange = restore[0] < axis.min || restore[1] > axis.max
+
+		if (fullRange && preservesWiderRange) {
+			preferences[tag] = {
+				max: restore[1],
+				min: restore[0],
+				pinned: false,
+			}
+		} else if (fullRange) {
+			delete preferences[tag]
+		} else {
+			preferences[tag] = {
+				max: next.max,
+				min: next.min,
+				pinned: next.pinned,
+				...(next.pinned ? { restore: next.restore ?? [axis.min, axis.max] } : {}),
+			}
+		}
+
+		settings.value = preferences
 	}
 
 	return {
 		activeInstance,
+
+		applySettings(next) {
+			settings.value = next
+		},
+
 		instances,
 		selections,
+		settings,
 		subsetAxes,
 
 		initialize(nextAxes, nextInstances = []) {
-			batch(() => {
-				axes.value = nextAxes
-				instances.value = withDefaultInstance(nextAxes, nextInstances)
-				selections.value = fullAxisRanges(nextAxes)
-			})
+			axes.value = nextAxes
+			instances.value = withDefaultInstance(nextAxes, nextInstances)
 		},
 
 		toggleInstance(index) {
-			const instance = instances.peek()[index]
+			const instance = instances.value[index]
+
 			if (!instance) return
 
-			if (activeInstance.peek() === index) {
-				selections.value = fullAxisRanges(axes.peek())
-				return
+			const clear = activeInstance.value === index
+
+			for (const axis of axes.value) {
+				const value = clamp(instance.coordinates[axis.tag] ?? axis.default, axis.min, axis.max)
+				const preference = settings.value[axis.tag]
+				const restore: readonly [number, number] =
+					preference?.pinned && preference.restore
+						? preference.restore
+						: preference
+							? [preference.min, preference.max]
+							: [axis.min, axis.max]
+
+				saveAxisSelection(
+					axis.tag,
+					clear
+						? { max: axis.max, min: axis.min, pinned: false }
+						: { max: value, min: value, pinned: true, restore },
+				)
 			}
-
-			selections.value = Object.fromEntries(
-				axes.peek().map((axis) => {
-					const value = clamp(instance.coordinates[axis.tag] ?? axis.default, axis.min, axis.max)
-
-					return [axis.tag, { max: value, min: value, pinned: true, restore: [axis.min, axis.max] }]
-				}),
-			)
 		},
 
 		setPinned(tag, pinned) {
-			const axis = axes.peek().find((item) => item.tag === tag)
-			const current = selections.peek()[tag]
+			const axis = axes.value.find((item) => item.tag === tag)
+			const current = selections.value[tag]
+
 			if (!axis || !current || current.pinned === pinned) return
 
 			const value = clamp(axis.default, axis.min, axis.max)
+			const preference = settings.value[tag]
+			const restore: readonly [number, number] = preference
+				? [preference.min, preference.max]
+				: [current.min, current.max]
 
-			patch(
+			saveAxisSelection(
 				tag,
 				pinned
 					? {
 							max: value,
 							min: value,
 							pinned: true,
-							restore: [current.min, current.max],
+							restore,
 						}
 					: {
 							max: current.restore?.[1] ?? axis.max,
@@ -123,8 +209,9 @@ export const VariationModel = createModel<VariationStore>(() => {
 		},
 
 		setRange(tag, [min, max]) {
-			const axis = axes.peek().find((item) => item.tag === tag)
-			const current = selections.peek()[tag]
+			const axis = axes.value.find((item) => item.tag === tag)
+			const current = selections.value[tag]
+
 			if (!axis || !current) return
 
 			const lower = clamp(min, axis.min, axis.max)
@@ -132,7 +219,7 @@ export const VariationModel = createModel<VariationStore>(() => {
 
 			if (current.min === lower && current.max === upper) return
 
-			patch(
+			saveAxisSelection(
 				tag,
 				current.pinned
 					? { max: lower, min: lower, pinned: true, restore: current.restore }
@@ -141,33 +228,3 @@ export const VariationModel = createModel<VariationStore>(() => {
 		},
 	}
 })
-
-function fullAxisRanges(axes: FontMeta['variableAxes']): AxisSelections {
-	return Object.fromEntries(
-		axes.map((axis) => [axis.tag, { max: axis.max, min: axis.min, pinned: false }]),
-	)
-}
-
-function matchesAxisDefaults(instance: NamedInstance, axes: FontMeta['variableAxes']) {
-	return axes.every((axis) => {
-		const value = clamp(instance.coordinates[axis.tag] ?? axis.default, axis.min, axis.max)
-		return value === axis.default
-	})
-}
-
-function withDefaultInstance(
-	axes: FontMeta['variableAxes'],
-	instances: NamedInstance[],
-): NamedInstance[] {
-	if (axes.length === 0 || instances.some((instance) => matchesAxisDefaults(instance, axes))) {
-		return instances
-	}
-
-	return [
-		{
-			coordinates: Object.fromEntries(axes.map((axis) => [axis.tag, axis.default])),
-			name: 'Default',
-		},
-		...instances,
-	]
-}

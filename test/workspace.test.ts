@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import type { FontData } from '../src/modules/corpus/types'
 import type { FontMeta } from '../src/modules/engine'
 
+import { syncSettingsStorage } from '../src/modules/root/lib/persistence'
 import { WorkspaceModel } from '../src/modules/root/model/workspace'
 import { waitFor } from './helpers/wait-for.ts'
 import './silence-console-error.ts'
@@ -373,4 +374,48 @@ test('keeps the language selection when another font is opened', async () => {
 	deepStrictEqual([...workspace.selection.selectedLanguages.value], ['en_Latn'])
 	deepStrictEqual([...workspace.selection.activeCodePoints.value], [0x42])
 	deepStrictEqual(workspace.fontName.value, 'second-subset.woff2')
+})
+
+test('restores feature choices before a font opens and applies them to subsetting', async (t) => {
+	const received: string[][] = []
+	using workspace = new WorkspaceModel({
+		generator: {
+			cancelTransform() {},
+			getFontTransformer: async () => ({
+				processFile: async (_buffer, _codePoints, options) => {
+					received.push(options?.dropFeatures ?? [])
+					return new Uint8Array([1])
+				},
+			}),
+		},
+		getFontAnalyzer: async () => ({
+			analyze: async () => fontDataFixture,
+			getMeta: async () => ({
+				...fontMetaFixture,
+				layoutFeatures: ['liga', 'kern', 'salt'].map((tag) => ({
+					context: null,
+					defaultState: tag === 'kern' ? ('fixed' as const) : ('on' as const),
+					examples: [],
+					lang: null,
+					language: null,
+					name: tag,
+					script: 'latn',
+					tag,
+				})),
+			}),
+		}),
+	})
+	t.after(
+		syncSettingsStorage(workspace, {
+			getItem: (key) => (key === 'typeline.layout-features-settings.v1' ? '["liga","kern"]' : null),
+			setItem() {},
+		}),
+	)
+
+	await workspace.processFile(fileFromBytes('features.ttf'), 'file-picker')
+	await waitFor(() => workspace.generator.result.value !== null, 'the restored-feature subset')
+
+	deepStrictEqual([...workspace.layoutFeatures.selected.value], ['kern', 'salt'])
+	deepStrictEqual(workspace.layoutFeatures.dropFeatures.value, ['liga'])
+	deepStrictEqual(received, [['liga']])
 })
