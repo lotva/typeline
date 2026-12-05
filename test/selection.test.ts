@@ -4,8 +4,8 @@ import { test } from 'node:test'
 
 import type { FontData, PresetNode } from '../src/modules/corpus/types'
 
-import { syncSelectionSessionStorage } from '../src/modules/root/lib/useSelectionSessionStorage'
-import { CharactersModel } from '../src/modules/root/modules/subsetter'
+import { syncStorage } from '../src/modules/root/lib/persist'
+import { CharactersModel, charactersCodec } from '../src/modules/root/modules/subsetter'
 
 const A = 0x41
 const B = 0x42
@@ -85,15 +85,19 @@ test('returns to manual exclusions after temporary Unicode input is cleared', ()
 	deepStrictEqual([...selection.activeCodePoints.value], [D])
 })
 
-test('keeps the previous selection while Unicode input is incomplete', () => {
-	using selection = new CharactersModel(signal<FontData | null>(fontData({ codePoints: [A] })))
+test('keeps valid Unicode selection while editing an incomplete range', () => {
+	using selection = new CharactersModel(signal<FontData | null>(fontData({ codePoints: [A, B] })))
 
 	selection.reset()
 	selection.setIncludeUnicodeRange('U+41')
 	selection.setIncludeUnicodeRange('U+ZZ')
+	selection.toggleCodePoint(B)
 
 	deepStrictEqual(selection.includeUnicodeRange.value, 'U+ZZ')
-	deepStrictEqual([...selection.activeCodePoints.value], [A])
+	deepStrictEqual(
+		[...selection.activeCodePoints.value].toSorted((a, b) => a - b),
+		[A, B],
+	)
 })
 
 test('subtracts excluded unicodes from the selection', () => {
@@ -147,7 +151,13 @@ test('restores applicable selection after reopening the app in the same session'
 		using selection = new CharactersModel(
 			signal<FontData | null>(fontData({ codePoints: [A, B, C] })),
 		)
-		using _session = syncSelectionSessionStorage(selection, storage)
+		using _session = syncStorage(
+			storage,
+			'typeline.selection-settings.v1',
+			selection.settings,
+			selection.applySettings,
+			charactersCodec,
+		)
 
 		selection.reset()
 		selection.toggleLanguage('en_Latn')
@@ -155,10 +165,83 @@ test('restores applicable selection after reopening the app in the same session'
 
 	const currentFont = signal<FontData | null>(null)
 	using selection = new CharactersModel(currentFont)
-	using _session = syncSelectionSessionStorage(selection, storage)
+	using _session = syncStorage(
+		storage,
+		'typeline.selection-settings.v1',
+		selection.settings,
+		selection.applySettings,
+		charactersCodec,
+	)
 
 	currentFont.value = fontData({ codePoints: [A, C], languageCodePoints: [A, C] })
 
 	deepStrictEqual([...selection.selectedLanguages.value], ['en_Latn'])
 	deepStrictEqual([...selection.activeCodePoints.value], [A, C])
+})
+
+test('updates language and preset coverage immediately when the font changes', () => {
+	const currentFont = signal<FontData | null>(fontData({ codePoints: [A, B] }))
+	using selection = new CharactersModel(currentFont)
+	selection.reset()
+	selection.togglePreset('Latin')
+	deepStrictEqual([...selection.activeCodePoints.value], [A, B])
+
+	currentFont.value = fontData({ codePoints: [C, D] })
+	deepStrictEqual([...selection.activeCodePoints.value], [C, D])
+	deepStrictEqual([...selection.activePresets.value], ['Latin'])
+
+	selection.togglePreset('Latin')
+	selection.toggleLanguage('en_Latn')
+	currentFont.value = fontData({ codePoints: [B, C] })
+	deepStrictEqual([...selection.activeCodePoints.value], [B, C])
+
+	currentFont.value = null
+	deepStrictEqual([...selection.activeCodePoints.value], [])
+})
+
+test('single and bulk glyph edits produce the same selection', () => {
+	using single = new CharactersModel(signal<FontData | null>(fontData({ codePoints: [A, B, C] })))
+	using bulk = new CharactersModel(signal<FontData | null>(fontData({ codePoints: [A, B, C] })))
+
+	single.reset()
+	bulk.reset()
+
+	single.toggleCodePoint(A)
+	bulk.toggleCodePointsBatch(new Set([A]), true)
+	single.toggleCodePoint(C)
+	bulk.toggleCodePointsBatch(new Set([C]), true)
+
+	deepStrictEqual([...single.activeCodePoints.value], [...bulk.activeCodePoints.value])
+	deepStrictEqual(single.settings.value?.manualExcludes, bulk.settings.value?.manualExcludes)
+
+	single.toggleCodePoint(B)
+	bulk.toggleCodePointsBatch(new Set([B]), true)
+
+	deepStrictEqual([...single.activeCodePoints.value], [...bulk.activeCodePoints.value])
+	deepStrictEqual(single.settings.value?.manualIncludes, bulk.settings.value?.manualIncludes)
+	deepStrictEqual(single.settings.value?.manualExcludes, bulk.settings.value?.manualExcludes)
+})
+
+test('reenabling a preset clears its manual overrides while preserving other glyph choices', () => {
+	using selection = new CharactersModel(
+		signal<FontData | null>(fontData({ codePoints: [A, B, C, D], presetCodePoints: [A, B] })),
+	)
+
+	selection.reset()
+	selection.togglePreset('Latin')
+	selection.toggleCodePoint(A)
+	selection.toggleCodePoint(B)
+	selection.toggleCodePoint(B)
+	selection.toggleCodePoint(C)
+	selection.toggleCodePoint(D)
+	selection.toggleCodePoint(D)
+	selection.togglePreset('Latin')
+
+	deepStrictEqual([...selection.activeCodePoints.value], [B, C])
+
+	selection.togglePreset('Latin')
+
+	deepStrictEqual([...selection.activeCodePoints.value], [A, B, C])
+	deepStrictEqual(selection.settings.value?.manualIncludes, 'U+43')
+	deepStrictEqual(selection.settings.value?.manualExcludes, 'U+44')
 })

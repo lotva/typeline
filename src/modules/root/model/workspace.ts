@@ -163,7 +163,6 @@ export const WorkspaceModel = createModel<WorkspaceStore, [WorkspaceDeps?]>((dep
 				font.value = loadedFont
 
 				selection.initialize()
-				layoutFeatures.reset(meta.layoutFeatures)
 				variation.initialize(meta.variableAxes, meta.namedInstances)
 				generator.reset()
 			})

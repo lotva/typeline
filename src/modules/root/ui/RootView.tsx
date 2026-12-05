@@ -2,7 +2,7 @@ import { useComputed } from '@preact/signals'
 
 import { useEngineWarmup } from '../lib/useEngineWarmup'
 import { usePreviewFontFace } from '../lib/usePreviewFontFace'
-import { useSelectionSessionStorage } from '../lib/useSelectionSessionStorage'
+import { useSessionStorage } from '../lib/useSessionStorage'
 import { workspaceStore } from '../model/workspace'
 import { DropOverlay, DropZone, Intro, useDragAndDrop } from '../modules/file-uploader'
 import { FontEditor } from './FontEditor'
@@ -13,7 +13,7 @@ const processDroppedFile = (file: File) => workspaceStore.processFile(file, 'dro
 
 export function RootView() {
 	useEngineWarmup()
-	useSelectionSessionStorage()
+	useSessionStorage()
 	usePreviewFontFace()
 
 	const tabAvailability = useComputed(() => {

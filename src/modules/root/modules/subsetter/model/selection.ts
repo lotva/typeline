@@ -1,117 +1,112 @@
-import { batch, computed, createModel, effect, signal, type ReadonlySignal } from '@preact/signals'
+import { computed, createModel, signal, type ReadonlySignal } from '@preact/signals'
 
 import type { FontData } from '@/modules/corpus/types'
 
-import {
-	isValidUnicodeRange,
-	parseUnicodeRange,
-	serializeUnicodeRange,
-} from '../../../lib/unicode-range'
+import { isRecord, isStringArray } from '@/common/lib/guards'
+import { jsonCodec } from '@/common/lib/storage-codec'
+import { toggleSet } from '@/common/lib/toggle-set'
+
+import { parseUnicodeRange, serializeUnicodeRange } from '../../../lib/unicode-range'
+import { resolveActivePresets, selectionIndex } from '../lib/selection-index'
+import { ManualSelectionModel } from './manual-selection'
+import { UnicodeRangeModel } from './unicode-range'
 
 export interface CharactersSettings {
 	excludeUnicodeRange: string
 	includeUnicodeRange: string
+
 	manualExcludes: string
 	manualIncludes: string
+
 	selectedLanguages: readonly string[]
 	selectedPresets: readonly string[]
 }
 
+function isCharactersSettings(value: unknown): value is CharactersSettings {
+	if (!isRecord(value)) return false
+
+	return (
+		typeof value.excludeUnicodeRange === 'string' &&
+		typeof value.includeUnicodeRange === 'string' &&
+		typeof value.manualExcludes === 'string' &&
+		typeof value.manualIncludes === 'string' &&
+		isStringArray(value.selectedLanguages) &&
+		isStringArray(value.selectedPresets)
+	)
+}
+
+export const charactersCodec = jsonCodec(isCharactersSettings)
+
 export interface CharactersStore {
 	selectedLanguages: ReadonlySignal<ReadonlySet<string>>
+
 	activeCodePoints: ReadonlySignal<ReadonlySet<number>>
 	activePresets: ReadonlySignal<ReadonlySet<string>>
+
 	excludedCodePoints: ReadonlySignal<ReadonlySet<number>>
 	excludeUnicodeRange: ReadonlySignal<string>
 	includeUnicodeRange: ReadonlySignal<string>
+
 	settings: ReadonlySignal<CharactersSettings | null>
 
 	applySettings(settings: CharactersSettings): void
 	initialize(): void
+
 	togglePreset(presetId: string): void
 	toggleLanguage(languageKey: string): void
+
 	toggleCodePoint(codePoint: number): void
 	toggleCodePointsBatch(codePoints: ReadonlySet<number>, forceInclude: boolean): void
+
 	setExcludeUnicodeRange(string: string): void
 	setIncludeUnicodeRange(string: string): void
+
 	reset(selectAll?: boolean): void
 }
-
-const FUNCTIONAL_PRESETS = new Set(['Math', 'Symbols', 'Essentials'])
 
 export const CharactersModel = createModel<CharactersStore, [ReadonlySignal<FontData | null>]>(
 	(fontData) => {
 		const selectedLanguages = signal<Set<string>>(new Set())
 		const selectedPresets = signal<Set<string>>(new Set())
 
-		const includeUnicodeRange = signal('')
-		const includeUnicodeRangeSet = signal<Set<number>>(new Set())
-		const excludeUnicodeRange = signal('')
-		const excludeUnicodeRangeSet = signal<Set<number>>(new Set())
+		const included = new UnicodeRangeModel()
+		const excluded = new UnicodeRangeModel()
 
-		const manualIncludes = signal<Set<number>>(new Set())
-		const manualExcludes = signal<Set<number>>(new Set())
+		const manual = new ManualSelectionModel()
 
 		const isInitialized = signal(false)
 
-		let languageCodePointsCache = new Map<string, Set<number>>()
-		let presetCodePointsCache = new Map<string, Set<number>>()
-		let fontCodePointsCache = new Set<number>()
-
-		effect(() => {
-			const data = fontData.value
-
-			if (!data) {
-				languageCodePointsCache = new Map()
-				presetCodePointsCache = new Map()
-				fontCodePointsCache = new Set()
-				return
-			}
-
-			languageCodePointsCache = new Map(
-				data.scriptGroups.flatMap((group) =>
-					group.allLangs.map((lang) => [lang.id, lang.subsetCPs]),
-				),
-			)
-
-			fontCodePointsCache = new Set()
-			for (const group of data.glyphGroups) {
-				for (const glyph of group.glyphs) fontCodePointsCache.add(glyph.codePoint)
-			}
-
-			presetCodePointsCache = new Map(
-				data.presets.map((preset) => [
-					preset.id,
-					new Set([...preset.codePoints].filter((cp) => fontCodePointsCache.has(cp))),
-				]),
-			)
-		})
+		const index = computed(() => selectionIndex(fontData.value))
 
 		const activeCodePoints = computed((): Set<number> => {
 			const data = fontData.value
+
 			if (!data) return new Set()
 
 			const result = new Set<number>()
+			const { codePoints, languages, presets } = index.value
 
 			for (const langId of selectedLanguages.value) {
-				const cps = languageCodePointsCache.get(langId)
+				const cps = languages.get(langId)
+
 				if (cps) for (const cp of cps) result.add(cp)
 			}
 
 			for (const presetId of selectedPresets.value) {
-				const cps = presetCodePointsCache.get(presetId)
+				const cps = presets.get(presetId)
+
 				if (cps) for (const cp of cps) result.add(cp)
 			}
 
-			for (const cp of manualIncludes.value) {
-				if (fontCodePointsCache.has(cp)) result.add(cp)
+			for (const cp of manual.includes.value) {
+				if (codePoints.has(cp)) result.add(cp)
 			}
-			for (const cp of manualExcludes.value) result.delete(cp)
+			for (const cp of manual.excludes.value) result.delete(cp)
 
-			for (const cp of includeUnicodeRangeSet.value) {
-				if (fontCodePointsCache.has(cp)) result.add(cp)
+			for (const cp of included.codePoints.value) {
+				if (codePoints.has(cp)) result.add(cp)
 			}
-			for (const cp of excludeUnicodeRangeSet.value) result.delete(cp)
+			for (const cp of excluded.codePoints.value) result.delete(cp)
 
 			return result
 		})
@@ -120,86 +115,81 @@ export const CharactersModel = createModel<CharactersStore, [ReadonlySignal<Font
 			if (!isInitialized.value) return null
 
 			return {
-				excludeUnicodeRange: excludeUnicodeRange.value,
-				includeUnicodeRange: includeUnicodeRange.value,
-				manualExcludes: serializeUnicodeRange(manualExcludes.value),
-				manualIncludes: serializeUnicodeRange(manualIncludes.value),
+				excludeUnicodeRange: excluded.text.value,
+				includeUnicodeRange: included.text.value,
+
+				manualExcludes: serializeUnicodeRange(manual.excludes.value),
+				manualIncludes: serializeUnicodeRange(manual.includes.value),
+
 				selectedLanguages: [...selectedLanguages.value],
 				selectedPresets: [...selectedPresets.value],
 			}
 		})
 
-		const activePresets = computed((): Set<string> => {
-			const data = fontData.value
-			if (!data) return new Set()
-
-			const active = activeCodePoints.value
-			const result = new Set<string>()
-
-			for (const preset of data.presets) {
-				if (FUNCTIONAL_PRESETS.has(preset.id)) {
-					if (selectedPresets.value.has(preset.id)) result.add(preset.id)
-					continue
-				}
-
-				const presetFontCPs = presetCodePointsCache.get(preset.id)
-				if (!presetFontCPs || presetFontCPs.size === 0) continue
-
-				let allSelected = true
-				for (const cp of presetFontCPs) {
-					if (!active.has(cp)) {
-						allSelected = false
-						break
-					}
-				}
-				if (allSelected) result.add(preset.id)
-			}
-
-			return result
-		})
+		const activePresets = computed(() =>
+			resolveActivePresets(index.value.presets, selectedPresets.value, activeCodePoints.value),
+		)
 
 		function reset(selectAll = false) {
-			batch(() => {
-				const data = selectAll ? fontData.value : null
-				const covered = new Set(data?.presets.flatMap((preset) => [...preset.codePoints]))
+			const data = selectAll ? fontData.value : null
+			const covered = new Set(data?.presets.flatMap((preset) => [...preset.codePoints]))
 
-				selectedLanguages.value = new Set()
-				selectedPresets.value = new Set(data?.presets.map((preset) => preset.id))
-				manualIncludes.value = new Set(
-					data?.glyphGroups
-						.flatMap((group) => group.glyphs.map((glyph) => glyph.codePoint))
-						.filter((cp) => !covered.has(cp)),
-				)
-				manualExcludes.value = new Set()
-				includeUnicodeRangeSet.value = new Set()
-				includeUnicodeRange.value = ''
-				excludeUnicodeRangeSet.value = new Set()
-				excludeUnicodeRange.value = ''
-				isInitialized.value = true
-			})
+			selectedLanguages.value = new Set()
+			selectedPresets.value = new Set(data?.presets.map((preset) => preset.id))
+
+			manual.clear()
+
+			if (data) {
+				const uncovered = data.glyphGroups
+					.flatMap((group) => group.glyphs.map((glyph) => glyph.codePoint))
+					.filter((cp) => !covered.has(cp))
+
+				manual.set(uncovered, true)
+			}
+
+			included.restore('')
+			excluded.restore('')
+
+			isInitialized.value = true
+		}
+
+		function setCodePoints(codePoints: ReadonlySet<number>, include: boolean) {
+			manual.set(codePoints, include)
+
+			if (include) excluded.remove(codePoints)
+			else included.remove(codePoints)
 		}
 
 		return {
 			activeCodePoints,
 			activePresets,
-			excludeUnicodeRange,
-			excludedCodePoints: excludeUnicodeRangeSet,
-			includeUnicodeRange,
+
+			excludeUnicodeRange: excluded.text,
+			excludedCodePoints: excluded.codePoints,
+			includeUnicodeRange: included.text,
+
 			selectedLanguages,
+
+			setExcludeUnicodeRange: excluded.setText,
+			setIncludeUnicodeRange: included.setText,
+
 			settings,
 
+			toggleCodePointsBatch: setCodePoints,
+
 			applySettings(settings: CharactersSettings) {
-				batch(() => {
-					excludeUnicodeRangeSet.value = parseUnicodeRange(settings.excludeUnicodeRange)
-					excludeUnicodeRange.value = settings.excludeUnicodeRange
-					includeUnicodeRangeSet.value = parseUnicodeRange(settings.includeUnicodeRange)
-					includeUnicodeRange.value = settings.includeUnicodeRange
-					manualExcludes.value = parseUnicodeRange(settings.manualExcludes)
-					manualIncludes.value = parseUnicodeRange(settings.manualIncludes)
-					selectedLanguages.value = new Set(settings.selectedLanguages)
-					selectedPresets.value = new Set(settings.selectedPresets)
-					isInitialized.value = true
-				})
+				excluded.restore(settings.excludeUnicodeRange)
+				included.restore(settings.includeUnicodeRange)
+
+				manual.restore(
+					parseUnicodeRange(settings.manualIncludes),
+					parseUnicodeRange(settings.manualExcludes),
+				)
+
+				selectedLanguages.value = new Set(settings.selectedLanguages)
+				selectedPresets.value = new Set(settings.selectedPresets)
+
+				isInitialized.value = true
 			},
 
 			initialize() {
@@ -213,130 +203,25 @@ export const CharactersModel = createModel<CharactersStore, [ReadonlySignal<Font
 				if (!data?.presets.some((preset) => preset.id === presetId)) return
 
 				const selected = !selectedPresets.value.has(presetId)
-				batch(() => {
-					const next = new Set(selectedPresets.value)
-					selected ? next.add(presetId) : next.delete(presetId)
-					selectedPresets.value = next
 
-					if (selected) {
-						const presetCPs = presetCodePointsCache.get(presetId)
-						if (presetCPs) {
-							const includes = new Set(manualIncludes.value)
-							const excludes = new Set(manualExcludes.value)
-							for (const cp of presetCPs) {
-								includes.delete(cp)
-								excludes.delete(cp)
-							}
-							manualIncludes.value = includes
-							manualExcludes.value = excludes
-						}
-					}
-				})
+				selectedPresets.value = toggleSet(selectedPresets.value, presetId)
+
+				if (selected) {
+					const presetCPs = index.value.presets.get(presetId)
+
+					if (presetCPs) manual.remove(presetCPs)
+				}
 			},
 
 			toggleLanguage(languageKey: string) {
-				const next = new Set(selectedLanguages.value)
-				const selected = !next.has(languageKey)
-				selected ? next.add(languageKey) : next.delete(languageKey)
-				selectedLanguages.value = next
+				selectedLanguages.value = toggleSet(selectedLanguages.value, languageKey)
 			},
 
 			toggleCodePoint(codePoint: number) {
-				batch(() => {
-					const includes = new Set(manualIncludes.value)
-					const excludes = new Set(manualExcludes.value)
-					const excludedUnicode = new Set(excludeUnicodeRangeSet.value)
+				const include =
+					excluded.codePoints.value.has(codePoint) || !activeCodePoints.value.has(codePoint)
 
-					if (excludedUnicode.delete(codePoint)) {
-						excludes.delete(codePoint)
-						includes.add(codePoint)
-						excludeUnicodeRangeSet.value = excludedUnicode
-						excludeUnicodeRange.value = serializeUnicodeRange(excludedUnicode)
-						manualIncludes.value = includes
-						manualExcludes.value = excludes
-						return
-					}
-
-					if (activeCodePoints.value.has(codePoint)) {
-						includes.delete(codePoint)
-						excludes.add(codePoint)
-
-						if (includeUnicodeRangeSet.value.has(codePoint)) {
-							const nextUnicodeRange = new Set(includeUnicodeRangeSet.value)
-							nextUnicodeRange.delete(codePoint)
-							includeUnicodeRangeSet.value = nextUnicodeRange
-							includeUnicodeRange.value = serializeUnicodeRange(nextUnicodeRange)
-						}
-					} else {
-						excludes.delete(codePoint)
-						includes.add(codePoint)
-					}
-
-					manualIncludes.value = includes
-					manualExcludes.value = excludes
-				})
-			},
-
-			toggleCodePointsBatch(codePoints: ReadonlySet<number>, forceInclude: boolean) {
-				batch(() => {
-					const includes = new Set(manualIncludes.value)
-					const excludes = new Set(manualExcludes.value)
-					const nextIncludeUnicodeRange = new Set(includeUnicodeRangeSet.value)
-					const nextExcludeUnicodeRange = new Set(excludeUnicodeRangeSet.value)
-
-					let includeUnicodeRangeChanged = false
-					let excludeUnicodeRangeChanged = false
-
-					for (const codePoint of codePoints) {
-						if (forceInclude) {
-							excludes.delete(codePoint)
-							includes.add(codePoint)
-							if (nextExcludeUnicodeRange.delete(codePoint)) {
-								excludeUnicodeRangeChanged = true
-							}
-						} else {
-							includes.delete(codePoint)
-							excludes.add(codePoint)
-
-							if (nextIncludeUnicodeRange.delete(codePoint)) {
-								includeUnicodeRangeChanged = true
-							}
-						}
-					}
-
-					if (includeUnicodeRangeChanged) {
-						includeUnicodeRangeSet.value = nextIncludeUnicodeRange
-						includeUnicodeRange.value = serializeUnicodeRange(nextIncludeUnicodeRange)
-					}
-
-					if (excludeUnicodeRangeChanged) {
-						excludeUnicodeRangeSet.value = nextExcludeUnicodeRange
-						excludeUnicodeRange.value = serializeUnicodeRange(nextExcludeUnicodeRange)
-					}
-
-					manualIncludes.value = includes
-					manualExcludes.value = excludes
-				})
-			},
-
-			setExcludeUnicodeRange(string: string) {
-				const normalized = string.replace(/[\n\r\t]+/g, ' ')
-				batch(() => {
-					excludeUnicodeRange.value = normalized
-					if (isValidUnicodeRange(normalized)) {
-						excludeUnicodeRangeSet.value = parseUnicodeRange(normalized)
-					}
-				})
-			},
-
-			setIncludeUnicodeRange(string: string) {
-				const normalized = string.replace(/[\n\r\t]+/g, ' ')
-				batch(() => {
-					includeUnicodeRange.value = normalized
-					if (isValidUnicodeRange(normalized)) {
-						includeUnicodeRangeSet.value = parseUnicodeRange(normalized)
-					}
-				})
+				setCodePoints(new Set([codePoint]), include)
 			},
 		}
 	},

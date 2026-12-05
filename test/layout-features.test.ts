@@ -116,7 +116,6 @@ const meta: FontMeta = {
 test('keeps required features and kerning enabled when optional features are cleared', () => {
 	const metaSignal = signal<FontMeta | null>(meta)
 	using selection = new LayoutFeaturesModel(metaSignal)
-	selection.reset(meta.layoutFeatures)
 
 	deepStrictEqual(featureDefinition('kern', null, null), ['Kerning', 'fixed'])
 	deepStrictEqual([...selection.selected.value], ['liga', 'salt', 'locl', 'kern'])
@@ -132,4 +131,22 @@ test('keeps required features and kerning enabled when optional features are cle
 	selection.toggle('locl')
 	selection.toggle('kern')
 	deepStrictEqual([...selection.selected.value], ['locl', 'kern'])
+})
+
+test('preserves disabled feature preferences across fonts with different features', () => {
+	const metaSignal = signal<FontMeta | null>(meta)
+	using selection = new LayoutFeaturesModel(metaSignal)
+	selection.toggle('liga')
+
+	metaSignal.value = {
+		...meta,
+		layoutFeatures: meta.layoutFeatures.filter((feature) => feature.tag !== 'liga'),
+	}
+	selection.selectAll()
+	metaSignal.value = meta
+
+	deepStrictEqual(selection.dropFeatures.value, ['liga'])
+	selection.applyDisabledTags(new Set(['liga', 'locl']))
+	deepStrictEqual(selection.selected.value.has('locl'), true)
+	deepStrictEqual(selection.selected.value.has('liga'), false)
 })
